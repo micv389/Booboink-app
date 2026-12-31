@@ -1,4 +1,4 @@
-<!-- Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT) -->
+<!-- Booboink Universal Edition · micv389 · v2.1.0 — Fork von SlimeCodex/Booboink (MIT) -->
 <!doctype html>
 <html lang="de">
 <head>
@@ -797,23 +797,45 @@
   .info-details li {
     margin: 0.2rem 0;
   }
+
+  .season-auto-card {
+    margin-bottom: 0.55rem;
+    padding: 0.5rem 0.72rem;
+    border-radius: 0.88rem;
+    background: var(--panel-ctrl-bg);
+    border: 1px solid rgba(255, 195, 215, 0.24);
+  }
+  .season-auto-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .season-auto-sub {
+    font-size: 0.73rem;
+    color: #f4b8cc;
+    margin-top: 0.22rem;
+    font-weight: 600;
+  }
 </style>
 <script type="importmap">
 { "imports": { "three": "./vendor/three/build/three.module.js?v=ce1fa418",
                "three/addons/loaders/GLTFLoader.js":
                  "./vendor/three/examples/jsm/loaders/GLTFLoader.js?v=45139fad",
                "three/addons/environments/RoomEnvironment.js":
-                 "./vendor/three/examples/jsm/environments/RoomEnvironment.js?v=125869bdd",
+                 "./vendor/three/examples/jsm/environments/RoomEnvironment.js?v=145869bdd",
                "three/addons/jsm/utils/BufferGeometryUtils.js":
                  "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
                "three/addons/examples/jsm/utils/BufferGeometryUtils.js":
                  "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
                "three/addons/utils/BufferGeometryUtils.js":
                  "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
-               "./js/totals.js": "./js/totals.js?v=12", "./js/hud.js": "./js/hud.js?v=12",
-               "./js/input.js": "./js/input.js?v=12", "./js/look.js": "./js/look.js?v=12",
-               "./js/physics.js": "./js/physics.js?v=12", "./js/stage.js": "./js/stage.js?v=12",
-               "./js/words.js": "./js/words.js?v=12", "./js/updater.js": "./js/updater.js?v=12" } }
+               "./js/totals.js": "./js/totals.js?v=14", "./js/hud.js": "./js/hud.js?v=14",
+               "./js/input.js": "./js/input.js?v=14", "./js/look.js": "./js/look.js?v=14",
+               "./js/physics.js": "./js/physics.js?v=14", "./js/stage.js": "./js/stage.js?v=14",
+               "./js/words.js": "./js/words.js?v=14", "./js/updater.js": "./js/updater.js?v=14", "./js/seasons.js": "./js/seasons.js?v=14" } }
 </script>
 </head>
 <body>
@@ -856,7 +878,7 @@
 </div>
 
 <div id="app-credit" aria-hidden="true">
-  <div>Booboink · micv389 · <span data-app-ver>v2.0.0</span></div>
+  <div>Booboink · micv389 · <span data-app-ver>v2.1.0</span></div>
   <div>Fork von SlimeCodex/Booboink (MIT)</div>
 </div>
 
@@ -900,7 +922,14 @@
     </div>
 
     <div>
-      <div class="section-label"><span>Kostüme &amp; Feiertage</span></div>
+      <div class="section-label"><span>Jahreszeiten, Feiertage &amp; Kostüme</span></div>
+      <div class="season-auto-card">
+        <label class="season-auto-row">
+          <span class="toggle-title">Kalender-Automatik (Saison &amp; Feiertage)</span>
+          <span class="switch"><input id="opt-auto-season" type="checkbox" checked><span class="switch-track"></span></span>
+        </label>
+        <div id="auto-season-badge" class="season-auto-sub">Aktiv: Kalender wird geladen…</div>
+      </div>
       <div id="theme-grid" class="chip-grid"></div>
     </div>
 
@@ -912,6 +941,8 @@
         <button class="mode-chip" type="button" data-boobs="bandeau">Bandeau</button>
         <button class="mode-chip" type="button" data-boobs="underboob">Underboob</button>
         <button class="mode-chip" type="button" data-boobs="cutout">Cutout</button>
+        <button class="mode-chip" type="button" data-boobs="sidecut">Sideboob</button>
+        <button class="mode-chip" type="button" data-boobs="sling">Sling</button>
         <button class="mode-chip" type="button" data-boobs="xtape">X-Tape</button>
         <button class="mode-chip" type="button" data-boobs="pasties">Pasties</button>
         <button class="mode-chip" type="button" data-boobs="none">Ohne</button>
@@ -923,11 +954,13 @@
       <div class="chip-grid-4">
         <button class="mode-chip" type="button" data-booty="bikini">Bikini</button>
         <button class="mode-chip" type="button" data-booty="cheeky">Knapp</button>
+        <button class="mode-chip" type="button" data-booty="brazilian">Brazilian</button>
         <button class="mode-chip" type="button" data-booty="tanga">Tanga</button>
         <button class="mode-chip" type="button" data-booty="string">String</button>
         <button class="mode-chip" type="button" data-booty="gstring">G-String</button>
         <button class="mode-chip" type="button" data-booty="strappy">Strappy</button>
         <button class="mode-chip" type="button" data-booty="heartcut">Herz-Cut</button>
+        <button class="mode-chip" type="button" data-booty="keyhole">Keyhole</button>
         <button class="mode-chip" type="button" data-booty="none">Ohne</button>
       </div>
     </div>
@@ -1046,7 +1079,7 @@
       <div class="update-box">
         <div class="update-meta-row">
           <span>Installierte Version</span>
-          <span id="sys-version">v2.0.0</span>
+          <span id="sys-version">v2.1.0</span>
         </div>
         <div id="sys-update-status" class="update-status">Prüfe GitHub-Releases…</div>
         <button id="btn-download-update" class="update-btn success" type="button" hidden>Update laden</button>
@@ -1077,7 +1110,7 @@
       <div class="section-label"><span>Info &amp; Lizenz</span></div>
       <div class="info-box">
         <div class="info-credit-head">
-          <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.0.0</span></div>
+          <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.1.0</span></div>
           <div class="info-credit-sub">Fork von SlimeCodex/Booboink (MIT)</div>
         </div>
         <details class="info-details">
@@ -1111,7 +1144,7 @@
     hint.textContent = `Start fehlgeschlagen (${event.message || "Datei konnte nicht geladen werden"}).`;
   }, true);
 </script>
-<script type="module" src="js/words.js?v=12"></script>
-<script type="module" src="js/main.js?v=12"></script>
+<script type="module" src="js/words.js?v=14"></script>
+<script type="module" src="js/main.js?v=14"></script>
 </body>
 </html>
