@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Booboink Universal Edition · micv389 · v2.2.0 — Fork von SlimeCodex/Booboink (MIT)
+# Booboink Universal Edition · micv389 · v2.2.1 — Fork von SlimeCodex/Booboink (MIT)
 """Booboink Universal Edition — Cross-Platform Launcher & Local Server (Docker, Windows, macOS, Linux)."""
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "Booboink"
-APP_VERSION = "2.2.0"
+APP_VERSION = "2.2.1"
 UPDATE_REPO = os.environ.get("BOOBOINK_UPDATE_REPO", "micv389/Booboink-app").strip() or "micv389/Booboink-app"
 DEFAULT_PORT = 8774
 
@@ -438,7 +438,15 @@ def _install_python_bundle(raw_zip: bytes) -> None:
         py_entry = py_cands[0]
         prefix = py_entry[: -len("booboink.py")]
         py_bytes = zf.read(py_entry)
-        compile(py_bytes.decode("utf-8"), "booboink.py", "exec")
+        py_txt = py_bytes.decode("utf-8")
+        compile(py_txt, "booboink.py", "exec")
+        m_pv = re.search(r'APP_VERSION\s*=\s*["\']([^"\']+)["\']', py_txt)
+        pkg_ver = m_pv.group(1).strip() if m_pv else ""
+        if pkg_ver and not _is_newer_version(pkg_ver, APP_VERSION):
+            raise RuntimeError(
+                f"Im Release-Paket steckt noch booboink.py v{pkg_ver} "
+                f"(installiert: v{APP_VERSION}). Bitte zuerst neuen Code pushen oder Release neu bauen."
+            )
 
         # Update site/ files first
         site_prefix = prefix + "site/"
