@@ -42,8 +42,8 @@ export const FIGURES = {
     // The joint names of model/booboink/booty.py. These springs are slower, linked to each other and driven less.
     rig: {
       bones: ["hip_L", "hip_R"], tips: ["follow_L", "follow_R"],
-      hz: 1.62, damping: 0.16, spread: 0.14, travel: 0.033, gap: 0.005, radius: 0.091,
-      swing: 2.3, slide: 0.77, followHz: 2.85, followGain: 0.54, coupling: 22, drag: 1.8, driveGain: 0.68, stop: 0.4,
+      hz: 1.56, damping: 0.14, spread: 0.14, travel: 0.036, gap: 0.005, radius: 0.091,
+      swing: 2.45, slide: 0.80, followHz: 2.65, followGain: 0.64, coupling: 19, drag: 1.6, driveGain: 0.82, stop: 0.35,
     },
     grip: { reach: 0.109, top: 0.045 },
     heat: 0.46, film: 440, anatomy: "hips",
@@ -55,7 +55,7 @@ export const FIGURES = {
 };
 
 // festive adds the fur trim, the bell, the snow and the update label. key and rim are the colours of two lights.
-const OUTFITS = {
+export const OUTFITS = {
   plain: { cloth: "fabric", key: 0xfff2ea, rim: 0xffded7, festive: false },
   christmas: { cloth: "velvet", key: 0xffead8, rim: 0xffd5ae, festive: true },
 };
