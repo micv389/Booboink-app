@@ -7,7 +7,7 @@
 **[Deutsch](README.md)** · **[English](README.en.md)**
 
 ### Eine einzige App für alle Plattformen: Webserver · Docker / ZimaOS · Windows · macOS · Ubuntu / Linux · Android
-#### 3D-Physik-Engine, nativer Bewegungssensor, 12 Kostüme, 16 Schnitte, 12 Muster, 9 Grafik-Modi & automatische GitHub-Updates
+#### 3D-Physik-Engine, nativer Bewegungssensor, Auto-Kalender (Jahreszeiten & Feiertage), 29 Kostüme, 20 Schnitte, 22 Muster, 9 Grafik-Modi & automatische GitHub-Updates
 
 [![Version](https://img.shields.io/github/v/release/micv389/Booboink-app?include_prereleases&style=flat-square&color=d61a52&label=Version)](https://github.com/micv389/Booboink-app/releases)
 [![Downloads](https://img.shields.io/github/downloads/micv389/Booboink-app/total?style=flat-square&color=8b5cf6&label=Downloads)](https://github.com/micv389/Booboink-app/releases)
@@ -21,7 +21,7 @@
 
 [![Download](https://img.shields.io/badge/Download-Releases%20%26%20Alle%20Plattformen-d61a52?style=for-the-badge&logo=github&logoColor=white)](https://github.com/micv389/Booboink-app/releases)
 
-**Booboink (Universal Edition)** ist eine vollständig offline lauffähige, plattformübergreifende Weiterentwicklung des Open-Source-3D-Physik-Simulators [Booboink](https://github.com/SlimeCodex/Booboink) (MIT) für Erwachsene: Mit aufgeräumter Mobile- und Desktop-Oberfläche, stufenlos transparentem Einstellungs-Menü hinter dem Zahnrad, nativem Android-Bewegungssensor, 12 Feiertags- und Themenkostümen, 16 Kleidungs-Schnitten, 12 prozeduralen Stoff-Mustern, 7 Hautfarben, 4 Physik-Stilen, dauerhaft gespeicherten Zählern und automatischem GitHub-Update-Check inklusive Push-Meldung.
+**Booboink (Universal Edition)** ist eine vollständig offline lauffähige, plattformübergreifende Weiterentwicklung des Open-Source-3D-Physik-Simulators [Booboink](https://github.com/SlimeCodex/Booboink) (MIT) für Erwachsene: Mit aufgeräumter Mobile- und Desktop-Oberfläche, stufenlos transparentem Einstellungs-Menü hinter dem Zahnrad, nativem Android-Bewegungssensor, automatischer Jahreszeiten- & Feiertags-Kleidung, 29 internationalen Feiertags- & Saison-Kostümen, 20 Kleidungs-Schnitten, 22 prozeduralen Stoff-Mustern, 7 Hautfarben, 4 Physik-Stilen, dauerhaft gespeicherten Zählern und automatischem GitHub-Update-Check inklusive Push-Meldung.
 
 ![Booboink Desktop & Android Vorschau](assets/preview-booboink.png)
 
@@ -50,11 +50,12 @@
 
 - **Aufgeräumte Oberfläche & Transparentes Einstellungs-Menü:** Minimalistischer Hauptbildschirm mit Zähler-Kapsel oben links, Einstellungs-Zahnrad oben rechts und schnellem Ansichts-Wechsel (`Boobies` / `Booty`) unten. Die Fenster-Transparenz des Einstellungs-Menüs ist per Balken von `0 %` (glasklar) bis `100 %` (deckend) einstellbar, damit jede Änderung live dahinter sichtbar bleibt.
 - **Nativer Bewegungssensor & 4 Physik-Stile:** Schütteln, Neigen oder Ziehen mit einem/zwei Fingern bzw. der Maus. Auf Android liest `MainActivity.java` direkt den nativen `SensorManager` (`TYPE_ACCELEROMETER`) ab App-Start ohne vorherigen Klick aus. Wählbare Physik-Profile: **Straff**, **Natürlich**, **Weich** und **Bounce**.
-- **12 Kostüme & Feiertagsanlässe:** Standard, Weihnachten (Samt, Fellrand, 3D-Glocke, 3D-Schnee), Ostern (Plüsch-Rand & flauschiger **3D-Hasenschwanz mit eigener Federphysik**), Valentinstag, Sommer, Oktoberfest, Halloween, Silvester, Karneval, St. Patrick's, Cyber Neon und Leder / Lack.
-- **16 Kleidungs-Schnitte, 12 Muster, 7 Finishes & 10 Farben:**
-  - **Boobs-Kleidung:** Bikini, Knapp (Micro), Bandeau, Underboob, Cutout, X-Tape, Pasties (Rund / Herz / Stern / Kleeblatt) und Ohne.
-  - **Booty-Kleidung:** Bikini, Knapp (Cheeky), Tanga, String, G-String, Strappy, Herz-Cut und Ohne (inkl. automatischer Glättung der Bikinibund-Vertiefung und schattenfreier Haut-AO).
-  - **Stoff-Muster:** Uni, Leopard, Zebra, Kuh, Karo, Streifen, Punkte, Herzen, Spinnennetz, Camo, Regenbogen und Schlange — direkt im Shader gerendert.
+- **Automatischer Jahreszeiten- & Internationaler Feiertags-Kalender (`seasons.js`):** Startet standardmäßig automatisch im passenden Outfit zur aktuellen Jahreszeit oder zu internationalen Feiertagen inkl. Vor- und Nachlauf-Puffer: **Weihnachten & Advent** (01.12.–27.12.), **Silvester & Neujahr** (28.12.–04.01.), **Winter**, **Chinesisches Neujahr / Lunar New Year** (beweglich), **Karneval & Fasching** (beweglich), **Valentinstag**, **St. Patrick's Day** (Irland), **Ostern** (beweglich inkl. 3D-Hasenschwanz), **Sakura / Kirschblüte** (Japan), **Frühling**, **Tanz in den Mai**, **Cinco de Mayo** (Mexiko), **Midsommar** (Skandinavien), **Pride**, **4th of July** (USA), **Bastille Day** (Frankreich), **Sommer**, **Oktoberfest**, **Halloween**, **Día de los Muertos** (Mexiko), **Diwali / Lichterfest** (Indien, beweglich), **Herbst** und **Thanksgiving** (USA, beweglich) — jederzeit in den Einstellungen umschaltbar.
+- **29 Kostüme, Jahreszeiten & Themen:** Alle 4 Jahreszeiten, 19 internationale Feiertage & Feste sowie 6 Bonus-Themen (Standard, Matrose, Cowgirl, Safari, Cyber Neon, Leder / Lack).
+- **20 Kleidungs-Schnitte, 22 Muster, 7 Finishes & 12 Farben:**
+  - **Boobs-Kleidung (10):** Bikini, Knapp (Micro), Bandeau, Underboob, Cutout, Sideboob, Sling, X-Tape, Pasties (Rund / Herz / Stern / Kleeblatt) und Ohne.
+  - **Booty-Kleidung (10):** Bikini, Knapp (Cheeky), Brazilian, Tanga, String, G-String, Strappy, Herz-Cut, Keyhole und Ohne (inkl. automatischer Glättung der Bikinibund-Vertiefung und schattenfreier Haut-AO).
+  - **Stoff-Muster (18):** Uni, Blumen, Eiskristall, Sterne, Herbst-Karo, Konfetti, Kleeblatt, Leopard, Zebra, Kuh, Dirndl-Karo, Streifen, Punkte, Herzen, Spinnennetz, Camo, Regenbogen, Schlange, Gold-Wellen, Stars & Stripes, Fiesta und Tricolore — direkt im Shader gerendert.
   - **Stoff-Finishes:** Kostüm (Auto), Stoff, Samt, Satin, Spitze (halbtransparent), Netz / Fishnet (halbtransparent), Latex (Clearcoat) und Glitzer.
 - **7 Hautfarben & feine 3D-Details:** Porzellan, Hell, Natur, Oliv, Karamell, Braun und Dunkel mit abgestimmten Hauttönen sowie anpassbaren 3D-Details mit eigener Federphysik.
 - **9 Grafik-Modi & Web-Audio-Sound:** Direktauswahl für Studio, Wärmebild, Gitter, Röntgen, Flüssigmetall, Seifenblase, Wackelpudding, Spannung und Wärmespuren — plus optionalem Boink-/Glöckchen-Sound und haptischem Vibrations-Feedback.
