@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.1.0 — Fork von SlimeCodex/Booboink (MIT)
 // Skin and fabric materials: realistic skin tones, 12 holiday costumes, 12 procedural patterns, 7 finishes, 16 clothing cuts.
 import * as THREE from "three";
 import { nearer, seeded } from "./shared.js";
@@ -103,9 +103,69 @@ export const THEMES = {
     wetSkin: false,
     neonRim: false,
     pastieShape: "round",
-    defaultColor: null,
+    defaultColor: "red",
     defaultPattern: "solid",
     defaultSnow: false,
+  },
+  spring: {
+    label: "Frühling",
+    cloth: "fabric",
+    key: 0xfff6ec,
+    rim: 0xffcfe0,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "heart",
+    defaultColor: "coral",
+    defaultPattern: "floral",
+    defaultSnow: false,
+  },
+  summer: {
+    label: "Sommer",
+    cloth: "fabric",
+    key: 0xfff1d8,
+    rim: 0xffd292,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: true,
+    neonRim: false,
+    pastieShape: "round",
+    defaultColor: "turquoise",
+    defaultPattern: "stripes",
+    defaultSnow: false,
+  },
+  autumn: {
+    label: "Herbst",
+    cloth: "velvet",
+    key: 0xffead0,
+    rim: 0xffb36b,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "round",
+    defaultColor: "orange",
+    defaultPattern: "tartan",
+    defaultSnow: false,
+  },
+  winter: {
+    label: "Winter",
+    cloth: "velvet",
+    key: 0xf2f7ff,
+    rim: 0x9fd8ff,
+    festive: false,
+    bunnyTail: false,
+    furOnly: true,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "star",
+    defaultColor: "ice",
+    defaultPattern: "snowflakes",
+    defaultSnow: true,
   },
   christmas: {
     label: "Weihnachten",
@@ -122,19 +182,34 @@ export const THEMES = {
     defaultPattern: "solid",
     defaultSnow: true,
   },
-  easter: {
-    label: "Ostern",
-    cloth: "velvet",
-    key: 0xfff3f8,
-    rim: 0xffcce2,
+  newyear: {
+    label: "Silvester",
+    cloth: "glitter",
+    key: 0xfff4dc,
+    rim: 0xffdf7a,
     festive: false,
-    bunnyTail: true,
-    furOnly: true,
+    bunnyTail: false,
+    furOnly: false,
     wetSkin: false,
     neonRim: false,
-    pastieShape: "heart",
-    defaultColor: "pink",
-    defaultPattern: "dots",
+    pastieShape: "star",
+    defaultColor: "gold",
+    defaultPattern: "stars",
+    defaultSnow: false,
+  },
+  carnival: {
+    label: "Karneval",
+    cloth: "glitter",
+    key: 0xfff2fa,
+    rim: 0xff9de2,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "star",
+    defaultColor: "purple",
+    defaultPattern: "confetti",
     defaultSnow: false,
   },
   valentine: {
@@ -152,19 +227,64 @@ export const THEMES = {
     defaultPattern: "hearts",
     defaultSnow: false,
   },
-  summer: {
-    label: "Sommer",
-    cloth: "fabric",
-    key: 0xfff1d8,
-    rim: 0xffd292,
+  stpatrick: {
+    label: "St. Patrick",
+    cloth: "velvet",
+    key: 0xf4ffe8,
+    rim: 0xa6f2b2,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "clover",
+    defaultColor: "emerald",
+    defaultPattern: "clovers",
+    defaultSnow: false,
+  },
+  easter: {
+    label: "Ostern",
+    cloth: "velvet",
+    key: 0xfff3f8,
+    rim: 0xffcce2,
+    festive: false,
+    bunnyTail: true,
+    furOnly: true,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "heart",
+    defaultColor: "pink",
+    defaultPattern: "dots",
+    defaultSnow: false,
+  },
+  flowerpower: {
+    label: "Flower Power",
+    cloth: "satin",
+    key: 0xfff5e6,
+    rim: 0xffc4ec,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "heart",
+    defaultColor: "pink",
+    defaultPattern: "floral",
+    defaultSnow: false,
+  },
+  pride: {
+    label: "Pride / Fest",
+    cloth: "satin",
+    key: 0xfff6f2,
+    rim: 0xffd2f6,
     festive: false,
     bunnyTail: false,
     furOnly: false,
     wetSkin: true,
     neonRim: false,
-    pastieShape: "round",
-    defaultColor: "turquoise",
-    defaultPattern: "stripes",
+    pastieShape: "heart",
+    defaultColor: "purple",
+    defaultPattern: "rainbow",
     defaultSnow: false,
   },
   oktoberfest: {
@@ -197,26 +317,101 @@ export const THEMES = {
     defaultPattern: "cobweb",
     defaultSnow: false,
   },
-  party: {
-    label: "Silvester",
-    cloth: "glitter",
-    key: 0xfff4dc,
-    rim: 0xffd97d,
+  lunarnewyear: {
+    label: "Lunar New Year",
+    cloth: "satin",
+    key: 0xffe8cc,
+    rim: 0xffc857,
     festive: false,
     bunnyTail: false,
     furOnly: false,
     wetSkin: false,
     neonRim: false,
     pastieShape: "star",
-    defaultColor: "gold",
-    defaultPattern: "solid",
+    defaultColor: "red",
+    defaultPattern: "seigaiha",
     defaultSnow: false,
   },
-  carnival: {
-    label: "Karneval",
+  sakura: {
+    label: "Sakura (Japan)",
+    cloth: "satin",
+    key: 0xfff4f8,
+    rim: 0xffc4da,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "heart",
+    defaultColor: "pink",
+    defaultPattern: "floral",
+    defaultSnow: false,
+  },
+  cincodemayo: {
+    label: "Cinco de Mayo",
+    cloth: "fabric",
+    key: 0xfff1d6,
+    rim: 0xffc46b,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: true,
+    neonRim: false,
+    pastieShape: "heart",
+    defaultColor: "emerald",
+    defaultPattern: "fiesta",
+    defaultSnow: false,
+  },
+  midsommar: {
+    label: "Midsommar",
+    cloth: "fabric",
+    key: 0xfff8e6,
+    rim: 0xbde4ff,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: true,
+    neonRim: false,
+    pastieShape: "heart",
+    defaultColor: "ice",
+    defaultPattern: "floral",
+    defaultSnow: false,
+  },
+  july4: {
+    label: "4th of July",
+    cloth: "satin",
+    key: 0xf4f6ff,
+    rim: 0xff8ea0,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: true,
+    neonRim: false,
+    pastieShape: "star",
+    defaultColor: "blue",
+    defaultPattern: "starsstripes",
+    defaultSnow: false,
+  },
+  bastille: {
+    label: "Bastille Day",
+    cloth: "satin",
+    key: 0xf4f7ff,
+    rim: 0xffa8b8,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "heart",
+    defaultColor: "blue",
+    defaultPattern: "tricolore",
+    defaultSnow: false,
+  },
+  diwali: {
+    label: "Diwali",
     cloth: "glitter",
-    key: 0xfff2fa,
-    rim: 0xff9de2,
+    key: 0xffebd2,
+    rim: 0xffc652,
     festive: false,
     bunnyTail: false,
     furOnly: false,
@@ -224,22 +419,82 @@ export const THEMES = {
     neonRim: false,
     pastieShape: "star",
     defaultColor: "purple",
-    defaultPattern: "rainbow",
+    defaultPattern: "seigaiha",
     defaultSnow: false,
   },
-  stpatrick: {
-    label: "St. Patrick",
-    cloth: "velvet",
-    key: 0xf4ffe8,
-    rim: 0xa6f2b2,
+  diadelosmuertos: {
+    label: "Día de Muertos",
+    cloth: "satin",
+    key: 0xffebd8,
+    rim: 0xff70c8,
     festive: false,
     bunnyTail: false,
     furOnly: false,
     wetSkin: false,
     neonRim: false,
-    pastieShape: "clover",
-    defaultColor: "emerald",
-    defaultPattern: "solid",
+    pastieShape: "heart",
+    defaultColor: "black",
+    defaultPattern: "floral",
+    defaultSnow: false,
+  },
+  thanksgiving: {
+    label: "Thanksgiving",
+    cloth: "velvet",
+    key: 0xffecd2,
+    rim: 0xffbd72,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "round",
+    defaultColor: "orange",
+    defaultPattern: "tartan",
+    defaultSnow: false,
+  },
+  sailor: {
+    label: "Matrose",
+    cloth: "fabric",
+    key: 0xf4f8ff,
+    rim: 0x9ecaff,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: true,
+    neonRim: false,
+    pastieShape: "star",
+    defaultColor: "blue",
+    defaultPattern: "stripes",
+    defaultSnow: false,
+  },
+  cowgirl: {
+    label: "Cowgirl",
+    cloth: "velvet",
+    key: 0xfff0dc,
+    rim: 0xffd4a3,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "star",
+    defaultColor: "white",
+    defaultPattern: "cow",
+    defaultSnow: false,
+  },
+  safari: {
+    label: "Safari",
+    cloth: "satin",
+    key: 0xfff0d4,
+    rim: 0xffca7a,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: true,
+    neonRim: false,
+    pastieShape: "round",
+    defaultColor: "gold",
+    defaultPattern: "leopard",
     defaultSnow: false,
   },
   cyber: {
@@ -279,27 +534,39 @@ export const COLORS = {
   black:     { label: "Schwarz",   fabric: 0x1c1b22, velvet: 0x141319, sheen: 0x6f6b7d, swatch: "#262530" },
   pink:      { label: "Pink",      fabric: 0xd93b88, velvet: 0xbf2670, sheen: 0xffa8d2, swatch: "#e84a97" },
   coral:     { label: "Koralle",   fabric: 0xd94e38, velvet: 0xb83c28, sheen: 0xff9f8c, swatch: "#eb5f49" },
+  orange:    { label: "Kürbis",    fabric: 0xc95a14, velvet: 0xa8470c, sheen: 0xffb36b, swatch: "#db6a1e" },
+  gold:      { label: "Gold",      fabric: 0xb88422, velvet: 0x9c6d18, sheen: 0xffe08a, swatch: "#d49c32" },
+  ice:       { label: "Eisblau",   fabric: 0x5ca4d8, velvet: 0x4589bd, sheen: 0xd6f0ff, swatch: "#6eb8ed" },
   blue:      { label: "Blau",      fabric: 0x164da8, velvet: 0x103d8a, sheen: 0x7cb0ff, swatch: "#2162cc" },
   turquoise: { label: "Türkis",    fabric: 0x0e8c96, velvet: 0x0a7078, sheen: 0x78f0f5, swatch: "#15a8b3" },
-  emerald:   { label: "Grün",      fabric: 0x0f704e, velvet: 0x0a593d, sheen: 0x6fe3b5, swatch: "#158c62" },
+  emerald:   { label: "Smaragd",   fabric: 0x0f704e, velvet: 0x0a593d, sheen: 0x6fe3b5, swatch: "#158c62" },
   purple:    { label: "Lila",      fabric: 0x662899, velvet: 0x521d7d, sheen: 0xc996ff, swatch: "#7c38b8" },
   white:     { label: "Weiß",      fabric: 0xdcd8d2, velvet: 0xcfc9c0, sheen: 0xffffff, swatch: "#ece8e2" },
-  gold:      { label: "Gold",      fabric: 0xb88422, velvet: 0x9c6d18, sheen: 0xffe08a, swatch: "#d49c32" },
 };
 
 export const PATTERNS = {
-  solid:   "Uni",
-  leopard: "Leopard",
-  zebra:   "Zebra",
-  cow:     "Kuh",
-  gingham: "Karo",
-  stripes: "Streifen",
-  dots:    "Punkte",
-  hearts:  "Herzen",
-  cobweb:  "Spinnennetz",
-  camo:    "Camo",
-  rainbow: "Regenbogen",
-  snake:   "Schlange",
+  solid:      "Uni",
+  floral:     "Blumen",
+  snowflakes: "Eiskristall",
+  stars:      "Sterne",
+  tartan:     "Herbst-Karo",
+  confetti:   "Konfetti",
+  clovers:    "Kleeblatt",
+  leopard:    "Leopard",
+  zebra:      "Zebra",
+  cow:        "Kuh",
+  gingham:    "Dirndl-Karo",
+  stripes:    "Streifen",
+  dots:       "Punkte",
+  hearts:     "Herzen",
+  cobweb:     "Spinnennetz",
+  camo:       "Camo",
+  rainbow:    "Regenbogen",
+  snake:        "Schlange",
+  seigaiha:     "Gold-Wellen",
+  starsstripes: "Stars & Stripes",
+  fiesta:       "Fiesta",
+  tricolore:    "Tricolore",
 };
 
 export const FINISHES = {
@@ -461,6 +728,27 @@ float cutHem = 1.0 - smoothstep(0.0, 0.18, cutDist);
 diffuseColor.rgb *= 1.0 - 0.18 * cutHem;
 `;
 
+const CUT_FRONT_SIDECUT = `
+float tSide = clamp((uv.y + 0.052) / 0.146, 0.0, 1.0);
+float sideW = mix(0.032, 0.011, tSide) + 0.008 * sin(tSide * 3.14159);
+float bottomStrip = -0.042 - uv.y;
+float cutDist = max(sideW - abs(uv.x), bottomStrip);
+if (cutDist < 0.0) discard;
+float cutHem = 1.0 - smoothstep(0.0, 0.0042, cutDist);
+diffuseColor.rgb *= 1.0 - 0.16 * cutHem;
+`;
+
+const CUT_FRONT_SLING = `
+float sRad = 0.025 - length(uv - vec2(0.0, -0.002));
+float sStem = 0.0095 - abs(uv.x);
+float sTop = uv.y >= -0.004 ? sStem : -1.0;
+float sBot = -0.043 - uv.y;
+float cutDist = max(sRad, max(sTop, sBot));
+if (cutDist < 0.0) discard;
+float cutHem = 1.0 - smoothstep(0.0, 0.0038, cutDist);
+diffuseColor.rgb *= 1.0 - 0.17 * cutHem;
+`;
+
 const CUT_FRONT_XTAPE = `
 vec2 xp = uv - vec2(0.0, -0.001);
 float dA = 0.0082 - abs(xp.x - xp.y) * 0.7071;
@@ -563,6 +851,30 @@ float cutHem = 1.0 - smoothstep(0.0, 0.028, cutDist);
 diffuseColor.rgb *= 1.0 - 0.18 * cutHem;
 `;
 
+const CUT_REAR_BRAZILIAN = `
+float cu = abs(vChart.x - 0.5) * 2.0;
+float cv = vChart.y;
+float vMinB = 0.34 * pow(clamp(cu / 0.62, 0.0, 1.0), 1.15) + 0.08 * (1.0 - exp(-6.0 * cu * cu));
+float vMaxB = 0.82 + 0.18 * smoothstep(0.0, 0.72, cu);
+float cutDist = min(max(cv - vMinB, cv - 0.78), vMaxB - cv);
+if (cutDist < 0.0) discard;
+float cutHem = 1.0 - smoothstep(0.0, 0.030, cutDist);
+diffuseColor.rgb *= 1.0 - 0.16 * cutHem;
+`;
+
+const CUT_REAR_KEYHOLE = `
+float cu = abs(vChart.x - 0.5) * 2.0;
+float cv = vChart.y;
+float vMinK = 0.42 * pow(clamp(cu / 0.66, 0.0, 1.0), 1.15);
+float baseKeep = max(cv - vMinK, cv - 0.78);
+vec2 kp2 = vec2(cu / 0.22, (cv - 0.64) / 0.20);
+float kDist = length(kp2) - 1.0;
+float cutDist = min(baseKeep, kDist * 0.22);
+if (baseKeep < 0.0 || kDist < 0.0) discard;
+float cutHem = 1.0 - smoothstep(0.0, 0.028, cutDist);
+diffuseColor.rgb *= 1.0 - 0.18 * cutHem;
+`;
+
 const CUT_REAR_HEARTCUT = `
 float cu = abs(vChart.x - 0.5) * 2.0;
 float cv = vChart.y;
@@ -579,6 +891,112 @@ diffuseColor.rgb *= 1.0 - 0.18 * cutHem;
 // --- 11 Procedural Fabric Patterns (solid = empty) ---
 const PATTERN_GLSL = {
   solid: "",
+  seigaiha: `
+vec2 sgp = vRest.xy * 56.0;
+sgp.x += 0.5 * mod(floor(sgp.y), 2.0);
+vec2 sgf = fract(sgp) - vec2(0.5, 0.0);
+float sgr = length(sgf);
+float sgArc = smoothstep(0.10, 0.14, abs(fract(sgr * 3.8) - 0.5));
+float sgMask = (1.0 - sgArc) * step(sgr, 0.56);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.98, 0.80, 0.28), sgMask * 0.88);
+`,
+  starsstripes: `
+float usSide = smoothstep(-0.004, 0.004, vRest.x);
+float usStripe = smoothstep(-0.08, 0.08, sin(vRest.y * 235.0));
+vec3 usRedWhite = mix(vec3(0.76, 0.06, 0.12), vec3(0.94, 0.94, 0.96), usStripe);
+vec2 usSp = vRest.xy * 72.0;
+usSp.x += 0.5 * mod(floor(usSp.y), 2.0);
+vec2 usSf = fract(usSp) - 0.5;
+float usAng = atan(usSf.y, usSf.x);
+float usStar = 1.0 - smoothstep(0.14 + 0.08 * cos(5.0 * usAng) - 0.025, 0.14 + 0.08 * cos(5.0 * usAng) + 0.025, length(usSf));
+vec3 usBlueStar = mix(vec3(0.05, 0.14, 0.44), vec3(0.98, 0.98, 1.0), usStar * 0.95);
+diffuseColor.rgb = mix(usRedWhite, usBlueStar, usSide);
+`,
+  fiesta: `
+float fBand = fract(vRest.y * 22.0 + 0.12 * sin(vRest.x * 160.0));
+vec3 fCol = fBand < 0.25 ? vec3(0.08, 0.58, 0.28)
+          : (fBand < 0.50 ? vec3(0.92, 0.14, 0.26)
+          : (fBand < 0.75 ? vec3(0.96, 0.74, 0.14) : vec3(0.96, 0.94, 0.90)));
+diffuseColor.rgb = fCol * 0.92;
+`,
+  tricolore: `
+float tBand = fract(vRest.x * 10.5 + 0.5);
+vec3 frCol = tBand < 0.333 ? vec3(0.06, 0.16, 0.52)
+           : (tBand < 0.666 ? vec3(0.94, 0.94, 0.96) : vec3(0.80, 0.08, 0.16));
+diffuseColor.rgb = frCol * 0.92;
+`,
+  floral: `
+vec2 flp = vRest.xy * 46.0;
+flp.x += 0.5 * mod(floor(flp.y), 2.0);
+vec2 flCell = floor(flp);
+vec2 flf = fract(flp) - 0.5;
+float flAng = atan(flf.y, flf.x) + hash13(vec3(flCell, 1.0)) * 6.28318;
+float flR = length(flf);
+float petalR = 0.20 + 0.10 * cos(5.0 * flAng);
+float petalMask = 1.0 - smoothstep(petalR - 0.03, petalR + 0.03, flR);
+float centerMask = 1.0 - smoothstep(0.06, 0.095, flR);
+float flPick = hash13(vec3(flCell, 4.7));
+vec3 flCol = flPick < 0.34 ? vec3(0.98, 0.88, 0.94) : (flPick < 0.67 ? vec3(0.98, 0.48, 0.66) : vec3(0.96, 0.78, 0.38));
+diffuseColor.rgb = mix(diffuseColor.rgb, flCol, petalMask * 0.86);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.98, 0.82, 0.18), centerMask * 0.95);
+`,
+  snowflakes: `
+vec2 sfp = vRest.xy * 48.0;
+sfp.x += 0.5 * mod(floor(sfp.y), 2.0);
+vec2 sff = fract(sfp) - 0.5;
+float sfAng = atan(sff.y, sff.x);
+float sfR = length(sff);
+float sfSpoke = 1.0 - smoothstep(0.025, 0.055, abs(sin(sfAng * 3.0)) * sfR);
+float sfStar = (1.0 - smoothstep(0.24, 0.29, sfR)) * sfSpoke;
+float sfHex = 1.0 - smoothstep(0.075, 0.10, sfR);
+float sfRing = smoothstep(0.14, 0.16, sfR) * (1.0 - smoothstep(0.18, 0.21, sfR)) * (0.5 + 0.5 * cos(sfAng * 6.0));
+float sfMask = clamp(max(sfStar, max(sfHex, sfRing)), 0.0, 1.0);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.98, 1.0), sfMask * 0.88);
+`,
+  stars: `
+vec2 stp = vRest.xy * 52.0;
+stp.x += 0.5 * mod(floor(stp.y), 2.0);
+vec2 stCell = floor(stp);
+vec2 stf = fract(stp) - 0.5;
+float stAng = atan(stf.y, stf.x) + hash13(vec3(stCell, 2.3)) * 3.14;
+float stRad = 0.15 + 0.11 * cos(5.0 * stAng);
+float stMask = 1.0 - smoothstep(stRad - 0.025, stRad + 0.025, length(stf));
+vec3 stCol = mix(vec3(1.0, 0.92, 0.56), vec3(1.0, 0.98, 0.90), hash13(vec3(stCell, 8.1)));
+diffuseColor.rgb = mix(diffuseColor.rgb, stCol, stMask * 0.90);
+`,
+  tartan: `
+vec2 tp = fract(vRest.xy * 30.0);
+float bandX1 = smoothstep(0.16, 0.19, tp.x) * (1.0 - smoothstep(0.46, 0.49, tp.x));
+float bandY1 = smoothstep(0.16, 0.19, tp.y) * (1.0 - smoothstep(0.46, 0.49, tp.y));
+float thinX = 1.0 - smoothstep(0.015, 0.032, abs(tp.x - 0.75));
+float thinY = 1.0 - smoothstep(0.015, 0.032, abs(tp.y - 0.75));
+vec3 tDark = diffuseColor.rgb * 0.24;
+vec3 tMid = mix(diffuseColor.rgb, vec3(0.45, 0.10, 0.05), 0.35);
+vec3 tCol = mix(tMid, tDark, clamp(0.55 * (bandX1 + bandY1), 0.0, 0.85));
+tCol = mix(tCol, vec3(0.92, 0.74, 0.26), clamp(thinX + thinY, 0.0, 1.0) * 0.82);
+diffuseColor.rgb = tCol;
+`,
+  confetti: `
+vec2 cfp = vRest.xy * 66.0;
+vec2 cfCell = floor(cfp);
+vec2 cff = fract(cfp) - 0.5;
+vec2 cfJit = vec2(hash13(vec3(cfCell, 1.1)), hash13(vec3(cfCell, 3.7))) - 0.5;
+float cfD = length(cff - cfJit * 0.45);
+float cfDot = (1.0 - smoothstep(0.14, 0.20, cfD)) * step(0.32, hash13(vec3(cfCell, 6.2)));
+float cfHue = hash13(vec3(cfCell, 9.4));
+vec3 cfCol = 0.5 + 0.5 * cos(6.28318 * (cfHue + vec3(0.0, 0.33, 0.67)));
+diffuseColor.rgb = mix(diffuseColor.rgb, cfCol * 0.95 + 0.05, cfDot * 0.92);
+`,
+  clovers: `
+vec2 clp = vRest.xy * 48.0;
+clp.x += 0.5 * mod(floor(clp.y), 2.0);
+vec2 clf = fract(clp) - 0.5;
+float clAng = atan(clf.y, clf.x);
+float clRad = 0.14 + 0.11 * abs(sin(2.0 * clAng));
+float clMask = 1.0 - smoothstep(clRad - 0.025, clRad + 0.025, length(clf));
+vec3 clCol = mix(vec3(0.18, 0.78, 0.34), vec3(0.94, 0.80, 0.24), smoothstep(0.28, 0.55, diffuseColor.g));
+diffuseColor.rgb = mix(diffuseColor.rgb, clCol, clMask * 0.86);
+`,
   leopard: `
 vec3 lp3 = vRest * 92.0;
 vec3 lCell = floor(lp3);
@@ -947,6 +1365,8 @@ export function materialFor(mesh, opts = {}) {
     else if (boobsCut === "bandeau") clothCode += CUT_FRONT_BANDEAU;
     else if (boobsCut === "underboob") clothCode += CUT_FRONT_UNDERBOOB;
     else if (boobsCut === "cutout") clothCode += CUT_FRONT_CUTOUT;
+    else if (boobsCut === "sidecut") clothCode += CUT_FRONT_SIDECUT;
+    else if (boobsCut === "sling") clothCode += CUT_FRONT_SLING;
     else if (boobsCut === "xtape") clothCode += CUT_FRONT_XTAPE;
     else if (boobsCut === "pasties") {
       const sh = themeCfg.pastieShape ?? "round";
@@ -957,11 +1377,13 @@ export function materialFor(mesh, opts = {}) {
     }
   } else if (cup && figureKey === "rear" && mesh.name === FLAT_PANEL) {
     if (bootyCut === "cheeky") { clothCode += CUT_REAR_CHEEKY; needsChart = true; }
+    else if (bootyCut === "brazilian") { clothCode += CUT_REAR_BRAZILIAN; needsChart = true; }
     else if (bootyCut === "tanga") { clothCode += CUT_REAR_TANGA; needsChart = true; }
     else if (bootyCut === "string") { clothCode += CUT_REAR_STRING; needsChart = true; }
     else if (bootyCut === "gstring") { clothCode += CUT_REAR_GSTRING; needsChart = true; }
     else if (bootyCut === "strappy") { clothCode += CUT_REAR_STRAPPY; needsChart = true; }
     else if (bootyCut === "heartcut") { clothCode += CUT_REAR_HEARTCUT; needsChart = true; }
+    else if (bootyCut === "keyhole") { clothCode += CUT_REAR_KEYHOLE; needsChart = true; }
   }
 
   // Apply procedural pattern (on cloth panels & cups)
@@ -992,7 +1414,7 @@ export function materialFor(mesh, opts = {}) {
       trim: cup,
       chart: needsChart && Boolean(attributes.uv1),
       lift,
-      cacheTag: `v10_${theme}_${effFinish}_${pattern}_${figureKey}_${boobsCut}_${bootyCut}`,
+      cacheTag: `v11_${theme}_${effFinish}_${pattern}_${figureKey}_${boobsCut}_${bootyCut}`,
     }
   );
 }
