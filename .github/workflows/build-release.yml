@@ -1,4 +1,4 @@
-# Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT)
+# Booboink Universal Edition · micv389 · v2.1.0 — Fork von SlimeCodex/Booboink (MIT)
 name: Build & Release Universal (Windows, macOS, Linux, Android, Docker)
 
 on:
@@ -41,7 +41,7 @@ jobs:
             VER="${GITHUB_REF#refs/tags/v}"
           else
             VER="$(grep -oE 'APP_VERSION\s*=\s*"[^"]+"' booboink.py | head -n1 | sed -E 's/.*"([^"]+)"/\1/')"
-            [ -n "$VER" ] || VER="2.0.0"
+            [ -n "$VER" ] || VER="2.1.0"
           fi
           VER="${VER#v}"
           TAG="v${VER}"
@@ -52,7 +52,7 @@ jobs:
               a, b, c = int(m.group(1)), int(m.group(2) or 0), int(m.group(3) or 0)
               print(a * 10000 + b * 100 + c)
           else:
-              print(20000)
+              print(20100)
           PY
           )"
           REPO_LOWER="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
