@@ -1,3 +1,4 @@
+// Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT)
 // Paired damped springs, secondary motion and soft contact.
 import * as THREE from "three";
 
@@ -19,6 +20,25 @@ const JIGGLE_SPEED = 0.2, JIGGLE_REST = 0.06, JIGGLE_STILL = 0.2, JIGGLE_GAP = 0
 const TIP_DAMPING = 0.2, TIP_TRAVEL = 0.012, TIP_SWING = 4;
 // rig is the entry of that name of the figure on show (figures.js): its bone names and its springs.
 let rig = null, tipW = 0;
+
+export const PHYSICS_PROFILES = {
+  firm:    { hz: 1.24, damp: 1.32, travel: 0.78, drive: 0.84, follow: 0.82 },
+  natural: { hz: 1.00, damp: 1.00, travel: 1.00, drive: 1.00, follow: 1.00 },
+  soft:    { hz: 0.85, damp: 0.76, travel: 1.18, drive: 1.16, follow: 1.15 },
+  bouncy:  { hz: 0.76, damp: 0.56, travel: 1.32, drive: 1.34, follow: 1.28 },
+};
+let profile = PHYSICS_PROFILES.natural;
+
+export function setPhysicsProfile(name) {
+  profile = PHYSICS_PROFILES[name] ?? PHYSICS_PROFILES.natural;
+  if (!rig) return;
+  tipW = 2 * Math.PI * rig.followHz * profile.hz;
+  springs.forEach((s, i) => {
+    s.w = 2 * Math.PI * rig.hz * profile.hz * (1 + rig.spread * i);
+    s.zeta = rig.damping * profile.damp * (1 + DAMPING_SPREAD * i);
+  });
+}
+
 const link = new THREE.Vector3();
 
 // Input writes drive, the acceleration on both masses, and calls nudge for a drag.
@@ -42,7 +62,7 @@ export function onBoink(fn) {
 export function attach(model, figureRig) {
   springs.length = 0;
   rig = figureRig;
-  tipW = 2 * Math.PI * rig.followHz;
+  tipW = 2 * Math.PI * rig.followHz * profile.hz;
   press = 0;
   parted = true;
   pushed = false;
@@ -63,7 +83,7 @@ export function attach(model, figureRig) {
                    toLocal: bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert(),
                    centre: bone.getWorldPosition(new THREE.Vector3()),
                    x: new THREE.Vector3(), v: new THREE.Vector3(), heading: new THREE.Vector3(), slow: 0,
-                   w: 2 * Math.PI * rig.hz * (1 + rig.spread * i), zeta: rig.damping * (1 + DAMPING_SPREAD * i) });
+                   w: 2 * Math.PI * rig.hz * profile.hz * (1 + rig.spread * i), zeta: rig.damping * profile.damp * (1 + DAMPING_SPREAD * i) });
   });
   restGap = springs[0].centre.distanceTo(springs[1].centre);
 }
@@ -102,21 +122,22 @@ function step(dt) {
     force.copy(drive);
     force.x -= twist.rate * (s.centre.z - twist.z);
     force.z += twist.rate * s.centre.x;
-    force.multiplyScalar(rig.driveGain);
+    force.multiplyScalar(rig.driveGain * profile.drive);
     force.z *= DEPTH_GAIN;
     lag.copy(force);
-    const fraction = s.x.length() / rig.travel;
+    const maxTravel = rig.travel * profile.travel;
+    const fraction = s.x.length() / maxTravel;
     const stretch = 1 + fraction ** 2 + rig.stop * fraction ** 6;
     force.addScaledVector(s.x, -s.w * s.w * stretch).addScaledVector(s.v, -2 * s.zeta * s.w);
     force.addScaledVector(apart, i === 0 ? push : -push);
     force.addScaledVector(link, i === 0 ? 1 : -1);
-    lag.sub(force).multiplyScalar(rig.followGain);
+    lag.sub(force).multiplyScalar(rig.followGain * profile.follow);
     lag.addScaledVector(s.y, -tipW * tipW).addScaledVector(s.u, -2 * TIP_DAMPING * tipW);
     s.u.addScaledVector(lag, dt);
     s.y.addScaledVector(s.u, dt).clampLength(0, TIP_TRAVEL);
     s.v.addScaledVector(force, dt);
     s.x.addScaledVector(s.v, dt);
-    s.x.clampLength(0, OVERTRAVEL * rig.travel);
+    s.x.clampLength(0, OVERTRAVEL * maxTravel);
     // The underlying bone limits compression.
     if (s.x.z < -PRESS_IN) {
       s.x.z = -PRESS_IN;
