@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.1.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.2.0 — Fork von SlimeCodex/Booboink (MIT)
 package de.micv.booboink;
 
 import android.Manifest;
@@ -35,6 +35,16 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
+import android.provider.Settings;
+import android.widget.Toast;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.json.JSONObject;
 import androidx.webkit.WebViewAssetLoader;
 import java.io.ByteArrayInputStream;
 import java.util.Collections;
@@ -49,6 +59,11 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     private static final String UPDATE_CHANNEL_ID = "booboink_updates";
     private static final int UPDATE_NOTIF_ID = 8774;
     private static final int REQ_POST_NOTIF = 1001;
+    private static final int REQ_UNKNOWN_SOURCES = 1002;
+    private static final String EXTRA_AUTO_APK_URL = "extra_auto_apk_url";
+    private static final String EXTRA_AUTO_APK_VER = "extra_auto_apk_ver";
+    private final AtomicBoolean apkDownloading = new AtomicBoolean(false);
+    private File pendingInstallApk = null;
 
     private WebView webView;
     private SensorManager sensorManager;
@@ -193,6 +208,24 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         } else {
             webView.loadUrl("https://" + ASSET_HOST + "/assets/www/index.html");
         }
+        handleUpdateIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleUpdateIntent(intent);
+    }
+
+    private void handleUpdateIntent(Intent intent) {
+        if (intent == null) return;
+        String url = intent.getStringExtra(EXTRA_AUTO_APK_URL);
+        String ver = intent.getStringExtra(EXTRA_AUTO_APK_VER);
+        if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+            intent.removeExtra(EXTRA_AUTO_APK_URL);
+            downloadAndInstallApk(url, ver != null ? ver : "");
+        }
     }
 
     private String resolveAppVersionName() {
@@ -203,7 +236,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             }
         } catch (Exception ignored) {
         }
-        return "2.1.0";
+        return "2.2.0";
     }
 
     private void openExternal(String url) {
@@ -291,10 +324,12 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 .setContentIntent(contentPi);
 
         if (downloadUrl != null && (downloadUrl.startsWith("http://") || downloadUrl.startsWith("https://"))) {
-            Intent dlIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl.trim()))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent dlIntent = new Intent(this, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    .putExtra(EXTRA_AUTO_APK_URL, downloadUrl.trim())
+                    .putExtra(EXTRA_AUTO_APK_VER, cleanLatest);
             PendingIntent dlPi = PendingIntent.getActivity(this, 8775, dlIntent, piFlags);
-            builder.addAction(0, "APK laden", dlPi);
+            builder.addAction(0, "Jetzt updaten", dlPi);
         }
         builder.addAction(0, "App öffnen", appPi);
 
@@ -305,6 +340,135 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 prefs.edit().putString(KEY_LAST_NOTIFIED_VER, cleanLatest).apply();
             }
         } catch (Exception ignored) {
+        }
+    }
+
+
+    private void reportApkProgress(final int pct, final String msg, final boolean done, final String err) {
+        runOnUiThread(() -> {
+            if (!pageLoaded || webView == null) return;
+            String js = "window.onAndroidApkUpdateProgress&&window.onAndroidApkUpdateProgress("
+                    + pct + "," + JSONObject.quote(msg != null ? msg : "") + ","
+                    + (done ? "true" : "false") + "," + JSONObject.quote(err != null ? err : "") + ");";
+            webView.evaluateJavascript(js, null);
+        });
+    }
+
+    private void downloadAndInstallApk(final String urlStr, final String version) {
+        if (urlStr == null || (!urlStr.startsWith("http://") && !urlStr.startsWith("https://"))) return;
+        if (!apkDownloading.compareAndSet(false, true)) {
+            runOnUiThread(() -> Toast.makeText(this, "APK-Update wird bereits geladen…", Toast.LENGTH_SHORT).show());
+            return;
+        }
+        final String cleanVer = (version == null ? "" : version.trim().replaceFirst("^[vV]", "")).replaceAll("[^A-Za-z0-9._-]", "");
+        final String verLbl = cleanVer.isEmpty() ? "neu" : cleanVer;
+        reportApkProgress(4, "Lade Booboink v" + verLbl + " herunter…", false, "");
+        runOnUiThread(() -> Toast.makeText(this, "Lade Update v" + verLbl + " herunter…", Toast.LENGTH_SHORT).show());
+
+        new Thread(() -> {
+            try {
+                File dir = new File(getCacheDir(), "updates");
+                if (!dir.exists()) dir.mkdirs();
+                File[] oldFiles = dir.listFiles();
+                if (oldFiles != null) {
+                    for (File f : oldFiles) f.delete();
+                }
+                File tmp = new File(dir, "Booboink-v" + verLbl + ".apk.tmp");
+                File out = new File(dir, "Booboink-v" + verLbl + ".apk");
+
+                String cur = urlStr.trim();
+                HttpURLConnection conn = null;
+                for (int r = 0; r < 6; r++) {
+                    conn = (HttpURLConnection) new URL(cur).openConnection();
+                    conn.setInstanceFollowRedirects(false);
+                    conn.setConnectTimeout(20000);
+                    conn.setReadTimeout(60000);
+                    conn.setRequestProperty("User-Agent", "micv-booboink-android");
+                    int code = conn.getResponseCode();
+                    if (code >= 301 && code <= 308) {
+                        String loc = conn.getHeaderField("Location");
+                        conn.disconnect();
+                        if (loc == null || loc.isEmpty()) throw new IllegalStateException("Ungültige Weiterleitung (" + code + ")");
+                        cur = new URL(new URL(cur), loc).toString();
+                        conn = null;
+                        continue;
+                    }
+                    if (code < 200 || code >= 300) {
+                        conn.disconnect();
+                        throw new IllegalStateException("HTTP " + code + " beim Laden der APK");
+                    }
+                    break;
+                }
+                if (conn == null) throw new IllegalStateException("Zu viele Weiterleitungen");
+                long total = conn.getContentLengthLong();
+                try (InputStream in = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(tmp)) {
+                    byte[] buf = new byte[32768];
+                    long got = 0;
+                    int lastPct = -1;
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        fos.write(buf, 0, n);
+                        got += n;
+                        int pct = total > 0 ? (int) Math.min(95, Math.max(4, (got * 95L) / total)) : 45;
+                        if (pct != lastPct) {
+                            lastPct = pct;
+                            String mb = String.format(Locale.GERMAN, "%.1f MB", got / (1024.0 * 1024.0));
+                            String totS = total > 0 ? String.format(Locale.GERMAN, " / %.1f MB", total / (1024.0 * 1024.0)) : "";
+                            reportApkProgress(pct, "Lade Android-APK v" + verLbl + " (" + mb + totS + ")…", false, "");
+                        }
+                    }
+                } finally {
+                    conn.disconnect();
+                }
+                if (tmp.length() < 200000L) throw new IllegalStateException("Heruntergeladene APK ist unvollständig");
+                if (out.exists()) out.delete();
+                if (!tmp.renameTo(out)) throw new IllegalStateException("Konnte APK nicht speichern");
+                reportApkProgress(100, "Update v" + verLbl + " bereit – öffne Installer…", true, "");
+                runOnUiThread(() -> startPackageInstall(out));
+            } catch (Exception e) {
+                String msg = e.getMessage() != null ? e.getMessage() : "Unbekannter Fehler";
+                reportApkProgress(0, "", false, msg);
+                runOnUiThread(() -> Toast.makeText(this, "APK-Update fehlgeschlagen: " + msg, Toast.LENGTH_LONG).show());
+            } finally {
+                apkDownloading.set(false);
+            }
+        }, "booboink-apk-update").start();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void startPackageInstall(File apkFile) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+            pendingInstallApk = apkFile;
+            Toast.makeText(this, "Bitte einmalig „Aus dieser Quelle zulassen“ aktivieren – Installation startet danach automatisch.", Toast.LENGTH_LONG).show();
+            Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+            startActivityForResult(intent, REQ_UNKNOWN_SOURCES);
+            return;
+        }
+        launchApkInstaller(apkFile);
+    }
+
+    private void launchApkInstaller(File apkFile) {
+        try {
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apkFile);
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, "application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "Installer konnte nicht geöffnet werden: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_UNKNOWN_SOURCES && pendingInstallApk != null && pendingInstallApk.exists()) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getPackageManager().canRequestPackageInstalls()) {
+                File f = pendingInstallApk;
+                pendingInstallApk = null;
+                launchApkInstaller(f);
+            }
         }
     }
 
@@ -332,6 +496,10 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                     downloadUrl,
                     releaseUrl
             ));
+        }
+        @JavascriptInterface
+        public void installApkUpdate(String apkUrl, String version) {
+            runOnUiThread(() -> downloadAndInstallApk(apkUrl, version));
         }
     }
 
