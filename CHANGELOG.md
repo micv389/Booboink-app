@@ -1,5 +1,20 @@
 # Verlauf / Changelog
 
+## v2.2.0 (31.12.2026)
+
+### Deutsch
+- **Echtes 1-Klick-Selbst-Update für alle Plattformen (`booboink.py`, `updater.js`, `MainActivity.java`, `AndroidManifest.xml`):**
+  - Ein Klick auf **Jetzt direkt updaten** im Update-Banner oder unter *Zahnrad → System & GitHub-Updates* lädt das passende Release-Paket direkt herunter und führt das Update automatisch aus (Docker/Python-Paket-Swap, Windows `.exe`-Swap, Linux/macOS-Binary-Swap und nativer Android-APK-Installer via `FileProvider` + `REQUEST_INSTALL_PACKAGES` inkl. Push-Aktion **Jetzt updaten**).
+- **Ausfallsicherer Multi-Plattform-Workflow (`.github/workflows/build-release.yml`):**
+  - Eigene Timeouts pro Build-Job, `actions/setup-java@v5`, nicht-blockierender Release-Publish (`(success() || failure())`) und Status-Tabelle in der Job Summary — ein hängender Runner blockiert keine anderen Plattformen mehr.
+- **Aufgeräumte Web-Assets:** Ungenutzte `flag-icons`-Altdateien aus `site/vendor/` entfernt.
+
+### English
+- **True 1-Click Self-Updater for Every Platform (`booboink.py`, `updater.js`, `MainActivity.java`, `AndroidManifest.xml`):**
+  - Clicking **Jetzt direkt updaten** downloads and installs the matching release asset directly across Docker/Python, Windows `.exe`, Linux/macOS binaries, and native Android APK (`FileProvider` + `REQUEST_INSTALL_PACKAGES`, also triggered straight from push notifications).
+- **Resilient Multi-Platform CI/CD Workflow (`.github/workflows/build-release.yml`):**
+  - Per-job timeouts, `actions/setup-java@v5`, and non-blocking release publishing so a stalled runner never blocks other platform builds.
+
 ## v2.1.0 (31.12.2026)
 
 ### Deutsch
