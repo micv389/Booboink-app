@@ -1,4 +1,5 @@
-// What moves the springs: the motion sensor (shake and tilt) and fingers dragging.
+// Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT)
+// What moves the springs: the motion sensor (native Android bridge or WebView devicemotion) and fingers dragging.
 import * as THREE from "three";
 import { drive, nudge, springs } from "./physics.js";
 import { GRAVITY } from "./shared.js";
@@ -6,47 +7,63 @@ import { camera, metresPerPixel, view } from "./stage.js";
 
 const SHAKE_GAIN = 1.5, TILT_GAIN = 0.35, GRAVITY_BLEND = 0.04;
 const DRAG_GAIN = 6.0, DRAG_MEMORY_MS = 1000;
-// The grip entry of the figure on show (figures.js).
 let grip = { reach: 0, top: Infinity };
-// Android reports the reaction to gravity (+9.81 on the axis pointing up); iOS reports the opposite sign.
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
 
-// Read by the debug readout.
-export const sensor = { raw: 0, good: 0, permission: "not needed", felt: new THREE.Vector3() };
+export const sensor = { raw: 0, good: 0, permission: "ready", felt: new THREE.Vector3() };
 
 const felt = sensor.felt, gravity = new THREE.Vector3(), point = new THREE.Vector3();
+let nativeActive = false;
+let sensitivity = 1.0;
 
-// ?pull=x,y,z holds a constant acceleration, to check a pose where there is no sensor.
+export function setSensitivity(mult) {
+  sensitivity = THREE.MathUtils.clamp(Number(mult) || 1.0, 0.3, 2.5);
+}
+
 const pull = new URLSearchParams(location.search).get("pull");
 if (pull) drive.fromArray(pull.split(",").map(Number));
 
-addEventListener("devicemotion", (e) => {
-  const g = e.accelerationIncludingGravity;
+function applyAccel(axRaw, ayRaw, azRaw, sign) {
   sensor.raw++;
-  if (!g || g.x === null) return;
+  if (axRaw === null || Number.isNaN(axRaw)) return;
   sensor.good++;
-  const sign = IOS ? -1 : 1, a = THREE.MathUtils.degToRad(screen.orientation?.angle ?? 0);
-  const c = Math.cos(a), sn = Math.sin(a), ax = g.x * sign, ay = g.y * sign;
-  felt.set(ax * c - ay * sn, ax * sn + ay * c, g.z * sign);
+  const a = THREE.MathUtils.degToRad(screen.orientation?.angle ?? 0);
+  const c = Math.cos(a), sn = Math.sin(a);
+  const ax = axRaw * sign, ay = ayRaw * sign;
+  felt.set(ax * c - ay * sn, ax * sn + ay * c, azRaw * sign);
   if (gravity.lengthSq() === 0) gravity.copy(felt);
   gravity.lerp(felt, GRAVITY_BLEND);
-  drive.copy(gravity).sub(felt).multiplyScalar(SHAKE_GAIN);
-  drive.x -= gravity.x * TILT_GAIN;
-  drive.y -= (gravity.y - GRAVITY) * TILT_GAIN;
-  drive.z -= gravity.z * TILT_GAIN;
+  drive.copy(gravity).sub(felt).multiplyScalar(SHAKE_GAIN * sensitivity);
+  drive.x -= gravity.x * TILT_GAIN * sensitivity;
+  drive.y -= (gravity.y - GRAVITY) * TILT_GAIN * sensitivity;
+  drive.z -= gravity.z * TILT_GAIN * sensitivity;
+}
+
+window.__nativeAccel = (x, y, z) => {
+  nativeActive = true;
+  sensor.permission = "native";
+  applyAccel(x, y, z, 1);
+};
+
+addEventListener("devicemotion", (e) => {
+  if (nativeActive) return;
+  const g = e.accelerationIncludingGravity;
+  if (!g || g.x === null) {
+    sensor.raw++;
+    return;
+  }
+  applyAccel(g.x, g.y, g.z, IOS ? -1 : 1);
 });
 
-// iOS only grants the motion sensor from a tap, and only on click, not on pointerdown.
 addEventListener("click", (e) => {
   if (e.target.closest?.("a")) return;
-  if (typeof DeviceMotionEvent !== "undefined" && DeviceMotionEvent.requestPermission) {
+  if (!nativeActive && typeof DeviceMotionEvent !== "undefined" && DeviceMotionEvent.requestPermission) {
     DeviceMotionEvent.requestPermission().then(
       (answer) => { sensor.permission = answer; },
       (err) => { sensor.permission = "error " + err.message; });
   }
 });
 
-// Each finger holds the side it landed on, so two fingers move the two sides independently.
 const held = new Map();
 let draggedAt = -Infinity, sweep;
 
@@ -56,8 +73,6 @@ export function resetGrip(figureGrip) {
   grip = figureGrip;
 }
 
-// What a loose thing on the figure feels, in metres per second squared: the sensor's own reading, or where there
-// is none the drive with gravity down the screen.
 export function pullOn(target) {
   if (sensor.good) return target.copy(felt).negate();
   return target.set(drive.x, drive.y - GRAVITY, drive.z);
@@ -67,7 +82,6 @@ export function onDrag(fn) {
   sweep = fn;
 }
 
-// Whether a finger moved a mass just now: a boink that follows is the finger's doing, not a shake's.
 export function dragging() {
   return performance.now() - draggedAt < DRAG_MEMORY_MS;
 }
@@ -84,7 +98,7 @@ function springAt(x, y) {
 }
 
 addEventListener("pointerdown", (e) => {
-  if (e.target.closest?.("button, a, dialog")) return;
+  if (e.target.closest?.("button, a, input, label, dialog, #settings-sheet, #settings-backdrop, #gear-btn, #bottom-bar, #counters, #update-toast, summary")) return;
   held.set(e.pointerId, { spring: springAt(e.clientX, e.clientY), x: e.clientX, y: e.clientY });
 });
 for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => held.delete(e.pointerId));
