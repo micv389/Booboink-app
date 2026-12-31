@@ -1,0 +1,229 @@
+// Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT)
+// Paired damped springs, secondary motion and soft contact.
+import * as THREE from "three";
+
+const OVERTRAVEL = 1.3, DEPTH_GAIN = 0.5, PRESS_IN = 0.008, DAMPING_SPREAD = 0.1;
+const CONTACT_STIFFNESS = 150, CONTACT_SOFT = 0.012, CONTACT_DRAG = 30, CONTACT_MAX = 0.022;
+const SQUASH = 0.8, SUBSTEP_HZ = 240;
+// A boink is the two masses hitting each other: it counts when their overlap passes BOINK_PRESS, and not again
+// until they have parted. It is a hard one when they close faster than BOINK_HARD, in metres per second.
+const BOINK_PRESS = 0.003, BOINK_HARD = 0.7;
+// A jiggle is one bounce of the pair that the user caused: a mass moving faster than JIGGLE_SPEED has turned, so
+// that it now goes against the way it went at its last turn. A hand shakes a phone in loops, so a mass swings
+// round without ever stopping: the turn is what counts, not a stop. A slow tilt never gets that fast. A mass
+// that stays under JIGGLE_REST for JIGGLE_STILL seconds has come to rest and starts afresh; the instant it
+// spends there while turning back is shorter. For JIGGLE_GAP seconds after a jiggle nothing counts, so the second
+// mass belongs to the same one. The next also needs a new push, a drag or the phone's pull changing by more than
+// JIGGLE_PUSH, so the bounces that die out on a phone held still count nothing.
+const JIGGLE_SPEED = 0.2, JIGGLE_REST = 0.06, JIGGLE_STILL = 0.2, JIGGLE_GAP = 0.3, JIGGLE_PUSH = 2.5;
+// The follower never pushes back, so secondary motion cannot count as a hit.
+const TIP_DAMPING = 0.2, TIP_TRAVEL = 0.012, TIP_SWING = 4;
+// rig is the entry of that name of the figure on show (figures.js): its bone names and its springs.
+let rig = null, tipW = 0;
+
+export const PHYSICS_PROFILES = {
+  firm:    { hz: 1.24, damp: 1.32, travel: 0.78, drive: 0.84, follow: 0.82 },
+  natural: { hz: 1.00, damp: 1.00, travel: 1.00, drive: 1.00, follow: 1.00 },
+  soft:    { hz: 0.85, damp: 0.76, travel: 1.18, drive: 1.16, follow: 1.15 },
+  bouncy:  { hz: 0.76, damp: 0.56, travel: 1.32, drive: 1.34, follow: 1.28 },
+};
+let profile = PHYSICS_PROFILES.natural;
+
+export function setPhysicsProfile(name) {
+  profile = PHYSICS_PROFILES[name] ?? PHYSICS_PROFILES.natural;
+  if (!rig) return;
+  tipW = 2 * Math.PI * rig.followHz * profile.hz;
+  springs.forEach((s, i) => {
+    s.w = 2 * Math.PI * rig.hz * profile.hz * (1 + rig.spread * i);
+    s.zeta = rig.damping * profile.damp * (1 + DAMPING_SPREAD * i);
+  });
+}
+
+const link = new THREE.Vector3();
+
+// Input writes drive, the acceleration on both masses, and calls nudge for a drag.
+export const drive = new THREE.Vector3();
+// The body's own turning, set by shimmy.js: radians per second squared about the upright axis at depth z, in metres.
+export const twist = { z: 0, rate: 0 };
+export const springs = [];
+
+const force = new THREE.Vector3(), apart = new THREE.Vector3(), offset = new THREE.Vector3();
+const lag = new THREE.Vector3();
+const swing = new THREE.Quaternion(), back = new THREE.Quaternion(), euler = new THREE.Euler();
+let restGap = 0, press = 0, parted = true, heard = () => {};
+let sinceJiggle = JIGGLE_GAP, pushed = false, felt = () => {};
+const driveAtJiggle = new THREE.Vector3(), shift = new THREE.Vector3();
+
+// fn(hard, speed) receives the closing speed in metres per second.
+export function onBoink(fn) {
+  heard = fn;
+}
+
+export function attach(model, figureRig) {
+  springs.length = 0;
+  rig = figureRig;
+  tipW = 2 * Math.PI * rig.followHz * profile.hz;
+  press = 0;
+  parted = true;
+  pushed = false;
+  sinceJiggle = JIGGLE_GAP;
+  driveAtJiggle.copy(drive);
+  model.traverse(ob => { if (ob.isSkinnedMesh) ob.skeleton.pose(); });
+  model.updateMatrixWorld(true);
+  rig.bones.forEach((name, i) => {
+    const bone = model.getObjectByName(name);
+    // which of the bone's own axes points sideways, to squash along it
+    const world = bone.getWorldQuaternion(new THREE.Quaternion());
+    const along = (axis) => new THREE.Vector3().setComponent(axis, 1).applyQuaternion(world);
+    const side = [0, 1, 2].sort((p, q) => Math.abs(along(q).x) - Math.abs(along(p).x))[0];
+    const tip = model.getObjectByName(rig.tips[i]);
+    springs.push({ bone, restP: bone.position.clone(), restQ: bone.quaternion.clone(), side,
+                   tip, tipP: tip.position.clone(), tipQ: tip.quaternion.clone(), tipToLocal: world.clone().invert(),
+                   y: new THREE.Vector3(), u: new THREE.Vector3(),
+                   toLocal: bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert(),
+                   centre: bone.getWorldPosition(new THREE.Vector3()),
+                   x: new THREE.Vector3(), v: new THREE.Vector3(), heading: new THREE.Vector3(), slow: 0,
+                   w: 2 * Math.PI * rig.hz * profile.hz * (1 + rig.spread * i), zeta: rig.damping * profile.damp * (1 + DAMPING_SPREAD * i) });
+  });
+  restGap = springs[0].centre.distanceTo(springs[1].centre);
+}
+
+// fn() is called once for each jiggle.
+export function onJiggle(fn) {
+  felt = fn;
+}
+
+// A finger moving one mass: adds to its velocity, in metres per second.
+export function nudge(spring, vx, vy) {
+  spring.v.x += vx;
+  spring.v.y += vy;
+  pushed = true;
+}
+
+export function advance(dt) {
+  if (!springs.length) return;
+  const n = Math.max(1, Math.round(dt * SUBSTEP_HZ));
+  for (let i = 0; i < n; i++) step(dt / n);
+  pose();
+}
+
+function step(dt) {
+  const push = contact();
+  const [a, b] = springs;
+  link.subVectors(b.x, a.x).multiplyScalar(rig.coupling).addScaledVector(b.v, rig.drag).addScaledVector(a.v, -rig.drag);
+  if (press === 0) parted = true;
+  else if (parted && press > BOINK_PRESS) {
+    parted = false;
+    const speed = Math.max(0, -closing());
+    heard(speed > BOINK_HARD, speed);
+  }
+  springs.forEach((s, i) => {
+    // A body that turns leaves its masses behind: each feels the opposite of what its own place does.
+    force.copy(drive);
+    force.x -= twist.rate * (s.centre.z - twist.z);
+    force.z += twist.rate * s.centre.x;
+    force.multiplyScalar(rig.driveGain * profile.drive);
+    force.z *= DEPTH_GAIN;
+    lag.copy(force);
+    const maxTravel = rig.travel * profile.travel;
+    const fraction = s.x.length() / maxTravel;
+    const stretch = 1 + fraction ** 2 + rig.stop * fraction ** 6;
+    force.addScaledVector(s.x, -s.w * s.w * stretch).addScaledVector(s.v, -2 * s.zeta * s.w);
+    force.addScaledVector(apart, i === 0 ? push : -push);
+    force.addScaledVector(link, i === 0 ? 1 : -1);
+    lag.sub(force).multiplyScalar(rig.followGain * profile.follow);
+    lag.addScaledVector(s.y, -tipW * tipW).addScaledVector(s.u, -2 * TIP_DAMPING * tipW);
+    s.u.addScaledVector(lag, dt);
+    s.y.addScaledVector(s.u, dt).clampLength(0, TIP_TRAVEL);
+    s.v.addScaledVector(force, dt);
+    s.x.addScaledVector(s.v, dt);
+    s.x.clampLength(0, OVERTRAVEL * maxTravel);
+    // The underlying bone limits compression.
+    if (s.x.z < -PRESS_IN) {
+      s.x.z = -PRESS_IN;
+      s.v.z = Math.max(s.v.z, 0);
+    }
+  });
+  settle();
+  jiggle(dt);
+}
+
+function jiggle(dt) {
+  let turned = false;
+  for (const s of springs) {
+    const speed = s.v.length();
+    s.slow = speed < JIGGLE_REST ? s.slow + dt : 0;
+    if (s.slow > JIGGLE_STILL) s.heading.set(0, 0, 0);
+    else if (speed > JIGGLE_SPEED) {
+      if (s.heading.lengthSq() === 0) s.heading.copy(s.v);
+      else if (s.heading.dot(s.v) < 0) {
+        s.heading.copy(s.v);
+        turned = true;
+      }
+    }
+  }
+  sinceJiggle += dt;
+  if (shift.copy(drive).sub(driveAtJiggle).lengthSq() > JIGGLE_PUSH * JIGGLE_PUSH) pushed = true;
+  if (!turned || !pushed || sinceJiggle < JIGGLE_GAP) return;
+  sinceJiggle = 0;
+  pushed = false;
+  driveAtJiggle.copy(drive);
+  felt();
+}
+
+// Points apart from the second mass to the first and returns the distance between them.
+function separate() {
+  const [a, b] = springs;
+  const gap = apart.copy(a.centre).add(a.x).sub(b.centre).sub(b.x).length();
+  apart.divideScalar(gap);
+  return gap;
+}
+
+// How fast the gap between the two grows, along apart: negative while they close.
+function closing() {
+  return springs[0].v.dot(apart) - springs[1].v.dot(apart);
+}
+
+// Drag dissipates energy while the two sides compress.
+function contact() {
+  press = 0;
+  if (springs.length < 2) return 0;
+  press = Math.max(0, restGap - rig.gap - separate());
+  if (press === 0) return 0;
+  return (CONTACT_STIFFNESS * press * (1 + (press / CONTACT_SOFT) ** 2) - CONTACT_DRAG * closing()) / 2;
+}
+
+// Behind the soft contact: flesh only gives so much, so the overlap stops at CONTACT_MAX and they move together.
+function settle() {
+  if (springs.length < 2) return;
+  const [a, b] = springs;
+  const limit = restGap - rig.gap - CONTACT_MAX, gap = separate();
+  if (gap >= limit) return;
+  a.x.addScaledVector(apart, (limit - gap) / 2);
+  b.x.addScaledVector(apart, (gap - limit) / 2);
+  const speed = closing();
+  if (speed < 0) {
+    a.v.addScaledVector(apart, -speed / 2);
+    b.v.addScaledVector(apart, speed / 2);
+  }
+}
+
+function pose() {
+  // each mass narrows by its share of the overlap, a little exaggerated so it reads, and keeps its volume by
+  // growing forward and up
+  const narrow = 1 - SQUASH * Math.min(press, CONTACT_MAX) / rig.radius, grow = 1 / Math.sqrt(narrow);
+  for (const s of springs) {
+    offset.copy(s.x).multiplyScalar(rig.slide).applyQuaternion(s.toLocal);
+    s.bone.position.copy(s.restP).add(offset);
+    lean(s.bone, s.x, rig.swing, s.toLocal, s.restQ);
+    s.bone.scale.setScalar(grow).setComponent(s.side, narrow);
+    s.tip.position.copy(s.tipP).add(offset.copy(s.y).applyQuaternion(s.tipToLocal));
+    lean(s.tip, s.y, TIP_SWING, s.tipToLocal, s.tipQ);
+  }
+}
+
+// Turns a bone the way it has moved: by gain radians per metre of travel, about the axes of the picture.
+function lean(bone, travel, gain, toLocal, restQ) {
+  swing.setFromEuler(euler.set(-travel.y * gain, travel.x * gain, 0));
+  bone.quaternion.copy(toLocal).multiply(swing).multiply(back.copy(toLocal).invert()).multiply(restQ);
+}
