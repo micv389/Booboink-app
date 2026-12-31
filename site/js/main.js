@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.1.0 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: loads figures, manages skin tones, 12 holiday costumes, patterns, finishes, cuts, physics profiles, smooth booty geometry, 3D anatomy & bunny tail.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -11,6 +11,7 @@ import { dragging, resetGrip, setSensitivity } from "./input.js";
 import { COLORS, FINISHES, PATTERNS, SKIN_TONES, THEMES, isSheerFinish, materialFor } from "./look.js";
 import { advance, attach, onBoink, onJiggle, setPhysicsProfile } from "./physics.js";
 import { applyRearWaistSmooth } from "./rear_smooth.js";
+import { detectSeasonEvent } from "./seasons.js";
 import { settings, saveSettings } from "./settings.js";
 import { arrive, setShimmyEnabled, shimmy } from "./shimmy.js";
 import { OFF, camera, easeZoom, frameModel, getZoom, renderer, scene, setStudioLights, setZoom } from "./stage.js";
@@ -70,8 +71,8 @@ function applyMeshVisibility(model, figKey) {
   if (figKey === "front") {
     const cut = settings.boobsCut;
     const showCups = cut !== "none";
-    const showTies = cut === "bikini" || cut === "micro" || cut === "underboob" || cut === "cutout";
-    const showBands = cut === "bikini" || cut === "micro" || cut === "bandeau" || cut === "cutout";
+    const showTies = cut === "bikini" || cut === "micro" || cut === "underboob" || cut === "cutout" || cut === "sidecut" || cut === "sling";
+    const showBands = cut === "bikini" || cut === "micro" || cut === "bandeau" || cut === "cutout" || cut === "sidecut" || cut === "sling";
     const fullOpaqueCup = studio && cut === "bikini" && !sheer;
     for (const name of ["cup_left", "cup_right"]) {
       const m = model.getObjectByName(name);
@@ -237,6 +238,33 @@ turn.addEventListener("click", () => {
   show(after(figure)).then(arrive);
 });
 
+
+let activeSeasonEvent = detectSeasonEvent(new Date());
+
+function applyThemePreset(themeKey) {
+  const cfg = THEMES[themeKey] ?? THEMES.standard;
+  settings.theme = themeKey in THEMES ? themeKey : "standard";
+  settings.snow = Boolean(cfg.defaultSnow);
+  settings.bunnyTail = Boolean(cfg.bunnyTail);
+  settings.finish = "auto";
+  if (cfg.defaultPattern) settings.pattern = cfg.defaultPattern;
+  if (cfg.defaultColor) settings.color = cfg.defaultColor;
+}
+
+function applyAutoSeasonIfEnabled(forceSyncUI = false) {
+  activeSeasonEvent = detectSeasonEvent(new Date());
+  if (!settings.autoSeason) return false;
+  const changed = settings.theme !== activeSeasonEvent.theme;
+  applyThemePreset(activeSeasonEvent.theme);
+  if (forceSyncUI && typeof syncSeasonBannerUI === "function") {
+    syncSeasonBannerUI();
+  }
+  return changed;
+}
+
+// Immediately apply today's seasonal / holiday outfit before the first 3D model loads!
+applyAutoSeasonIfEnabled(false);
+
 // Initialize persisted settings
 setPhysicsProfile(settings.physicsProfile);
 setSensitivity(settings.sensitivity);
@@ -359,6 +387,7 @@ for (const [key, cfg] of Object.entries(SKIN_TONES)) {
     settings.skinTone = key;
     saveSettings();
     syncSkinSwatches();
+syncSeasonBannerUI();
     applyAllAppearance();
   });
   skinRow.appendChild(b);
@@ -368,7 +397,61 @@ function syncSkinSwatches() {
   for (const b of skinButtons) b.classList.toggle("active", b.dataset.skin === settings.skinTone);
 }
 
-// 2. 12 Holiday / Occasion Costumes
+
+// 1b. Automatic Calendar Season & Holiday Outfit Switch
+const toggleAutoSeason = document.getElementById("opt-auto-season");
+const autoSeasonBadge = document.getElementById("auto-season-badge");
+
+function syncSeasonBannerUI() {
+  if (toggleAutoSeason) toggleAutoSeason.checked = Boolean(settings.autoSeason);
+  if (autoSeasonBadge) {
+    const ev = activeSeasonEvent;
+    autoSeasonBadge.textContent = settings.autoSeason
+      ? `Aktiv: ${ev.label} (${ev.range})`
+      : `Manuell · Heute wäre: ${ev.label}`;
+  }
+}
+
+if (toggleAutoSeason) {
+  toggleAutoSeason.addEventListener("change", () => {
+    settings.autoSeason = toggleAutoSeason.checked;
+    if (settings.autoSeason) {
+      applyAutoSeasonIfEnabled(false);
+      if (toggleSnow) toggleSnow.checked = settings.snow;
+      if (toggleBunnyTail) toggleBunnyTail.checked = settings.bunnyTail;
+      syncThemeButtons();
+      syncColorSwatches();
+      syncPatternButtons();
+      syncFinishButtons();
+      applyAllAppearance();
+    }
+    saveSettings();
+    syncSeasonBannerUI();
+  });
+}
+
+// Re-check calendar automatically on tab resume or every hour (e.g. midnight Dec 27 -> Dec 28 Silvester switch!)
+function checkSeasonTick() {
+  const prev = activeSeasonEvent?.id;
+  activeSeasonEvent = detectSeasonEvent(new Date());
+  if (settings.autoSeason && activeSeasonEvent.id !== prev) {
+    applyThemePreset(activeSeasonEvent.theme);
+    if (toggleSnow) toggleSnow.checked = settings.snow;
+    if (toggleBunnyTail) toggleBunnyTail.checked = settings.bunnyTail;
+    syncThemeButtons();
+    syncColorSwatches();
+    syncPatternButtons();
+    syncFinishButtons();
+    applyAllAppearance();
+  }
+  syncSeasonBannerUI();
+}
+addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkSeasonTick();
+});
+setInterval(checkSeasonTick, 60 * 60 * 1000);
+
+// 2. 20 Seasons, Holidays & Costumes
 const themeButtons = [];
 for (const [key, cfg] of Object.entries(THEMES)) {
   const b = document.createElement("button");
@@ -377,15 +460,12 @@ for (const [key, cfg] of Object.entries(THEMES)) {
   b.dataset.theme = key;
   b.textContent = cfg.label;
   b.addEventListener("click", () => {
-    settings.theme = key;
-    settings.snow = Boolean(cfg.defaultSnow);
-    settings.bunnyTail = Boolean(cfg.bunnyTail);
-    settings.finish = "auto";
-    if (cfg.defaultPattern) settings.pattern = cfg.defaultPattern;
-    if (cfg.defaultColor) settings.color = cfg.defaultColor;
+    settings.autoSeason = false;
+    applyThemePreset(key);
     toggleSnow.checked = settings.snow;
     toggleBunnyTail.checked = settings.bunnyTail;
     saveSettings();
+    syncSeasonBannerUI();
     syncThemeButtons();
     syncColorSwatches();
     syncPatternButtons();
@@ -644,6 +724,7 @@ resetCountersBtn.addEventListener("click", () => {
 });
 
 syncSkinSwatches();
+syncSeasonBannerUI();
 syncThemeButtons();
 syncCutButtons();
 syncPatternButtons();
