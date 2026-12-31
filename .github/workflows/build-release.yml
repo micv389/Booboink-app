@@ -1,4 +1,4 @@
-# Booboink Universal Edition · micv389 · v2.1.0 — Fork von SlimeCodex/Booboink (MIT)
+# Booboink Universal Edition · micv389 · v2.2.0 — Fork von SlimeCodex/Booboink (MIT)
 name: Build & Release Universal (Windows, macOS, Linux, Android, Docker)
 
 on:
@@ -11,6 +11,11 @@ on:
         description: 'Versionsname (leer = automatisch aus booboink.py)'
         required: false
         default: ''
+      attach_release:
+        description: 'Dateien auch bei manuellem Lauf direkt ans GitHub Release (Tag v<version>) anhängen'
+        required: false
+        type: boolean
+        default: true
       push_docker:
         description: 'Docker-Image auch bei manuellem Lauf nach GHCR pushen'
         required: false
@@ -24,6 +29,7 @@ permissions:
 jobs:
   resolve-version:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.ver.outputs.version }}
       tag: ${{ steps.ver.outputs.tag }}
@@ -41,7 +47,7 @@ jobs:
             VER="${GITHUB_REF#refs/tags/v}"
           else
             VER="$(grep -oE 'APP_VERSION\s*=\s*"[^"]+"' booboink.py | head -n1 | sed -E 's/.*"([^"]+)"/\1/')"
-            [ -n "$VER" ] || VER="2.1.0"
+            [ -n "$VER" ] || VER="2.2.0"
           fi
           VER="${VER#v}"
           TAG="v${VER}"
@@ -52,7 +58,7 @@ jobs:
               a, b, c = int(m.group(1)), int(m.group(2) or 0), int(m.group(3) or 0)
               print(a * 10000 + b * 100 + c)
           else:
-              print(20100)
+              print(20200)
           PY
           )"
           REPO_LOWER="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
@@ -65,6 +71,7 @@ jobs:
   build-windows:
     needs: resolve-version
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -94,6 +101,7 @@ jobs:
   build-linux:
     needs: resolve-version
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -101,7 +109,7 @@ jobs:
           python-version: '3.12'
       - name: Install PyInstaller & certifi
         run: python3 -m pip install --upgrade pip pyinstaller certifi
-      - name: Build Linux x64 binary, Hybrid-PC & Docker bundles
+      - name: Build Linux x64 binary, Hybrid-PC, Docker & Webserver bundles
         env:
           VER: ${{ needs.resolve-version.outputs.version }}
         run: |
@@ -143,6 +151,7 @@ jobs:
   build-macos:
     needs: resolve-version
     runs-on: macos-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -173,9 +182,10 @@ jobs:
   build-android:
     needs: resolve-version
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -244,12 +254,13 @@ jobs:
   build-docker:
     needs: resolve-version
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - name: Log in to GitHub Container Registry (GHCR)
-        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.push_docker == 'true'
+        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.push_docker == 'true' || github.event.inputs.attach_release == 'true'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -260,27 +271,65 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          push: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.push_docker == 'true' }}
+          push: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.push_docker == 'true' || github.event.inputs.attach_release == 'true' }}
           tags: |
             ghcr.io/${{ needs.resolve-version.outputs.repo_lower }}:${{ needs.resolve-version.outputs.tag }}
             ghcr.io/${{ needs.resolve-version.outputs.repo_lower }}:latest
 
   publish-release:
     needs: [resolve-version, build-windows, build-linux, build-macos, build-android, build-docker]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      (success() || failure()) &&
+      (startsWith(github.ref, 'refs/tags/v') || github.event.inputs.attach_release == 'true') &&
+      needs.resolve-version.result == 'success' &&
+      (
+        needs.build-windows.result == 'success' ||
+        needs.build-linux.result == 'success' ||
+        needs.build-macos.result == 'success' ||
+        needs.build-android.result == 'success'
+      )
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Download all built release assets
+      - name: Download all successful release assets
         uses: actions/download-artifact@v4
         with:
           pattern: asset-*
           path: release-assets
           merge-multiple: true
-      - name: List release assets
-        run: ls -lh release-assets/
-      - name: Attach all platform binaries, APK & bundles to GitHub Release
+      - name: Verify downloaded assets & write platform summary
+        shell: bash
+        env:
+          TAG: ${{ needs.resolve-version.outputs.tag }}
+          R_WIN: ${{ needs.build-windows.result }}
+          R_LIN: ${{ needs.build-linux.result }}
+          R_MAC: ${{ needs.build-macos.result }}
+          R_AND: ${{ needs.build-android.result }}
+          R_DOC: ${{ needs.build-docker.result }}
+        run: |
+          mkdir -p release-assets
+          if [ -z "$(ls -A release-assets 2>/dev/null)" ]; then
+            echo "::error::Keine fertigen Release-Dateien gefunden."
+            exit 1
+          fi
+          ls -lh release-assets/
+          {
+            echo "### Release-Status (${TAG})"
+            echo ""
+            echo "| Plattform | Ergebnis |"
+            echo "| :--- | :--- |"
+            echo "| Windows (.exe) | \`${R_WIN}\` |"
+            echo "| Linux / Webserver / Docker / Hybrid | \`${R_LIN}\` |"
+            echo "| macOS (arm64) | \`${R_MAC}\` |"
+            echo "| Android (.apk / .aab) | \`${R_AND}\` |"
+            echo "| Docker Image (GHCR) | \`${R_DOC}\` |"
+            echo ""
+            echo "*(Fehlgeschlagene Plattformen lassen sich später jederzeit über **Re-run failed jobs** nachliefern — bestehende Release-Dateien bleiben dabei erhalten.)*"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Attach all available platform binaries, APK & bundles to GitHub Release
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          tag_name: ${{ needs.resolve-version.outputs.tag }}
           files: release-assets/*
