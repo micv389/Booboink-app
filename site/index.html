@@ -1,4 +1,4 @@
-<!-- Booboink Universal Edition · micv389 · v2.1.0 — Fork von SlimeCodex/Booboink (MIT) -->
+<!-- Booboink Universal Edition · micv389 · v2.2.0 — Fork von SlimeCodex/Booboink (MIT) -->
 <!doctype html>
 <html lang="de">
 <head>
@@ -819,23 +819,48 @@
     margin-top: 0.22rem;
     font-weight: 600;
   }
+
+  .upd-prog-wrap {
+    display: none;
+    margin-top: 0.25rem;
+  }
+  .upd-prog-wrap.show { display: block; }
+  .upd-prog-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+  }
+  .upd-prog-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #10b981, #38bdf8);
+    transition: width 0.25s ease;
+  }
+  .upd-prog-fill.err { background: #ef4444; }
+  .upd-prog-txt {
+    font-size: 0.72rem;
+    color: #cbd5e1;
+    margin-top: 0.28rem;
+  }
 </style>
 <script type="importmap">
 { "imports": { "three": "./vendor/three/build/three.module.js?v=ce1fa418",
                "three/addons/loaders/GLTFLoader.js":
                  "./vendor/three/examples/jsm/loaders/GLTFLoader.js?v=45139fad",
                "three/addons/environments/RoomEnvironment.js":
-                 "./vendor/three/examples/jsm/environments/RoomEnvironment.js?v=145869bdd",
+                 "./vendor/three/examples/jsm/environments/RoomEnvironment.js?v=155869bdd",
                "three/addons/jsm/utils/BufferGeometryUtils.js":
                  "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
                "three/addons/examples/jsm/utils/BufferGeometryUtils.js":
                  "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
                "three/addons/utils/BufferGeometryUtils.js":
                  "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
-               "./js/totals.js": "./js/totals.js?v=14", "./js/hud.js": "./js/hud.js?v=14",
-               "./js/input.js": "./js/input.js?v=14", "./js/look.js": "./js/look.js?v=14",
-               "./js/physics.js": "./js/physics.js?v=14", "./js/stage.js": "./js/stage.js?v=14",
-               "./js/words.js": "./js/words.js?v=14", "./js/updater.js": "./js/updater.js?v=14", "./js/seasons.js": "./js/seasons.js?v=14" } }
+               "./js/totals.js": "./js/totals.js?v=15", "./js/hud.js": "./js/hud.js?v=15",
+               "./js/input.js": "./js/input.js?v=15", "./js/look.js": "./js/look.js?v=15",
+               "./js/physics.js": "./js/physics.js?v=15", "./js/stage.js": "./js/stage.js?v=15",
+               "./js/words.js": "./js/words.js?v=15", "./js/updater.js": "./js/updater.js?v=15", "./js/seasons.js": "./js/seasons.js?v=15" } }
 </script>
 </head>
 <body>
@@ -878,7 +903,7 @@
 </div>
 
 <div id="app-credit" aria-hidden="true">
-  <div>Booboink · micv389 · <span data-app-ver>v2.1.0</span></div>
+  <div>Booboink · micv389 · <span data-app-ver>v2.2.0</span></div>
   <div>Fork von SlimeCodex/Booboink (MIT)</div>
 </div>
 
@@ -1079,10 +1104,14 @@
       <div class="update-box">
         <div class="update-meta-row">
           <span>Installierte Version</span>
-          <span id="sys-version">v2.1.0</span>
+          <span id="sys-version">v2.2.0</span>
         </div>
         <div id="sys-update-status" class="update-status">Prüfe GitHub-Releases…</div>
-        <button id="btn-download-update" class="update-btn success" type="button" hidden>Update laden</button>
+        <button id="btn-download-update" class="update-btn success" type="button" hidden>Jetzt direkt updaten</button>
+        <div id="sys-update-prog" class="upd-prog-wrap">
+          <div class="upd-prog-track"><div id="sys-update-prog-fill" class="upd-prog-fill"></div></div>
+          <div id="sys-update-prog-txt" class="upd-prog-txt"></div>
+        </div>
         <div class="update-btn-row">
           <button id="btn-check-update" class="update-btn primary" type="button">Jetzt nach Updates suchen</button>
           <button id="btn-open-releases" class="update-btn" type="button">GitHub Releases</button>
@@ -1110,7 +1139,7 @@
       <div class="section-label"><span>Info &amp; Lizenz</span></div>
       <div class="info-box">
         <div class="info-credit-head">
-          <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.1.0</span></div>
+          <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.2.0</span></div>
           <div class="info-credit-sub">Fork von SlimeCodex/Booboink (MIT)</div>
         </div>
         <details class="info-details">
@@ -1144,7 +1173,7 @@
     hint.textContent = `Start fehlgeschlagen (${event.message || "Datei konnte nicht geladen werden"}).`;
   }, true);
 </script>
-<script type="module" src="js/words.js?v=14"></script>
-<script type="module" src="js/main.js?v=14"></script>
+<script type="module" src="js/words.js?v=15"></script>
+<script type="module" src="js/main.js?v=15"></script>
 </body>
 </html>
