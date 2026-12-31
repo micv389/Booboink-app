@@ -60,7 +60,7 @@
 - **7 Hautfarben & feine 3D-Details:** Porzellan, Hell, Natur, Oliv, Karamell, Braun und Dunkel mit abgestimmten Hauttönen sowie anpassbaren 3D-Details mit eigener Federphysik.
 - **9 Grafik-Modi & Web-Audio-Sound:** Direktauswahl für Studio, Wärmebild, Gitter, Röntgen, Flüssigmetall, Seifenblase, Wackelpudding, Spannung und Wärmespuren — plus optionalem Boink-/Glöckchen-Sound und haptischem Vibrations-Feedback.
 - **Dauerhafte Zähler & 100 % lokal:** `Boinks`, `Jiggles` und alle Einstellungen werden lokal gespeichert (jederzeit in den Einstellungen auf `0` zurücksetzbar) — ohne Werbung, ohne Accounts und ohne Tracking.
-- **1-Klick-Selbst-Update & Push-Meldung (alle Plattformen):** Prüft alle 6 Stunden sowie manuell unter *Zahnrad → System & GitHub-Updates* auf neue Releases, meldet Updates auf Android per Push und lädt & installiert Updates direkt per Klick auf **Jetzt direkt updaten** (Docker/Python, Windows `.exe`, Linux/macOS-Binary und nativer Android-APK-Installer über `FileProvider`).
+- **1-Klick-Selbst-Update (mit Versions-Schutz) & Push-Meldung (alle Plattformen):** Prüft alle 6 Stunden sowie manuell unter *Zahnrad → System & GitHub-Updates* auf neue Releases, meldet Updates auf Android per Push und lädt & installiert Updates direkt per Klick auf **Jetzt direkt updaten** (Docker/Python, Windows `.exe`, Linux/macOS-Binary und nativer Android-APK-Installer über `FileProvider`).
 
 ---
 
@@ -187,7 +187,7 @@ Danach erreichbar unter **`http://<SERVER-IP>:8774`**.
 
 ## Automatisches Release-System (GitHub Actions)
 
-Sobald du ein neues Release-Tag `v*` (z. B. `v2.0.0`) pushst oder ein Release erstellst, startet `.github/workflows/build-release.yml` vollautomatisch alle Builds parallel und hängt alle Dateien ans Release an:
+Sobald du ein neues Release-Tag `v*` (z. B. `v2.2.1`) pushst oder ein Release erstellst, startet `.github/workflows/build-release.yml` vollautomatisch alle Builds parallel und hängt alle Dateien ans Release an:
 
 - `Booboink-v*-Android.apk` *(plus signiertes `.aab` ausschließlich als Actions-Artifact `play-store-android-aab`)*
 - `Booboink-v*-Windows-x64.exe`
