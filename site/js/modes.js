@@ -1,7 +1,7 @@
-// The look button: Studio and the eight other looks, which swap every mesh to one shared shader.
+// Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT)
+// Shader look modes: Studio and the eight extra visual filters, directly selectable from Settings.
 import * as THREE from "three";
-import { ornaments, swingBell } from "./christmas.js";
-import { addButton } from "./totals.js";
+import { swingBell } from "./christmas.js";
 import { studioMap } from "./finishes.js";
 import { enableHeat, heat, heatScale, updateHeat } from "./heat.js";
 import { film, warmth } from "./imaging.js";
@@ -12,7 +12,7 @@ import { fade, thermalCamera } from "./stage.js";
 import { strainGeometry } from "./strain.js";
 import { words } from "./words.js";
 
-const LOOKS = [
+export const LOOKS = [
   ["STUDIO", ""],
   ["THERMAL", "#210f46"],
   ["MESH", "#37404b"],
@@ -27,11 +27,12 @@ const MODE = Object.fromEntries(LOOKS.map(([name], i) => [name, i]));
 const word = (mode) => LOOKS[mode][0].toLowerCase();
 const HOT_SPEED = 0.45, WARM_RATE = 6, COOL_RATE = 1.2, FLASH_RATE = 5, SOFT_FLASH = 0.76;
 const MM_PER_M = 1000;
-const button = document.getElementById("look"), views = new WeakMap();
-let view, parts, studioLights;
+const views = new WeakMap();
+let view, parts, studioLights, modeChangeHandler = null;
+
 const uniforms = {
   uFade: fade, uMode: { value: MODE.STUDIO }, uTime: { value: 0 },
-  uSpeed: { value: new THREE.Vector2() }, uFlash: { value: 0 }, uMotion: { value: 0 },
+  uSpeed: { value: new THREE.Vector2() }, uFlash: { value: 0 }, uMotion: { value: 0 }, uClearShade: { value: 0 },
   uHeat: { value: heat }, uHeatScale: heatScale,
   uMap: { value: null }, uNoise: { value: null }, mapScale: { value: 1 },
 };
@@ -43,12 +44,31 @@ function filter({ fabric, cup, lift }) {
   });
 }
 
-// figure is the model's entry in figures.js.
+export function setClearShade(clear) {
+  uniforms.uClearShade.value = clear ? 1.0 : 0.0;
+}
+
+export function onModeChange(fn) {
+  modeChangeHandler = fn;
+}
+
+export function isStudioMode() {
+  return uniforms.uMode.value === MODE.STUDIO;
+}
+
+export function getLookMode() {
+  return uniforms.uMode.value;
+}
+
+export function getLookLabels() {
+  return LOOKS.map(([name], index) => ({ index, key: name.toLowerCase(), label: words[name.toLowerCase()] ?? name }));
+}
+
 export function enableLooks(model, figure) {
   if (!views.has(model)) {
     const meshes = [];
     model.traverse((mesh) => {
-      if (!mesh.isMesh) return;
+      if (!mesh.isMesh || mesh.userData?.isAnatomy) return;
       meshes.push({ mesh, surface: surface(mesh), geometry: mesh.geometry, studio: mesh.material });
     });
     views.set(model, { meshes, figure });
@@ -57,11 +77,25 @@ export function enableLooks(model, figure) {
   uniforms.mapScale.value = MM_PER_M / figure.film;
   parts = view.meshes;
   show(uniforms.uMode.value);
-  button.disabled = false;
 }
 
-// Snow and trim need the original indexed meshes when this model returns.
+export function updateStudioMaterials(model, materialFactory) {
+  const entry = views.get(model);
+  if (!entry) return;
+  const studio = uniforms.uMode.value === MODE.STUDIO;
+  for (const part of entry.meshes) {
+    const oldMat = part.studio;
+    const nextMat = materialFactory(part.mesh);
+    part.studio = nextMat;
+    if (studio && entry === view) {
+      part.mesh.material = nextMat;
+    }
+    if (oldMat && oldMat !== nextMat) oldMat.dispose?.();
+  }
+}
+
 export function restoreStudio() {
+  if (!parts) return;
   for (const { mesh, geometry, studio } of parts) {
     mesh.geometry = geometry;
     mesh.material = studio;
@@ -69,8 +103,14 @@ export function restoreStudio() {
   }
 }
 
+export function setLookMode(mode) {
+  if (!view || !parts) return;
+  const clamped = ((mode % LOOKS.length) + LOOKS.length) % LOOKS.length;
+  show(clamped);
+}
+
 function show(mode) {
-  const glow = LOOKS[mode][1], name = words[word(mode)];
+  const glow = LOOKS[mode][1];
   const studio = mode === MODE.STUDIO;
   uniforms.uMode.value = mode;
   uniforms.uFlash.value = 0;
@@ -86,13 +126,11 @@ function show(mode) {
   } else if (mode === MODE.METAL || mode === MODE.BUBBLE || mode === MODE.JELLY) {
     uniforms.uMap.value = studioLights ??= studioMap();
   }
-  ornaments.visible = studio;
   if (studio) {
     restoreStudio();
-    if (ornaments.parent) swingBell(0);
+    swingBell(0);
   } else for (const part of parts) {
     const { mesh, geometry } = part;
-    // Separate triangle corners only when the mesh viewer needs barycentric coordinates.
     if (mode === MODE.MESH) mesh.geometry = part.triangles ??= geometry.toNonIndexed();
     else if (mode === MODE.STRESS) mesh.geometry = part.strain ??= strainGeometry(geometry);
     else mesh.geometry = geometry;
@@ -101,16 +139,8 @@ function show(mode) {
   }
   document.body.style.setProperty("--glow", glow);
   document.body.classList.toggle("filtered", !studio);
-  button.querySelector("span").textContent = name;
-  button.title = words.next + words[word((mode + 1) % LOOKS.length)];
-  button.setAttribute("aria-label", name + ". " + button.title);
+  modeChangeHandler?.(mode, studio);
 }
-
-button.addEventListener("click", () => {
-  const mode = (uniforms.uMode.value + 1) % LOOKS.length;
-  show(mode);
-  if (mode !== MODE.STUDIO) addButton(word(mode));
-});
 
 export function flash(hard) {
   if (uniforms.uMode.value === MODE.THERMAL) uniforms.uFlash.value = hard ? 1 : SOFT_FLASH;
