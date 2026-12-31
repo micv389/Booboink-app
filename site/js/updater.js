@@ -1,6 +1,6 @@
-// Booboink Universal Edition · micv389 · v2.1.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.2.0 — Fork von SlimeCodex/Booboink (MIT)
 // Universal GitHub Update Checker & Notification UI (works on Desktop/Docker via /api/update and natively on Android WebView).
-const DEFAULT_VERSION = "2.1.0";
+const DEFAULT_VERSION = "2.2.0";
 const UPDATE_REPO = "micv389/Booboink-app";
 const CACHE_KEY = "booboink_update_cache_v1";
 const DISMISS_KEY = "booboink_update_dismissed_v1";
@@ -293,22 +293,117 @@ export function initUpdater() {
 
   let latestState = null;
 
+  const progWrap = document.getElementById("sys-update-prog");
+  const progFill = document.getElementById("sys-update-prog-fill");
+  const progTxt = document.getElementById("sys-update-prog-txt");
+  let serverBootId = "";
+  let selfUpdatePoll = null;
+
+  function showUpdateProgress(pct, msg, isErr = false) {
+    if (progWrap) progWrap.classList.add("show");
+    if (progFill) {
+      progFill.style.width = `${Math.max(0, Math.min(100, Number(pct) || 0))}%`;
+      progFill.classList.toggle("err", Boolean(isErr));
+    }
+    if (progTxt) progTxt.textContent = msg || "";
+    if (toastSub && msg) toastSub.textContent = msg;
+  }
+
+  window.onAndroidApkUpdateProgress = (pct, msg, done, err) => {
+    showUpdateProgress(pct, err ? `Fehler: ${err}` : msg, Boolean(err));
+    const busy = !done && !err;
+    if (dlBtn) dlBtn.disabled = busy;
+    if (toastDownload) toastDownload.disabled = busy;
+  };
+
+  function canDirectUpdate(st) {
+    if (getBridge()?.installApkUpdate && st?.android_asset?.url) return "android";
+    if (st?.source === "server" && st?.can_self_update) return "server";
+    return "link";
+  }
+
   function primaryDownload(st) {
+    const mode = canDirectUpdate(st);
     const isAndr = Boolean(getBridge()) || /Android/i.test(navigator.userAgent || "");
-    if (isAndr && st?.android_asset?.url) return { url: st.android_asset.url, label: "APK laden" };
+    if (mode === "android") return { url: st.android_asset.url, label: "Jetzt direkt updaten", mode };
+    if (mode === "server") return { url: st.recommended_asset?.url || st.release_url, label: "Jetzt direkt updaten", mode };
+    if (isAndr && st?.android_asset?.url) return { url: st.android_asset.url, label: "APK laden", mode: "link" };
     if (st?.recommended_asset?.url) {
       const n = st.recommended_asset.name || "";
       const lbl = n.endsWith(".exe") ? "Windows .exe laden"
         : n.endsWith(".apk") ? "APK laden"
         : n.endsWith(".tar.gz") ? "Linux-Paket laden"
         : "Update laden";
-      return { url: st.recommended_asset.url, label: lbl };
+      return { url: st.recommended_asset.url, label: lbl, mode: "link" };
     }
-    return { url: st?.release_url || `https://github.com/${UPDATE_REPO}/releases`, label: "Release öffnen" };
+    return { url: st?.release_url || `https://github.com/${UPDATE_REPO}/releases`, label: "Release öffnen", mode: "link" };
+  }
+
+  async function triggerOneClickUpdate() {
+    const st = latestState;
+    const dl = primaryDownload(st);
+    if (dl.mode === "android") {
+      try {
+        if (dlBtn) dlBtn.disabled = true;
+        if (toastDownload) toastDownload.disabled = true;
+        showUpdateProgress(5, `Lade Booboink v${st.latest_version || ""} herunter…`);
+        getBridge().installApkUpdate(String(dl.url), String(st.latest_version || ""));
+        return;
+      } catch (e) {
+        showUpdateProgress(0, `Fehler: ${e?.message || e}`, true);
+      }
+    }
+    if (dl.mode === "server") {
+      if (dlBtn) { dlBtn.disabled = true; dlBtn.textContent = "Update läuft…"; }
+      if (toastDownload) { toastDownload.disabled = true; toastDownload.textContent = "Lädt…"; }
+      showUpdateProgress(6, `Starte automatisches Update auf v${st.latest_version || ""}…`);
+      try {
+        const resp = await fetch("/api/install_github_update", { method: "POST" });
+        const d = await resp.json();
+        if (!d.ok) {
+          showUpdateProgress(0, `Fehler: ${d.error || "Update fehlgeschlagen"}`, true);
+          if (dlBtn) { dlBtn.disabled = false; dlBtn.textContent = "Jetzt direkt updaten"; }
+          if (toastDownload) { toastDownload.disabled = false; toastDownload.textContent = "Updaten"; }
+          return;
+        }
+        if (selfUpdatePoll) clearInterval(selfUpdatePoll);
+        selfUpdatePoll = setInterval(async () => {
+          try {
+            const hr = await fetch("/health?t=" + Date.now(), { cache: "no-store" });
+            if (!hr.ok) return;
+            const hd = await hr.json();
+            if (serverBootId && hd.boot_id && hd.boot_id !== serverBootId) {
+              clearInterval(selfUpdatePoll);
+              location.reload();
+              return;
+            }
+            const au = hd.auto_update;
+            if (au && au.status !== "idle") {
+              showUpdateProgress(au.percent || 0, au.status === "error" ? `Fehler: ${au.error}` : au.phase, au.status === "error");
+              if (au.status === "error") {
+                clearInterval(selfUpdatePoll);
+                if (dlBtn) { dlBtn.disabled = false; dlBtn.textContent = "Jetzt direkt updaten"; }
+                if (toastDownload) { toastDownload.disabled = false; toastDownload.textContent = "Updaten"; }
+              }
+            }
+          } catch {
+            showUpdateProgress(100, "Server startet mit neuer Version neu…");
+          }
+        }, 900);
+        return;
+      } catch (e) {
+        showUpdateProgress(0, "Verbindungsfehler beim Starten des Updates", true);
+        if (dlBtn) { dlBtn.disabled = false; dlBtn.textContent = "Jetzt direkt updaten"; }
+        if (toastDownload) { toastDownload.disabled = false; toastDownload.textContent = "Updaten"; }
+        return;
+      }
+    }
+    openExternal(dl.url);
   }
 
   function renderState(st, showToastEvenIfDismissed = false) {
     latestState = st;
+    if (st?.boot_id && !serverBootId) serverBootId = st.boot_id;
     const cur = st?.current_version || getCurrentVersion();
     const plat = st?.platform || detectClientPlatform();
     syncVerTags(cur);
@@ -390,10 +485,7 @@ export function initUpdater() {
   if (verEl) verEl.textContent = `v${getCurrentVersion()} · ${detectClientPlatform()}`;
 
   checkBtn?.addEventListener("click", () => runCheck(true));
-  dlBtn?.addEventListener("click", () => {
-    const dl = primaryDownload(latestState);
-    openExternal(dl.url);
-  });
+  dlBtn?.addEventListener("click", () => triggerOneClickUpdate());
   releaseBtn?.addEventListener("click", () => {
     openExternal(latestState?.release_url || `https://github.com/${UPDATE_REPO}/releases`);
   });
@@ -403,10 +495,7 @@ export function initUpdater() {
   document.getElementById("btn-open-upstream")?.addEventListener("click", () => {
     openExternal("https://github.com/SlimeCodex/Booboink");
   });
-  toastDownload?.addEventListener("click", () => {
-    const dl = primaryDownload(latestState);
-    openExternal(dl.url);
-  });
+  toastDownload?.addEventListener("click", () => triggerOneClickUpdate());
   toastClose?.addEventListener("click", () => {
     if (latestState?.latest_version) setDismissedVersion(latestState.latest_version);
     if (toast) toast.hidden = true;
