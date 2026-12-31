@@ -7,7 +7,7 @@
 **[Deutsch](README.md)** · **[English](README.en.md)**
 
 ### One Universal App for Every Platform: Web Server · Docker / ZimaOS · Windows · macOS · Ubuntu / Linux · Android
-#### 3D Physics Engine, Native Motion Sensor, 12 Costumes, 16 Cuts, 12 Patterns, 9 Visual Modes & Auto GitHub Updates
+#### 3D Physics Engine, Native Motion Sensor, Auto Season Calendar, 29 Costumes, 20 Cuts, 22 Patterns, 9 Visual Modes & Auto GitHub Updates
 
 [![Release](https://img.shields.io/github/v/release/micv389/Booboink-app?include_prereleases&style=flat-square&color=d61a52&label=Release)](https://github.com/micv389/Booboink-app/releases)
 [![Downloads](https://img.shields.io/github/downloads/micv389/Booboink-app/total?style=flat-square&color=8b5cf6&label=Downloads)](https://github.com/micv389/Booboink-app/releases)
@@ -21,7 +21,7 @@
 
 [![Download](https://img.shields.io/badge/Download-Releases%20%26%20All%20Platforms-d61a52?style=for-the-badge&logo=github&logoColor=white)](https://github.com/micv389/Booboink-app/releases)
 
-**Booboink (Universal Edition)** is a 100% offline, cross-platform evolution of the open-source adult 3D physics toy [Booboink](https://github.com/SlimeCodex/Booboink) (MIT): featuring a clean mobile & desktop interface, adjustable translucent settings sheet behind the corner gear button, native Android accelerometer bridge, 12 holiday & occasion costumes, 16 clothing cuts, 12 procedural patterns, 7 realistic skin tones, 4 physics profiles, persistent local counters, and automatic GitHub release checks with Android push notifications.
+**Booboink (Universal Edition)** is a 100% offline, cross-platform evolution of the open-source adult 3D physics toy [Booboink](https://github.com/SlimeCodex/Booboink) (MIT): featuring a clean mobile & desktop interface, adjustable translucent settings sheet behind the corner gear button, native Android accelerometer bridge, automatic seasonal & holiday outfits, 29 international holiday & seasonal costumes, 20 clothing cuts, 22 procedural patterns, 7 realistic skin tones, 4 physics profiles, persistent local counters, and automatic GitHub release checks with Android push notifications.
 
 ![Booboink Desktop & Android Preview](assets/preview-booboink.png)
 
@@ -33,8 +33,9 @@
 
 - **Clean UI & Adjustable Translucent Settings:** Minimal main viewport with persistent `Boinks` / `Jiggles` counters, corner gear button, and quick `Boobies` / `Booty` toggle. Adjust the settings sheet opacity smoothly from `0%` (crystal clear) to `100%` (solid) to preview every change live.
 - **Native Motion Sensor & 4 Physics Profiles:** Shake, tilt, or drag with mouse or multi-touch. On Android, `MainActivity.java` streams native `SensorManager` (`TYPE_ACCELEROMETER`) readings immediately on launch with zero tap required. Choose between **Firm**, **Natural**, **Soft**, and **Bounce** physics.
-- **12 Holiday & Occasion Costumes:** Standard, Christmas (velvet, plush fur trim, 3D bell, 3D snow), Easter (plush trim & spring-animated **3D Bunny Tail**), Valentine's Day, Summer, Oktoberfest, Halloween, New Year's Eve, Carnival, St. Patrick's Day, Cyber Neon, and Leather / Latex.
-- **16 Clothing Cuts, 12 Procedural Patterns, 7 Finishes & 10 Colors:** Independent front & rear cuts (Bikini, Micro, Bandeau, Underboob, Cutout, X-Tape, Pasties, Cheeky, Tanga, String, G-String, Strappy, Heart Cutout, None), 12 crisp shader patterns (Solid, Leopard, Zebra, Cow, Gingham, Stripes, Polka Dots, Hearts, Cobweb, Camo, Rainbow, Snake), and 7 finishes (Fabric, Velvet, Satin, Lace, Fishnet, Latex, Glitter).
+- **Automatic Season & International Holiday Calendar (`seasons.js`):** Starts automatically dressed for the current season or international holiday with natural buffer windows: **Christmas & Advent**, **New Year's Eve**, **Winter**, **Lunar New Year** (movable), **Carnival** (movable), **Valentine's Day**, **St. Patrick's Day**, **Easter** (movable + 3D Bunny Tail), **Sakura / Cherry Blossom** (Japan), **Spring**, **May Day**, **Cinco de Mayo** (Mexico), **Midsommar** (Scandinavia), **Pride**, **4th of July** (USA), **Bastille Day** (France), **Summer**, **Oktoberfest**, **Halloween**, **Día de los Muertos** (Mexico), **Diwali** (India, movable), **Autumn**, and **Thanksgiving** (USA, movable).
+- **29 Costumes & Themes:** All 4 seasons, 19 international holidays & festivals, plus 6 bonus styles (Standard, Sailor, Cowgirl, Safari, Cyber Neon, Leather / Latex).
+- **20 Clothing Cuts, 22 Procedural Patterns, 7 Finishes & 12 Colors:** Independent front & rear cuts (Bikini, Micro, Bandeau, Underboob, Cutout, X-Tape, Pasties, Cheeky, Tanga, String, G-String, Strappy, Heart Cutout, None), 12 crisp shader patterns (Solid, Leopard, Zebra, Cow, Gingham, Stripes, Polka Dots, Hearts, Cobweb, Camo, Rainbow, Snake), and 7 finishes (Fabric, Velvet, Satin, Lace, Fishnet, Latex, Glitter).
 - **7 Skin Tones & 9 Visual Modes:** Porcelain, Fair, Natural, Olive, Caramel, Brown, and Deep skin tones with matched shading, plus direct access to Studio, Thermal, Mesh, X-ray, Liquid Metal, Soap Bubble, Jelly, Stress Map, and Touch Heat shaders.
 - **Automatic GitHub Update Check & Push:** Checks GitHub Releases every 6 hours and on demand under *Gear → System & GitHub-Updates*, supports optional private-repo tokens (`BOOBOINK_GITHUB_TOKEN`), displays a dismissible banner + badge dot with platform-matched downloads, and sends native Android push notifications.
 
