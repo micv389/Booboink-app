@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v2.2.1 (31.12.2026)
+
+### Deutsch
+- **Selbst-Updater Versions-Schutz (`booboink.py`):** Prüft vor dem Installieren eines Release-Pakets die echte `APP_VERSION` in `booboink.py`, um Endlosschleifen bei veralteten Release-ZIPs auszuschließen.
+- **READMEs & Vorschaugrafiken (DE + EN):** Neue deutsche und englische Banner & Desktop/Android-Vorschauen integriert (`README.md`, `README.en.md`).
+
+### English
+- **Self-Updater Version Guard (`booboink.py`):** Validates `APP_VERSION` inside downloaded release archives before applying to prevent update loops on stale bundles.
+- **Localized READMEs & Artwork (DE + EN):** Refreshed both German and English READMEs with dedicated localized banners and Desktop/Android preview graphics.
+
 ## v2.2.0 (31.12.2026)
 
 ### Deutsch
