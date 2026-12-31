@@ -7,7 +7,7 @@ import { areaChange } from "./strain.js";
 
 const VARYINGS = `
 varying vec3 vNormal, vEye, vRest, vCorner;
-varying float vMask, vDepth, vStrain;
+varying float vMask, vPureMask, vDepth, vStrain;
 `;
 
 export const vertexShader = `
@@ -32,6 +32,7 @@ void main() {
   vNormal = normalMatrix * objectNormal;
   vEye = -mvPosition.xyz;
   vMask = color.r;
+  vPureMask = color.g;
   int corner = gl_VertexID % 3;
   vCorner = vec3(corner == 0, corner == 1, corner == 2);
   ${nearer("mvPosition", "uLift")}
@@ -41,7 +42,7 @@ export const fragmentShader = `
 ${VARYINGS}
 uniform int uMode;
 uniform bool uCloth, uCup;
-uniform float uTime, uFlash, uHeatScale, uMotion;
+uniform float uTime, uFlash, uHeatScale, uMotion, uClearShade;
 uniform vec2 uSpeed;
 uniform vec4 uFade;
 uniform sampler2D uHeat, uMap, uNoise;
@@ -171,7 +172,8 @@ void main() {
   else if (uMode == JELLY) col = jelly(n, view, r, face, hem);
   else if (uMode == STRESS) col = stress(face, light, hem);
   else col = touchHeat(r, face, light, hem);
-  float contact = uCloth || uMode == THERMAL || uMode == XRAY ? 1.0 : mix(0.48, 1.0, vMask);
+  float skinMask = mix(vMask, vPureMask, uClearShade);
+  float contact = uCloth || uMode == THERMAL || uMode == XRAY ? 1.0 : mix(0.48, 1.0, skinMask);
   gl_FragColor = vec4(clamp(col * contact, 0.0, 1.0), 1.0);
   ${FADE}
 }`;
