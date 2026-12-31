@@ -1,0 +1,19 @@
+# Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT)
+services:
+  booboink:
+    # Option A (fertiges Multi-Arch-Image von GitHub Container Registry):
+    # image: ghcr.io/micv389/booboink-app:latest
+    # Option B (lokal direkt aus dem Dockerfile bauen):
+    build: .
+    container_name: booboink
+    restart: unless-stopped
+    ports:
+      - "8774:8774"
+    volumes:
+      - ./data:/data
+    environment:
+      - TZ=Europe/Berlin
+      - DATA_DIR=/data
+      - IN_DOCKER=1
+      # Optional: GitHub-Token fuer Update-Check solange das Repo privat ist:
+      # - BOOBOINK_GITHUB_TOKEN=ghp_...
