@@ -1,6 +1,6 @@
 <div align="center">
 
-![Booboink Banner](assets/banner-booboink.png)
+![Booboink Banner](assets/banner-booboink-en.png)
 
 # Booboink — Universal 3D Physics App
 
@@ -23,7 +23,7 @@
 
 **Booboink (Universal Edition)** is a 100% offline, cross-platform evolution of the open-source adult 3D physics toy [Booboink](https://github.com/SlimeCodex/Booboink) (MIT): featuring a clean mobile & desktop interface, adjustable translucent settings sheet behind the corner gear button, native Android accelerometer bridge, automatic seasonal & holiday outfits, 29 international holiday & seasonal costumes, 20 clothing cuts, 22 procedural patterns, 7 realistic skin tones, 4 physics profiles, persistent local counters, and automatic GitHub release checks with Android push notifications.
 
-![Booboink Desktop & Android Preview](assets/preview-booboink.png)
+![Booboink Desktop & Android Preview](assets/preview-booboink-en.png)
 
 </div>
 
@@ -37,7 +37,7 @@
 - **29 Costumes & Themes:** All 4 seasons, 19 international holidays & festivals, plus 6 bonus styles (Standard, Sailor, Cowgirl, Safari, Cyber Neon, Leather / Latex).
 - **20 Clothing Cuts, 22 Procedural Patterns, 7 Finishes & 12 Colors:** Independent front & rear cuts (Bikini, Micro, Bandeau, Underboob, Cutout, X-Tape, Pasties, Cheeky, Tanga, String, G-String, Strappy, Heart Cutout, None), 12 crisp shader patterns (Solid, Leopard, Zebra, Cow, Gingham, Stripes, Polka Dots, Hearts, Cobweb, Camo, Rainbow, Snake), and 7 finishes (Fabric, Velvet, Satin, Lace, Fishnet, Latex, Glitter).
 - **7 Skin Tones & 9 Visual Modes:** Porcelain, Fair, Natural, Olive, Caramel, Brown, and Deep skin tones with matched shading, plus direct access to Studio, Thermal, Mesh, X-ray, Liquid Metal, Soap Bubble, Jelly, Stress Map, and Touch Heat shaders.
-- **1-Click Self-Updater & Push Notifications (All Platforms):** Checks GitHub Releases every 6 hours and on demand under *Gear → System & GitHub-Updates*, supports optional private-repo tokens (`BOOBOINK_GITHUB_TOKEN`), sends native Android push notifications, and updates directly in 1 click (Docker/Python, Windows `.exe`, Linux/macOS binary, and native Android in-app APK installer via `FileProvider`).
+- **1-Click Self-Updater (with Version Guard) & Push Notifications (All Platforms):** Checks GitHub Releases every 6 hours and on demand under *Gear → System & GitHub-Updates*, supports optional private-repo tokens (`BOOBOINK_GITHUB_TOKEN`), sends native Android push notifications, and updates directly in 1 click (Docker/Python, Windows `.exe`, Linux/macOS binary, and native Android in-app APK installer via `FileProvider`).
 
 ---
 
