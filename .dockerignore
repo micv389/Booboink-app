@@ -1,0 +1,16 @@
+.git
+.github
+android
+assets
+model
+data
+out
+dist
+build
+__pycache__
+*.pyc
+*.apk
+*.aab
+*.exe
+*.zip
+*.tar.gz
