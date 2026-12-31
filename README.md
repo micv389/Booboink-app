@@ -60,7 +60,7 @@
 - **7 Hautfarben & feine 3D-Details:** Porzellan, Hell, Natur, Oliv, Karamell, Braun und Dunkel mit abgestimmten Hauttönen sowie anpassbaren 3D-Details mit eigener Federphysik.
 - **9 Grafik-Modi & Web-Audio-Sound:** Direktauswahl für Studio, Wärmebild, Gitter, Röntgen, Flüssigmetall, Seifenblase, Wackelpudding, Spannung und Wärmespuren — plus optionalem Boink-/Glöckchen-Sound und haptischem Vibrations-Feedback.
 - **Dauerhafte Zähler & 100 % lokal:** `Boinks`, `Jiggles` und alle Einstellungen werden lokal gespeichert (jederzeit in den Einstellungen auf `0` zurücksetzbar) — ohne Werbung, ohne Accounts und ohne Tracking.
-- **Automatischer GitHub Update-Check & Push-Meldung:** Prüft im Hintergrund (alle 6 Stunden sowie manuell unter *Zahnrad → System & GitHub-Updates*) auf neue Releases, zeigt einen Hinweis-Punkt am Zahnrad sowie ein ausblendbares Update-Banner mit passendem Plattform-Download und sendet auf Android eine Push-Benachrichtigung.
+- **1-Klick-Selbst-Update & Push-Meldung (alle Plattformen):** Prüft alle 6 Stunden sowie manuell unter *Zahnrad → System & GitHub-Updates* auf neue Releases, meldet Updates auf Android per Push und lädt & installiert Updates direkt per Klick auf **Jetzt direkt updaten** (Docker/Python, Windows `.exe`, Linux/macOS-Binary und nativer Android-APK-Installer über `FileProvider`).
 
 ---
 
