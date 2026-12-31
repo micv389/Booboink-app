@@ -1,0 +1,286 @@
+# Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT)
+name: Build & Release Universal (Windows, macOS, Linux, Android, Docker)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versionsname (leer = automatisch aus booboink.py)'
+        required: false
+        default: ''
+      push_docker:
+        description: 'Docker-Image auch bei manuellem Lauf nach GHCR pushen'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  resolve-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      version_code: ${{ steps.ver.outputs.version_code }}
+      repo_lower: ${{ steps.ver.outputs.repo_lower }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve version & metadata
+        id: ver
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            VER="${{ github.event.inputs.version }}"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF#refs/tags/v}"
+          else
+            VER="$(grep -oE 'APP_VERSION\s*=\s*"[^"]+"' booboink.py | head -n1 | sed -E 's/.*"([^"]+)"/\1/')"
+            [ -n "$VER" ] || VER="2.0.0"
+          fi
+          VER="${VER#v}"
+          TAG="v${VER}"
+          VCODE="$(python3 - "$VER" <<'PY'
+          import re, sys
+          m = re.match(r'^(\d+)(?:\.(\d+))?(?:\.(\d+))?', sys.argv[1])
+          if m:
+              a, b, c = int(m.group(1)), int(m.group(2) or 0), int(m.group(3) or 0)
+              print(a * 10000 + b * 100 + c)
+          else:
+              print(20000)
+          PY
+          )"
+          REPO_LOWER="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          echo "Resolved: version=${VER}, tag=${TAG}, version_code=${VCODE}, repo_lower=${REPO_LOWER}"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VCODE}" >> "$GITHUB_OUTPUT"
+          echo "repo_lower=${REPO_LOWER}" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    needs: resolve-version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PyInstaller & certifi
+        run: python -m pip install --upgrade pip pyinstaller certifi
+      - name: Build Windows x64 executable (.exe)
+        shell: pwsh
+        env:
+          VER: ${{ needs.resolve-version.outputs.version }}
+        run: |
+          pyinstaller --onefile --clean `
+            --name "Booboink-v$env:VER-Windows-x64" `
+            --icon "assets/icon.ico" `
+            --add-data "site;site" `
+            --collect-data certifi `
+            booboink.py
+          mkdir release-out -Force | Out-Null
+          Copy-Item "dist/Booboink-v$env:VER-Windows-x64.exe" "release-out/"
+          Get-ChildItem release-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-windows-x64
+          path: release-out/*
+
+  build-linux:
+    needs: resolve-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PyInstaller & certifi
+        run: python3 -m pip install --upgrade pip pyinstaller certifi
+      - name: Build Linux x64 binary, Hybrid-PC & Docker bundles
+        env:
+          VER: ${{ needs.resolve-version.outputs.version }}
+        run: |
+          mkdir -p release-out
+          pyinstaller --onefile --clean \
+            --name "Booboink-Linux-x64" \
+            --add-data "site:site" \
+            --collect-data certifi \
+            booboink.py
+
+          mkdir -p pkg-linux
+          cp dist/Booboink-Linux-x64 pkg-linux/
+          cp start-linux.sh README.md README.en.md LICENSE pkg-linux/
+          chmod +x pkg-linux/Booboink-Linux-x64 pkg-linux/start-linux.sh
+          tar -czf "release-out/Booboink-v${VER}-Linux-x64.tar.gz" -C pkg-linux .
+
+          mkdir -p pkg-hybrid
+          cp booboink.py serve.py start-windows.bat start-linux.sh start-macos.command README.md README.en.md LICENSE pkg-hybrid/
+          cp -r site pkg-hybrid/site
+          chmod +x pkg-hybrid/start-linux.sh pkg-hybrid/start-macos.command
+          (cd pkg-hybrid && zip -qr "../release-out/Booboink-v${VER}-Hybrid-PC.zip" .)
+
+          mkdir -p pkg-docker
+          cp Dockerfile docker-compose.yml .dockerignore booboink.py README.md README.en.md LICENSE pkg-docker/
+          cp -r site pkg-docker/site
+          (cd pkg-docker && zip -qr "../release-out/Booboink-v${VER}-Docker.zip" .)
+
+          mkdir -p pkg-web
+          cp -r site/. pkg-web/
+          cp LICENSE THIRD_PARTY_NOTICES.txt pkg-web/
+          (cd pkg-web && zip -qr "../release-out/Booboink-v${VER}-Webserver.zip" .)
+
+          ls -lh release-out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-linux-and-bundles
+          path: release-out/*
+
+  build-macos:
+    needs: resolve-version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PyInstaller & certifi
+        run: python3 -m pip install --upgrade pip pyinstaller certifi
+      - name: Build macOS Apple Silicon (arm64) bundle
+        env:
+          VER: ${{ needs.resolve-version.outputs.version }}
+        run: |
+          mkdir -p release-out pkg-macos
+          pyinstaller --onefile --clean \
+            --name "Booboink-macOS-arm64" \
+            --add-data "site:site" \
+            --collect-data certifi \
+            booboink.py
+          cp dist/Booboink-macOS-arm64 pkg-macos/
+          cp start-macos.command README.md README.en.md LICENSE pkg-macos/
+          chmod +x pkg-macos/Booboink-macOS-arm64 pkg-macos/start-macos.command
+          (cd pkg-macos && zip -qr "../release-out/Booboink-v${VER}-macOS-arm64.zip" .)
+          ls -lh release-out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-macos-arm64
+          path: release-out/*
+
+  build-android:
+    needs: resolve-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Sync site/ into Android WebView assets
+        run: |
+          rm -rf android/app/src/main/assets/www
+          mkdir -p android/app/src/main/assets/www
+          cp -r site/. android/app/src/main/assets/www/
+      - name: Prepare Android release keystore
+        id: sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          KS_PATH="${GITHUB_WORKSPACE}/android/release.jks"
+          ALIAS="${KEY_ALIAS:-k}"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 -d > "$KS_PATH"
+            echo "Fester Release-Keystore geladen (Alias: $ALIAS)."
+            echo "ks_path=$KS_PATH" >> "$GITHUB_OUTPUT"
+            echo "ks_pw=$KEYSTORE_PASSWORD" >> "$GITHUB_OUTPUT"
+            echo "key_alias=$ALIAS" >> "$GITHUB_OUTPUT"
+            echo "key_pw=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Kein fester Keystore in GitHub Secrets gefunden – erzeuge temporaeren Test-Keystore (fuer Drueberinstallieren bei oeffentlichen Releases spaeter KEYSTORE_BASE64 + KEYSTORE_PASSWORD hinterlegen)."
+            TMP_PW="temp-test-keystore-1234"
+            keytool -genkeypair -keystore "$KS_PATH" -storepass "$TMP_PW" -keypass "$TMP_PW" \
+              -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 3650 \
+              -dname "CN=Booboink,O=Community,C=DE"
+            echo "ks_path=$KS_PATH" >> "$GITHUB_OUTPUT"
+            echo "ks_pw=$TMP_PW" >> "$GITHUB_OUTPUT"
+            echo "key_alias=$ALIAS" >> "$GITHUB_OUTPUT"
+            echo "key_pw=$TMP_PW" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build Android APK & Play Bundle AAB (Native WebView + SensorManager)
+        env:
+          VERSION_NAME: ${{ needs.resolve-version.outputs.version }}
+          VERSION_CODE: ${{ needs.resolve-version.outputs.version_code }}
+          KEYSTORE_PATH: ${{ steps.sign.outputs.ks_path }}
+          KEYSTORE_PASSWORD: ${{ steps.sign.outputs.ks_pw }}
+          KEY_ALIAS: ${{ steps.sign.outputs.key_alias }}
+          KEY_PASSWORD: ${{ steps.sign.outputs.key_pw }}
+        run: |
+          gradle -p android assembleRelease bundleRelease --no-daemon
+          mkdir -p release-out play-out
+          cp android/app/build/outputs/apk/release/app-release.apk \
+            "release-out/Booboink-v${VERSION_NAME}-Android.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab \
+            "play-out/Booboink-v${VERSION_NAME}-Android.aab"
+          ls -lh release-out/ play-out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-android-apk
+          path: release-out/*.apk
+      - name: Upload Google Play AAB (only in Actions Artifacts, not public Release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-store-android-aab
+          path: play-out/*.aab
+
+  build-docker:
+    needs: resolve-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GitHub Container Registry (GHCR)
+        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.push_docker == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build (and push on Release Tag) Multi-Arch Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.push_docker == 'true' }}
+          tags: |
+            ghcr.io/${{ needs.resolve-version.outputs.repo_lower }}:${{ needs.resolve-version.outputs.tag }}
+            ghcr.io/${{ needs.resolve-version.outputs.repo_lower }}:latest
+
+  publish-release:
+    needs: [resolve-version, build-windows, build-linux, build-macos, build-android, build-docker]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all built release assets
+        uses: actions/download-artifact@v4
+        with:
+          pattern: asset-*
+          path: release-assets
+          merge-multiple: true
+      - name: List release assets
+        run: ls -lh release-assets/
+      - name: Attach all platform binaries, APK & bundles to GitHub Release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          files: release-assets/*
