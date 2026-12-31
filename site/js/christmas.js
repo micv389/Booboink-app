@@ -74,7 +74,7 @@ function makePendant() {
 }
 
 // figure is the model's entry in figures.js: it says which pieces get fur and where the bell hangs.
-export function dress(model, figure) {
+export function dress(model, figure, includeBell = true) {
   if (!trims.has(model)) trims.set(model, fur(model, figure.fur));
   ornaments.clear();
   ornaments.add(...trims.get(model));
@@ -94,6 +94,7 @@ export function dress(model, figure) {
       if (fromTip === KNOT_SECTIONS) neck.push(i);
     }
   }
+  if (!includeBell) return;
   if (!samples.length || (tail && !neck.length)) return;
   if (!bell) makePendant();
   ornaments.add(loop, bell, clapper);
