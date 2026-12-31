@@ -1,283 +1,1117 @@
+<!-- Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT) -->
 <!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Only files of this site load and run. Cloudflare adds its analytics script to the page on its way out; this
-     keeps the browser from fetching it, so the privacy card stays true. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline';
-  style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none';
+  style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; object-src 'none';
   base-uri 'self';">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="rating" content="adult">
-<title>Booboink: Boobies Boink Simulator</title>
-<meta name="description" content="Booboink is a free jiggle physics toy for phones and desktops, made by SlimeCodex. Open source, no ads, no accounts.">
+<title>Booboink</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-  /* Dark dusty pink with a soft light on the wall behind the bust and a vignette toward the corners. */
-  :root { --backdrop: radial-gradient(ellipse 78% 72% at 50% 46%, transparent 38%, #180b14bb 100%),
-                      radial-gradient(ellipse 72% 54% at 65% 40%, #b28483 0%, transparent 78%),
-                      linear-gradient(155deg, #754a56, #52333f 55%, #301e2a); }
-  html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none; }
-  /* Every size of the interface below is in rem. One rem is 16 px on a phone and grows with the window, up to
-     twice that, so the chips and tags stay readable on a desktop screen. */
-  html { font-size: clamp(16px, 2.2vmin, 32px); }
-  body { background: var(--backdrop); }
+  :root {
+    --safe-top: 28px;
+    --safe-bottom: 24px;
+    --backdrop: radial-gradient(ellipse 78% 72% at 50% 46%, transparent 38%, #180b14bb 100%),
+                radial-gradient(ellipse 72% 54% at 65% 40%, #b28483 0%, transparent 78%),
+                linear-gradient(155deg, #754a56, #52333f 55%, #301e2a);
+    --glass-bg: rgba(30, 14, 24, 0.68);
+    --glass-bg-strong: rgba(24, 11, 19, 0.91);
+    --panel-bg: rgba(22, 10, 18, 0.43);
+    --panel-blur: 8px;
+    --panel-ctrl-bg: rgba(24, 11, 19, 0.22);
+    --panel-seg-bg: rgba(20, 9, 16, 0.28);
+    --backdrop-bg: rgba(10, 4, 8, 0.08);
+    --glass-border: rgba(255, 255, 255, 0.20);
+    --accent: #c42346;
+    --text: #f6eff9;
+    --muted: #bfb1c9;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    touch-action: none;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  html { font-size: clamp(16px, 2.2vmin, 22px); }
+  body { background: var(--backdrop); color: var(--text); }
   body.filtered { background: radial-gradient(ellipse 76% 62% at 52% 46%, var(--glow), #090b19 90%); }
   canvas { display: block; width: 100%; height: 100%; }
-  /* The loading bar: a thin white line in the middle that fills as the model arrives, then fades away. */
-  #loading { position: fixed; left: 50%; top: 50%; width: 10rem; height: 0.25rem; margin: -0.125rem 0 0 -5rem;
-             overflow: hidden; border-radius: 999px; background: #ffffff2e; pointer-events: none;
-             transition: opacity 0.4s; }
-  #loading div { width: 0; height: 100%; border-radius: 999px; background: #ffffffe0; transition: width 0.2s; }
-  #loading.done { opacity: 0; }
-  #hint { position: fixed; left: 0.75rem; right: 0.75rem; bottom: 3rem; min-height: 1.875rem;
-          display: grid; align-items: center; text-align: center; text-wrap: balance; color: #a99bb8;
-          font: 0.8125rem system-ui, sans-serif; pointer-events: none; transition: opacity 1s; }
-  @media (min-width: 50rem) and (min-aspect-ratio: 11/10) { #hint { left: 19.5rem; right: 19.5rem; } }
-  .chip { padding: 0.375rem 0.75rem; border: 0; border-radius: 999px; background: #ffffff1c; color: #b9aec6;
-          font: 0.8125rem system-ui, sans-serif; }
-  #name { position: fixed; top: 0.75rem; left: 0.75rem; pointer-events: none; }
-  #views { position: fixed; top: 3.125rem; left: 0.75rem; display: flex; gap: 0.5rem; }
-  #views :disabled { visibility: hidden; }
-  button.chip { cursor: pointer; }
-  #turn { display: flex; align-items: center; gap: 0.375rem; color: #fff1ef; background: #a3213bdd; }
-  #turn svg { width: 1rem; height: 1rem; }
-  #turn:hover { background: #b72843; }
-  /* The update label: a paper tag with a point and a hole at its left end, hung under the look button. It
-     swings a little about the hole. */
-  #update { position: fixed; top: 7rem; left: 0.625rem; padding: 0.3125rem 0.75rem 0.3125rem 1.25rem;
-            background: #b3243a; color: #fff1e8; font: 700 0.75rem system-ui, sans-serif; letter-spacing: 0.03em;
-            clip-path: polygon(0.75rem 0, 100% 0, 100% 100%, 0.75rem 100%, 0 50%); transform: rotate(-6deg);
-            transform-origin: 0.72rem center; animation: sway 2.6s ease-in-out infinite alternate;
-            pointer-events: none; }
-  @keyframes sway { from { transform: rotate(-10deg); } to { transform: rotate(-2deg); } }
-  @media (prefers-reduced-motion: reduce) { #update { animation: none; } }
-  #update::before { content: ""; position: absolute; left: 0.5625rem; top: 50%; width: 0.3125rem; height: 0.3125rem;
-                    margin-top: -0.15625rem; border-radius: 50%; background: #4d101d; }
-  /* The counters: tabs of the card's glass that stick out of the right edge, wider than they show so they can
-     pop out further when their number rises. */
-  .tag { position: fixed; right: -0.75rem; margin: 0; padding: 0.5625rem 1.75rem 0.5625rem 1rem;
-         border: 1px solid #ffffff2e; border-radius: 1rem 0 0 1rem; background: #2a1420a6; color: #b9aec6;
-         font: 600 0.6875rem system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase;
-         text-align: right; cursor: pointer; }
-  [data-counts="local"] .tag { pointer-events: none; }
-  .tag b { display: block; color: #e6dcea; font-size: 1.375rem; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-  #boinks { top: 3.625rem; }
-  #jiggles { top: 7.875rem; }
-  /* The race of js/race.js: flags in a row under the figure, and the bubble that a tapped flag opens. */
-  #track { position: fixed; left: 50%; bottom: 7.75rem; width: min(30rem, 100% - 1.5rem); height: 2.375rem;
-           margin-left: calc(min(30rem, 100% - 1.5rem) / -2); pointer-events: none; }
-  @media (min-aspect-ratio: 11/10) { #track { bottom: 0.5rem; } }
-  #track::before { content: ""; position: absolute; left: 0; right: 2.75rem; top: 0.75rem;
-                   border-top: 1px solid #ffffff1c; }
-  #track button { position: absolute; left: 0; top: 0; width: 1.5rem; padding: 0; border: 0; background: none;
-                  color: #b9aec6; font: 600 0.625rem/1 system-ui, sans-serif; text-align: center; cursor: pointer;
-                  pointer-events: auto; }
-  #track .flag { display: block; width: 1.5rem; height: 1.5rem; margin-bottom: 0.1875rem; border-radius: 50%; }
-  #track .you { color: #fff; }
-  #track .you .flag { filter: drop-shadow(0 0 0.1875rem #fff); }
-  #track .champion .flag { box-shadow: 0 0 0 0.125rem #e8b84a; }
-  #finish { position: absolute; right: 0; top: 0; min-width: 2.75rem; color: #a99bb8; text-align: center;
-            font: 600 0.625rem/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-  #finish :first-child { display: block; width: 1.5rem; height: 1.5rem; margin: 0 auto 0.1875rem; border-radius: 50%;
-                         background: conic-gradient(#e6dcea 25%, #2a1420 0 50%, #e6dcea 0 75%, #2a1420 0);
-                         background-size: 0.75rem 0.75rem; }
-  @keyframes shake { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
-  @media (prefers-reduced-motion: reduce) { #track .flag { animation: none !important; } }
-  #bubble { position: absolute; bottom: calc(100% + 0.5rem); padding: 0.4375rem 0.875rem; border: 1px solid #ffffff2e;
-            border-radius: 0.875rem; background: #2a1420e6; color: #b9aec6; font: 0.75rem system-ui, sans-serif;
-            text-align: center; white-space: nowrap; cursor: pointer; pointer-events: auto; }
-  #bubble b { display: block; color: #e6dcea; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
-  #bubble .flag { display: inline-block; width: 1rem; height: 1rem; margin: 0; vertical-align: -0.2em; }
-  #corner { position: fixed; top: 0.75rem; right: 0.75rem; display: flex; gap: 0.5rem; }
-  #fps { pointer-events: none; font-variant-numeric: tabular-nums; }
-  #links { position: fixed; left: 0.75rem; bottom: 0.75rem; display: flex; gap: 0.5rem; }
-  #github, #coffee { display: grid; place-items: center; width: 1.875rem; padding: 0; }
-  #follow { display: flex; align-items: center; gap: 0.375rem; text-decoration: none; white-space: nowrap; }
-  #github img, #follow svg, #coffee svg { width: 1rem; height: 1rem; opacity: 0.8; }
-  #follow, #coffee { color: #fff; }
-  /* A dialog is the blurred surround; .sheet is the card in it. */
-  dialog { box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;
-           padding: 1rem; border: 0; overflow-y: auto; background: #18091259;
-           -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-  dialog[open] { display: flex; }
-  dialog::backdrop { background: none; }
-  .sheet { box-sizing: border-box; width: 100%; max-width: 30em; margin: auto; padding: 1.125rem 1.375rem 0.875rem;
-           border: 1px solid #ffffff2e; border-radius: 1.25rem; outline: 0; background: #2a1420a6; color: #e6dcea;
-           font: 0.875rem/1.5 system-ui, sans-serif; }
-  .sheet h1 { margin: 0 0 0.375rem; font-size: 1.125rem; font-weight: 600; }
-  .sheet h2 { margin: 0.875rem 0 0.375rem; color: #b9aec6; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em;
-              text-transform: uppercase; }
-  .sheet p { margin: 0 0 0.5rem; }
-  .sheet a { color: #f0c4d4; }
-  /* js/totals.js sets data-counts="local" where no counter service answers. */
-  .sheet .local, [data-counts="local"] .sheet .shared { display: none; }
-  [data-counts="local"] .sheet .local { display: block; }
-  .sheet form { display: flex; justify-content: space-between; align-items: center; margin: 0.75rem 0 0;
-                color: #a99bb8; font-size: 0.8125rem; }
-  /* The race card: tabs, then rank, country and count. The visitor's own country is lit. */
-  #race .sheet { max-width: 22em; }
-  #race nav { display: flex; gap: 0.5rem; margin-top: 0.625rem; }
-  #race nav [aria-pressed="true"] { background: #ffffff38; color: #fff; }
-  #race ol { margin: 0.625rem 0 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
-  #race li { display: grid; grid-template-columns: 1.5em 1fr auto; gap: 0.625rem; padding: 0.1875rem 0.5rem;
-             border-radius: 0.5rem; }
-  #race li :first-child { color: #a99bb8; text-align: right; }
-  #race li :nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-  #race li b { font-weight: 600; }
-  #race .you { background: #ffffff1c; color: #fff; }
-  #race .apart { margin-top: 0.625rem; }
-  #race .flag { width: 1.25em; height: 1.25em; margin-right: 0.5em; border-radius: 50%; vertical-align: -0.25em; }
-  /* A phone on its side is too low for thirteen rows: two columns. */
-  @media (max-height: 30rem) and (min-aspect-ratio: 11/10) {
-    #race .sheet { max-width: 36em; }
-    #race ol { columns: 2; column-gap: 1.5rem; }
-    #race li { break-inside: avoid; }
-    #race .apart { margin-top: 0; }
+
+  #loading {
+    position: fixed; left: 50%; top: 50%;
+    width: 10rem; height: 0.28rem; margin: -0.14rem 0 0 -5rem;
+    overflow: hidden; border-radius: 999px; background: #ffffff2e;
+    pointer-events: none; transition: opacity 0.4s;
   }
-  #zoom { position: fixed; right: 0.75rem; bottom: 0.75rem; display: flex; gap: 0.5rem; }
-  #zoom .chip { width: 2.5rem; font-size: 1.125rem; line-height: 1; padding: 0.5rem 0; }
-  @media (max-width: 22rem) { .chip { padding-inline: 0.375rem; } #links, #zoom { gap: 0.25rem; } }
-  /* A phone held upright has no room for the words in the bottom row. */
-  @media (max-width: 30rem) { #follow { position: absolute; left: 0; bottom: 2.375rem; } #hint { bottom: 5.375rem; } }
-  #sound svg { display: block; width: 1.125rem; height: 1.125rem; margin: auto; }
-  #sound[aria-pressed="false"] .waves, #sound[aria-pressed="true"] .mute { display: none; }
-  /* Rotate takes the place of Full screen: a page can only turn itself while it is full screen. */
-  :fullscreen #full, #rotate { display: none; }
-  :fullscreen #rotate:not([hidden]) { display: inline-block; }
+  #loading div {
+    width: 0; height: 100%; border-radius: 999px;
+    background: #ffffffeb; transition: width 0.2s;
+  }
+  #loading.done { opacity: 0; }
+
+  #counters {
+    position: fixed;
+    top: max(var(--safe-top), env(safe-area-inset-top, 24px));
+    left: 0.9rem;
+    display: flex;
+    align-items: center;
+    padding: 0.3rem 0.35rem;
+    border-radius: 999px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+    pointer-events: none;
+    z-index: 10;
+  }
+  #counters[hidden] { display: none; }
+  .tag {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    padding: 0.2rem 0.65rem;
+    color: var(--muted);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  .tag + .tag { border-left: 1px solid rgba(255, 255, 255, 0.16); }
+  .tag b {
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #fps {
+    position: fixed;
+    top: calc(max(var(--safe-top), env(safe-area-inset-top, 24px)) + 3.25rem);
+    right: 0.9rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  #gear-btn {
+    position: fixed;
+    top: max(var(--safe-top), env(safe-area-inset-top, 24px));
+    right: 0.9rem;
+    width: 3rem;
+    height: 3rem;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    color: #ffffff;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    cursor: pointer;
+    touch-action: manipulation;
+    z-index: 30;
+    transition: transform 0.22s ease, background-color 0.2s ease, border-color 0.2s ease;
+  }
+  #gear-btn svg {
+    width: 1.35rem;
+    height: 1.35rem;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #gear-btn:active { transform: scale(0.92); }
+  #gear-btn.open {
+    background: var(--accent);
+    border-color: rgba(255, 200, 212, 0.48);
+  }
+  #gear-btn.open svg { transform: rotate(90deg); }
+
+  #hint {
+    position: fixed;
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: calc(max(var(--safe-bottom), env(safe-area-inset-bottom, 20px)) + 6.15rem);
+    text-align: center;
+    text-wrap: balance;
+    color: rgba(238, 228, 245, 0.84);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+    font-size: 0.84rem;
+    font-weight: 500;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+    z-index: 9;
+  }
+
+  #bottom-bar {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(max(var(--safe-bottom), env(safe-area-inset-bottom, 18px)) + 2.2rem);
+    z-index: 10;
+  }
+  /* Sehr dezente, halbtransparente Fußzeile am unteren Rand (Fullscreen-freundlich) */
+  #app-credit {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: max(calc(var(--safe-bottom) - 12px), env(safe-area-inset-bottom, 8px), 8px);
+    text-align: center;
+    font-size: 0.64rem;
+    font-weight: 500;
+    line-height: 1.32;
+    letter-spacing: 0.015em;
+    color: rgba(242, 232, 246, 0.34);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.38);
+    pointer-events: none;
+    z-index: 8;
+  }
+  #turn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    min-width: 8.2rem;
+    padding: 0 1.4rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 198, 210, 0.38);
+    background: rgba(186, 33, 66, 0.86);
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 600;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.12s ease, opacity 0.2s ease, background-color 0.15s ease;
+  }
+  #turn:active { transform: scale(0.94); background: rgba(212, 42, 78, 0.95); }
+  #turn:disabled { opacity: 0.45; pointer-events: none; }
+  #turn svg { width: 1.2rem; height: 1.2rem; flex-shrink: 0; }
+
+  #settings-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--backdrop-bg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s ease;
+    z-index: 20;
+  }
+  #settings-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  #settings-sheet {
+    position: fixed;
+    left: 0.65rem;
+    right: 0.65rem;
+    bottom: max(var(--safe-bottom), env(safe-area-inset-bottom, 16px));
+    max-width: 28rem;
+    max-height: 68vh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    border-radius: 1.4rem;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: var(--panel-bg);
+    -webkit-backdrop-filter: blur(var(--panel-blur));
+    backdrop-filter: blur(var(--panel-blur));
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52);
+    transform: translateY(calc(100% + 2.5rem));
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    z-index: 25;
+    overflow: hidden;
+  }
+  #settings-sheet.open {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 1.15rem 0.65rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+    flex-shrink: 0;
+  }
+  .sheet-head h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+  #settings-close {
+    width: 2.35rem;
+    height: 2.35rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.09);
+    color: #fff;
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  #settings-close:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.18); }
+
+  .sheet-body {
+    padding: 0.9rem 1.1rem 1.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    display: flex;
+    flex-direction: column;
+    gap: 1.05rem;
+  }
+
+  .section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 0.48rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sub-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #ddd0e6;
+    margin: 0.5rem 0 0.35rem;
+  }
+
+  .seg-group {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 0.35rem;
+    padding: 0.25rem;
+    border-radius: 0.88rem;
+    background: var(--panel-seg-bg);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .seg-btn {
+    min-height: 2.5rem;
+    padding: 0.35rem 0.3rem;
+    border: 0;
+    border-radius: 0.65rem;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.80rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.1s ease;
+  }
+  .seg-btn:active { transform: scale(0.95); }
+  .seg-btn.active {
+    background: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(196, 35, 70, 0.42);
+  }
+
+  .swatch-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+  .swatch {
+    width: 2.3rem;
+    height: 2.3rem;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.24);
+    background: var(--swatch);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .swatch:active { transform: scale(0.9); }
+  .swatch.active {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.32);
+    transform: scale(1.08);
+  }
+
+  .chip-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.42rem;
+  }
+  .chip-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.36rem;
+  }
+  .mode-chip {
+    min-height: 2.5rem;
+    padding: 0.35rem 0.4rem;
+    border-radius: 0.72rem;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    background: var(--panel-ctrl-bg);
+    color: #f3eaf8;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+  .mode-chip:active { transform: scale(0.95); }
+  .mode-chip.active {
+    background: var(--accent);
+    border-color: rgba(255, 205, 215, 0.45);
+    color: #ffffff;
+  }
+
+  .zoom-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .zoom-btn {
+    min-width: 2.55rem;
+    height: 2.45rem;
+    padding: 0 0.6rem;
+    border-radius: 0.72rem;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.09);
+    color: #fff;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .zoom-btn:active { transform: scale(0.94); background: rgba(255, 255, 255, 0.18); }
+  #zoom-slider {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 1.8rem;
+    cursor: pointer;
+    touch-action: pan-x;
+  }
+
+  .toggle-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.32rem 0.75rem;
+    border-radius: 0.85rem;
+    background: var(--panel-ctrl-bg);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .toggle-row[hidden] { display: none; }
+  .toggle-title {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .switch {
+    position: relative;
+    width: 2.95rem;
+    height: 1.68rem;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .switch-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    transition: background-color 0.2s ease;
+  }
+  .switch-track::after {
+    content: "";
+    position: absolute;
+    left: 0.19rem;
+    top: 0.19rem;
+    width: 1.30rem;
+    height: 1.30rem;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .switch input:checked + .switch-track { background: var(--accent); }
+  .switch input:checked + .switch-track::after { transform: translateX(1.26rem); }
+
+  .counts-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.7rem 0.8rem;
+    border-radius: 0.9rem;
+    background: var(--panel-ctrl-bg);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  #counts-summary {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #ffffff;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .action-btn {
+    width: 100%;
+    min-height: 2.55rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(255, 165, 180, 0.26);
+    background: rgba(196, 35, 70, 0.24);
+    color: #ffe8ee;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .action-btn:active { transform: scale(0.98); background: rgba(196, 35, 70, 0.45); }
+
+  @media (min-aspect-ratio: 11/10) {
+    #settings-sheet {
+      left: auto;
+      right: 0.9rem;
+      top: calc(max(var(--safe-top), env(safe-area-inset-top, 20px)) + 3.6rem);
+      bottom: max(var(--safe-bottom), env(safe-area-inset-bottom, 16px));
+      width: min(23.5rem, 52vw);
+      max-height: none;
+      transform: translateX(calc(100% + 2rem));
+    }
+    #settings-sheet.open { transform: translateX(0); }
+  }
+
+  .sheet-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .sheet-brand-icon {
+    width: 1.95rem;
+    height: 1.95rem;
+    border-radius: 0.55rem;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    flex-shrink: 0;
+  }
+  .opacity-bar {
+    padding: 0.55rem 0.75rem 0.45rem;
+    border-radius: 0.9rem;
+    background: var(--panel-ctrl-bg);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .opacity-slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .opacity-icon {
+    width: 1.05rem;
+    height: 1.05rem;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  #panel-opacity-slider {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 1.75rem;
+    cursor: pointer;
+    touch-action: pan-x;
+  }
+  .opacity-presets {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.15rem;
+  }
+  .opacity-preset {
+    background: none;
+    border: 0;
+    padding: 0.15rem 0.25rem;
+    color: #d8cade;
+    font-size: 0.71rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .opacity-preset:active { color: #ffffff; }
+
+  #gear-dot {
+    position: absolute;
+    top: 0.18rem;
+    right: 0.18rem;
+    width: 0.66rem;
+    height: 0.66rem;
+    border-radius: 50%;
+    background: #34d399;
+    border: 2px solid #1e0d18;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.85);
+    pointer-events: none;
+  }
+  #gear-dot[hidden] { display: none; }
+
+  /* Ausblendbares Update-Popup unterhalb der oberen Leiste */
+  #update-toast {
+    position: fixed;
+    top: calc(max(var(--safe-top), env(safe-area-inset-top, 24px)) + 3.55rem);
+    left: 0.9rem;
+    right: 0.9rem;
+    max-width: 24rem;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.65rem 0.8rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(52, 211, 153, 0.48);
+    background: rgba(20, 12, 22, 0.88);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    z-index: 18;
+  }
+  #update-toast[hidden] { display: none; }
+  .update-toast-info {
+    min-width: 0;
+    flex: 1;
+  }
+  #update-toast-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #6ee7b7;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #update-toast-sub {
+    font-size: 0.72rem;
+    color: #d6c8df;
+    margin-top: 0.1rem;
+  }
+  .update-toast-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+  }
+  #update-toast-dl {
+    min-height: 2.15rem;
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: 0.65rem;
+    background: #10b981;
+    color: #062116;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  #update-toast-dl:active { transform: scale(0.95); }
+  #update-toast-close {
+    width: 2.05rem;
+    height: 2.05rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f3eaf8;
+    font-size: 1rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  /* System & GitHub-Updates Karte in den Einstellungen */
+  .update-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: 0.95rem;
+    background: var(--panel-ctrl-bg);
+    border: 1px solid rgba(125, 211, 252, 0.28);
+  }
+  .update-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.80rem;
+    color: var(--muted);
+  }
+  #sys-version {
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .update-status {
+    font-size: 0.79rem;
+    color: #ddd0e6;
+    line-height: 1.35;
+  }
+  .update-status.ok { color: #a7f3d0; }
+  .update-status.avail { color: #6ee7b7; font-weight: 700; }
+  .update-status.warn { color: #fcd34d; }
+  .update-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.42rem;
+  }
+  .update-btn {
+    min-height: 2.45rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 0.72rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.09);
+    color: #f6eff9;
+    font-size: 0.80rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .update-btn:active { transform: scale(0.97); }
+  .update-btn:disabled { opacity: 0.55; }
+  .update-btn.primary {
+    background: #2563eb;
+    border-color: rgba(147, 197, 253, 0.45);
+    color: #ffffff;
+  }
+  .update-btn.success {
+    background: #059669;
+    border-color: rgba(110, 231, 183, 0.55);
+    color: #ffffff;
+    width: 100%;
+  }
+  .update-btn[hidden] { display: none; }
+  #update-token-details {
+    margin-top: 0.15rem;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  #update-token-details summary {
+    cursor: pointer;
+    padding: 0.2rem 0;
+    color: #cbbcd6;
+  }
+  .token-row {
+    display: flex;
+    gap: 0.38rem;
+    margin-top: 0.4rem;
+  }
+  #update-token-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.25rem;
+    padding: 0 0.6rem;
+    border-radius: 0.62rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(12, 6, 10, 0.65);
+    color: #ffffff;
+    font-size: 0.78rem;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* Info & Lizenz Bereich in den Einstellungen */
+  .info-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.8rem 0.85rem;
+    border-radius: 0.95rem;
+    background: var(--panel-ctrl-bg);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .info-credit-head {
+    text-align: center;
+    line-height: 1.42;
+    padding: 0.15rem 0 0.25rem;
+  }
+  .info-credit-main {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #f6eff9;
+  }
+  .info-credit-sub {
+    font-size: 0.75rem;
+    color: #c9bad4;
+  }
+  .info-details {
+    font-size: 0.76rem;
+    color: #d6c8df;
+    line-height: 1.45;
+  }
+  .info-details summary {
+    cursor: pointer;
+    padding: 0.22rem 0;
+    font-weight: 600;
+    color: #eadcf2;
+  }
+  .info-details p {
+    margin: 0.42rem 0 0;
+  }
+  .info-details ul {
+    margin: 0.35rem 0 0;
+    padding-left: 1.05rem;
+  }
+  .info-details li {
+    margin: 0.2rem 0;
+  }
 </style>
-<!-- The ?v=2 addresses: until 2026-11-13 Cloudflare told browsers to keep the scripts for 4 hours. A browser that
-     still holds such copies would mix them with new ones; under a new address it fetches them all again. -->
-<!-- The three.js addresses end in the start of each file's sha256: Cloudflare keeps a copy per address, so a changed
-     file needs its new one here. -->
-<!-- totals.js must not be named counter.js: ad blockers stop /js/counter.js? (a rule of EasyPrivacy), and without that
-     one module the page does not start. -->
 <script type="importmap">
 { "imports": { "three": "./vendor/three/build/three.module.js?v=ce1fa418",
                "three/addons/loaders/GLTFLoader.js":
                  "./vendor/three/examples/jsm/loaders/GLTFLoader.js?v=45139fad",
                "three/addons/environments/RoomEnvironment.js":
-                 "./vendor/three/examples/jsm/environments/RoomEnvironment.js?v=85869bdd",
-               "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js":
+                 "./vendor/three/examples/jsm/environments/RoomEnvironment.js?v=125869bdd",
+               "three/addons/jsm/utils/BufferGeometryUtils.js":
                  "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
-               "./js/totals.js": "./js/totals.js?v=2", "./js/hud.js": "./js/hud.js?v=2",
-               "./js/input.js": "./js/input.js?v=2", "./js/look.js": "./js/look.js?v=2",
-               "./js/physics.js": "./js/physics.js?v=2", "./js/stage.js": "./js/stage.js?v=2",
-               "./js/words.js": "./js/words.js?v=2" } }
+               "three/addons/examples/jsm/utils/BufferGeometryUtils.js":
+                 "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
+               "three/addons/utils/BufferGeometryUtils.js":
+                 "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
+               "./js/totals.js": "./js/totals.js?v=12", "./js/hud.js": "./js/hud.js?v=12",
+               "./js/input.js": "./js/input.js?v=12", "./js/look.js": "./js/look.js?v=12",
+               "./js/physics.js": "./js/physics.js?v=12", "./js/stage.js": "./js/stage.js?v=12",
+               "./js/words.js": "./js/words.js?v=12", "./js/updater.js": "./js/updater.js?v=12" } }
 </script>
 </head>
 <body>
 <div id="loading"><div></div></div>
-<div id="name" class="chip">Boobies Boink Simulator</div>
-<div id="views">
-<button id="look" class="chip" disabled><span data-word="studio" aria-live="polite">Studio</span></button>
-<button id="turn" class="chip" disabled>
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-       stroke-linejoin="round" aria-hidden="true"><path/></svg><span></span>
-</button>
+
+<div id="counters" aria-live="polite">
+  <div id="boinks" class="tag" hidden><b>0</b><span>Boinks</span></div>
+  <div id="jiggles" class="tag" hidden><b>0</b><span>Jiggles</span></div>
 </div>
-<div id="update" data-word="update" hidden>Christmas Update!</div>
-<button id="boinks" class="tag" hidden><b></b>boinks</button>
-<button id="jiggles" class="tag" hidden><b></b>jiggles</button>
-<div id="track" hidden>
-<div id="finish"><span></span><span></span></div>
-<div id="bubble" hidden><span></span><b></b><span></span></div>
-</div>
-<div id="corner">
-<button id="full" data-word="full" class="chip">Full screen</button>
-<button id="rotate" data-word="rotate" class="chip">Rotate</button>
-<div id="fps" class="chip">-- fps</div>
-</div>
-<div id="zoom">
-<button id="sound" class="chip" aria-label="Sound" aria-pressed="false" title="Turn sound on" hidden>
+
+<button id="gear-btn" type="button" aria-label="Einstellungen" aria-expanded="false" title="Einstellungen">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
        stroke-linejoin="round" aria-hidden="true">
-    <path d="M3 9h4l5-4v14l-5-4H3z"/>
-    <path class="mute" d="M16 10l5 5m0-5-5 5"/>
-    <path class="waves" d="M16 9a4.5 4.5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
   </svg>
+  <span id="gear-dot" hidden></span>
 </button>
-<button id="out" class="chip">-</button><button id="in" class="chip">+</button>
+
+<div id="update-toast" role="status" hidden>
+  <div class="update-toast-info">
+    <div id="update-toast-title">Update verfügbar</div>
+    <div id="update-toast-sub"></div>
+  </div>
+  <div class="update-toast-actions">
+    <button id="update-toast-dl" type="button">Laden</button>
+    <button id="update-toast-close" type="button" aria-label="Schließen">&times;</button>
+  </div>
 </div>
-<div id="hint" data-word="hint">Shake the phone, or drag</div>
-<div id="links">
-<button id="privacy" class="chip">Privacy</button>
-<a id="github" class="chip" href="https://github.com/SlimeCodex/Booboink" target="_blank" rel="noopener noreferrer"
-   aria-label="View Booboink source on GitHub (opens in a new tab)" title="View source on GitHub">
-  <img src="github.svg" alt="" width="16" height="16">
-</a>
-<a id="follow" class="chip" href="https://x.com/slimecodex" target="_blank" rel="noopener noreferrer"
-   title="@slimecodex on X">
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-  </svg><span data-word="follow">Follow me on X</span>
-</a>
-<a id="coffee" class="chip" href="https://buymeacoffee.com/SlimeCodex" target="_blank" rel="noopener noreferrer"
-   aria-label="Buy me a coffee (opens in a new tab)" title="Buy me a coffee">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-       stroke-linejoin="round" aria-hidden="true">
-    <path d="M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/>
-    <path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H15.6"/>
-    <path d="M8.5 3v3m4-3v3"/>
-  </svg>
-</a>
+
+<div id="fps" hidden>-- fps</div>
+<div id="hint" data-word="hint">Schüttle das Handy oder zieh daran</div>
+
+<div id="bottom-bar">
+  <button id="turn" type="button" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+         stroke-linejoin="round" aria-hidden="true"><path/></svg>
+    <span>Booty</span>
+  </button>
 </div>
-<dialog id="card">
-<div class="sheet" tabindex="-1" autofocus>
-<h1>Booboink</h1>
-<p>A jiggle simulator, made as a joke for adults. The figure is fictional: a stylized adult in a bikini, built from
-formulas. It is not based on anyone real.</p>
-<p>The Booboink project is not affiliated with any cryptocurrency or token, and has not issued or authorized one.</p>
-<h2>Privacy</h2>
-<p class="shared">No accounts or ads. The toy sets no cookies, saves nothing on your device and uses only this
-site's files.</p>
-<p class="shared">The toy keeps motion and touch on your device. It sends only counts (boinks, jiggles and which
-buttons get used) with no ID, and holds one connection open for live totals.</p>
-<p class="local">No accounts, cookies or ads, and nothing that tracks you. Nothing is saved on your device.</p>
-<p class="shared">The site keeps totals only, nothing about any one visitor: boinks, jiggles and page opens per day,
-country and kind of device, and buttons used per day. The country comes from Cloudflare. The page reads a ranking
-of the countries made from these totals, for today and for all time: the leaders, and where yours stands.</p>
-<p class="shared">Cloudflare delivers the site and sees each request and your IP address. Its bot check runs in your
-browser, sends it the result and saves one security cookie (cf_clearance) for up to a year
-(<a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare privacy
-policy</a>).</p>
-<p class="shared">The server keeps no visitor logs. Against counter spam it holds a scrambled form of your IP address
-in memory while the page is open and a minute or two after, never on disk.</p>
-<p class="local">This copy runs without the shared counters. Motion, touch and counts stay in this tab. Reloading
-the page resets both counters.</p>
-<p class="local">Every file comes from where this page is served.</p>
-<p>The GitHub, X and coffee links open other sites in a new tab. Nothing goes to them unless you tap one.</p>
-<form method="dialog"><span>Updated 2026-12-27</span><button class="chip">Close</button></form>
+
+<div id="app-credit" aria-hidden="true">
+  <div>Booboink · micv389 · <span data-app-ver>v2.0.0</span></div>
+  <div>Fork von SlimeCodex/Booboink (MIT)</div>
 </div>
-</dialog>
-<dialog id="race">
-<div class="sheet" tabindex="-1" autofocus>
-<h1></h1>
-<nav>
-<button class="chip" data-list="today">Today</button>
-<button class="chip" data-list="jiggles">All time</button>
-<button class="chip" data-list="boinks">Boinks</button>
-</nav>
-<ol></ol>
-<form method="dialog"><span></span><button class="chip">Close</button></form>
-</div>
-</dialog>
+
+<div id="settings-backdrop"></div>
+<aside id="settings-sheet" aria-hidden="true">
+  <div class="sheet-head">
+    <div class="sheet-title-wrap">
+      <img class="sheet-brand-icon" src="favicon.svg" alt="" width="32" height="32">
+      <h2>Einstellungen</h2>
+    </div>
+    <button id="settings-close" type="button" aria-label="Schließen">&times;</button>
+  </div>
+  <div class="sheet-body">
+
+    <div class="opacity-bar">
+      <div class="section-label" style="margin-bottom:0.25rem">
+        <span>Fenster-Transparenz</span>
+        <span id="panel-opacity-value">35%</span>
+      </div>
+      <div class="opacity-slider-wrap">
+        <svg class="opacity-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <rect x="1" y="1" width="4" height="4" opacity=".4"/><rect x="9" y="1" width="4" height="4" opacity=".4"/>
+          <rect x="5" y="5" width="4" height="4" opacity=".4"/><rect x="13" y="5" width="2" height="4" opacity=".4"/>
+          <rect x="1" y="9" width="4" height="4" opacity=".4"/><rect x="9" y="9" width="4" height="4" opacity=".4"/>
+        </svg>
+        <input id="panel-opacity-slider" type="range" min="0" max="100" step="2" value="35" aria-label="Fenster-Transparenz">
+        <svg class="opacity-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <rect x="2" y="3" width="12" height="10" rx="2" fill="currentColor" fill-opacity=".35"/>
+        </svg>
+      </div>
+      <div class="opacity-presets">
+        <button class="opacity-preset" type="button" data-panel-opacity="0">Transparent</button>
+        <button class="opacity-preset" type="button" data-panel-opacity="0.35">Mittel</button>
+        <button class="opacity-preset" type="button" data-panel-opacity="1">Deckend</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Hautfarbe</span></div>
+      <div id="skin-row" class="swatch-row"></div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Kostüme &amp; Feiertage</span></div>
+      <div id="theme-grid" class="chip-grid"></div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Boobs-Kleidung</span></div>
+      <div class="chip-grid-4">
+        <button class="mode-chip" type="button" data-boobs="bikini">Bikini</button>
+        <button class="mode-chip" type="button" data-boobs="micro">Knapp</button>
+        <button class="mode-chip" type="button" data-boobs="bandeau">Bandeau</button>
+        <button class="mode-chip" type="button" data-boobs="underboob">Underboob</button>
+        <button class="mode-chip" type="button" data-boobs="cutout">Cutout</button>
+        <button class="mode-chip" type="button" data-boobs="xtape">X-Tape</button>
+        <button class="mode-chip" type="button" data-boobs="pasties">Pasties</button>
+        <button class="mode-chip" type="button" data-boobs="none">Ohne</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Booty-Kleidung</span></div>
+      <div class="chip-grid-4">
+        <button class="mode-chip" type="button" data-booty="bikini">Bikini</button>
+        <button class="mode-chip" type="button" data-booty="cheeky">Knapp</button>
+        <button class="mode-chip" type="button" data-booty="tanga">Tanga</button>
+        <button class="mode-chip" type="button" data-booty="string">String</button>
+        <button class="mode-chip" type="button" data-booty="gstring">G-String</button>
+        <button class="mode-chip" type="button" data-booty="strappy">Strappy</button>
+        <button class="mode-chip" type="button" data-booty="heartcut">Herz-Cut</button>
+        <button class="mode-chip" type="button" data-booty="none">Ohne</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Stoff-Muster</span></div>
+      <div id="pattern-grid" class="chip-grid"></div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Stoff-Finish</span></div>
+      <div id="finish-grid" class="chip-grid-4"></div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Stoff-Farbe</span></div>
+      <div id="color-row" class="swatch-row"></div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Physik-Stil</span></div>
+      <div class="seg-group">
+        <button class="seg-btn" type="button" data-phys="firm">Straff</button>
+        <button class="seg-btn" type="button" data-phys="natural">Natürlich</button>
+        <button class="seg-btn" type="button" data-phys="soft">Weich</button>
+        <button class="seg-btn" type="button" data-phys="bouncy">Bounce</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Brust-Details (Physik aktiv)</span></div>
+      <div class="sub-label">Vorhof-Größe</div>
+      <div class="seg-group">
+        <button class="seg-btn" type="button" data-areola="small">Klein</button>
+        <button class="seg-btn" type="button" data-areola="medium">Mittel</button>
+        <button class="seg-btn" type="button" data-areola="large">Groß</button>
+      </div>
+      <div class="sub-label">Nippel-Größe</div>
+      <div class="seg-group">
+        <button class="seg-btn" type="button" data-nip-size="small">Klein</button>
+        <button class="seg-btn" type="button" data-nip-size="medium">Mittel</button>
+        <button class="seg-btn" type="button" data-nip-size="large">Groß</button>
+      </div>
+      <div class="sub-label">Nippel-Länge</div>
+      <div class="seg-group">
+        <button class="seg-btn" type="button" data-nip-len="flat">Flach</button>
+        <button class="seg-btn" type="button" data-nip-len="short">Kurz</button>
+        <button class="seg-btn" type="button" data-nip-len="medium">Mittel</button>
+        <button class="seg-btn" type="button" data-nip-len="long">Lang</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Ansicht / Effekte</span></div>
+      <div id="look-grid" class="chip-grid"></div>
+    </div>
+
+    <div>
+      <div class="section-label">
+        <span>Zoom</span>
+        <span id="zoom-value">100%</span>
+      </div>
+      <div class="zoom-row">
+        <button id="zoom-out" class="zoom-btn" type="button" aria-label="Herauszoomen">&minus;</button>
+        <input id="zoom-slider" type="range" min="1" max="3" step="0.05" value="1">
+        <button id="zoom-in" class="zoom-btn" type="button" aria-label="Hineinzoomen">+</button>
+        <button id="zoom-reset" class="zoom-btn" type="button" title="Zurücksetzen">1x</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Bewegungssensor</span></div>
+      <div class="seg-group">
+        <button class="seg-btn" type="button" data-sens="0.6">Sanft</button>
+        <button class="seg-btn" type="button" data-sens="1">Normal</button>
+        <button class="seg-btn" type="button" data-sens="1.5">Stark</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Optionen</span></div>
+      <div class="toggle-list">
+        <label class="toggle-row">
+          <span class="toggle-title">Hasenschwanz (3D-Ostern)</span>
+          <span class="switch"><input id="opt-bunnytail" type="checkbox"><span class="switch-track"></span></span>
+        </label>
+        <label class="toggle-row">
+          <span class="toggle-title">Schnee</span>
+          <span class="switch"><input id="opt-snow" type="checkbox"><span class="switch-track"></span></span>
+        </label>
+        <label class="toggle-row" id="row-sound">
+          <span class="toggle-title">Ton (Boink &amp; Glöckchen)</span>
+          <span class="switch"><input id="opt-sound" type="checkbox"><span class="switch-track"></span></span>
+        </label>
+        <label class="toggle-row">
+          <span class="toggle-title">Vibration</span>
+          <span class="switch"><input id="opt-vibrate" type="checkbox"><span class="switch-track"></span></span>
+        </label>
+        <label class="toggle-row">
+          <span class="toggle-title">Eigenbewegung</span>
+          <span class="switch"><input id="opt-shimmy" type="checkbox"><span class="switch-track"></span></span>
+        </label>
+        <label class="toggle-row">
+          <span class="toggle-title">Zähler anzeigen</span>
+          <span class="switch"><input id="opt-counters" type="checkbox"><span class="switch-track"></span></span>
+        </label>
+        <label class="toggle-row">
+          <span class="toggle-title">FPS anzeigen</span>
+          <span class="switch"><input id="opt-fps" type="checkbox"><span class="switch-track"></span></span>
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>System &amp; GitHub-Updates</span></div>
+      <div class="update-box">
+        <div class="update-meta-row">
+          <span>Installierte Version</span>
+          <span id="sys-version">v2.0.0</span>
+        </div>
+        <div id="sys-update-status" class="update-status">Prüfe GitHub-Releases…</div>
+        <button id="btn-download-update" class="update-btn success" type="button" hidden>Update laden</button>
+        <div class="update-btn-row">
+          <button id="btn-check-update" class="update-btn primary" type="button">Jetzt nach Updates suchen</button>
+          <button id="btn-open-releases" class="update-btn" type="button">GitHub Releases</button>
+        </div>
+        <details id="update-token-details">
+          <summary>Privat-Repo Token (optional)</summary>
+          <div class="token-row">
+            <input id="update-token-input" type="password" autocomplete="off" placeholder="ghp_... (nur bei privatem Repo)">
+            <button id="btn-save-token" class="update-btn" type="button">Speichern</button>
+            <button id="btn-clear-token" class="update-btn" type="button" title="Token löschen">&times;</button>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Gespeicherter Zählerstand</span></div>
+      <div class="counts-box">
+        <div id="counts-summary">0 Boinks · 0 Jiggles</div>
+        <button id="btn-reset-counts" class="action-btn" type="button">Zähler auf 0 zurücksetzen</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Info &amp; Lizenz</span></div>
+      <div class="info-box">
+        <div class="info-credit-head">
+          <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.0.0</span></div>
+          <div class="info-credit-sub">Fork von SlimeCodex/Booboink (MIT)</div>
+        </div>
+        <details class="info-details">
+          <summary>Lizenz, Herkunft &amp; Komponenten</summary>
+          <p><strong>Universal Edition (Webserver, Docker, PC &amp; Android):</strong> Entwickelt von <strong>micv389</strong> unter der <strong>MIT-Lizenz</strong>.</p>
+          <p><strong>Original-Projekt:</strong> Basiert auf den 3D-Basismodellen (<code>booboink.glb</code>, <code>booty.glb</code>) und der Feder-Physik von <strong>SlimeCodex/Booboink</strong> (MIT-Lizenz).</p>
+          <ul>
+            <li><strong>Three.js v0.170.0</strong> — 3D-WebGL-Engine (MIT License)</li>
+            <li><strong>Python 3 / PyInstaller / certifi</strong> — Universal-Server &amp; Desktop-Builds</li>
+            <li><strong>AndroidX (AppCompat, WebKit)</strong> — Native Android-Shell &amp; Sensor-Bridge (Apache 2.0)</li>
+          </ul>
+          <p><strong>Datenschutz:</strong> 100 % lokal &amp; offline, keine Accounts, keine Werbung, kein Tracking. Alle Zähler und Einstellungen werden nur auf deinem Gerät gespeichert.</p>
+        </details>
+        <div class="update-btn-row">
+          <button id="btn-open-fork" class="update-btn" type="button">Fork (micv389)</button>
+          <button id="btn-open-upstream" class="update-btn" type="button">Original (MIT)</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</aside>
+
 <script>
-  // A phone or tablet shows no console. If one of the page's own files fails before the figure is there, the
-  // reason goes in the hint line. A file from elsewhere that a blocker stops is not the page failing.
   addEventListener("error", (event) => {
     const loading = document.getElementById("loading"), hint = document.getElementById("hint");
     const from = event.filename || event.target?.src || event.target?.href || "";
     if (loading.classList.contains("done") || !from.startsWith(location.origin)) return;
     loading.hidden = true;
     hint.style.opacity = 1;
-    hint.textContent = `The page did not start (${event.message || "a file did not load"}). `
-      + "Reload it. If that does not help, close the browser fully and open it again.";
+    hint.textContent = `Start fehlgeschlagen (${event.message || "Datei konnte nicht geladen werden"}).`;
   }, true);
 </script>
-<!-- On its own and first: main.js waits for three.js, and the words should not. -->
-<script type="module" src="js/words.js?v=2"></script>
-<script type="module" src="js/main.js?v=2"></script>
+<script type="module" src="js/words.js?v=12"></script>
+<script type="module" src="js/main.js?v=12"></script>
 </body>
 </html>
