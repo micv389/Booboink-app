@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Booboink Universal Edition · micv389 · v2.1.0 — Fork von SlimeCodex/Booboink (MIT)
+# Booboink Universal Edition · micv389 · v2.2.0 — Fork von SlimeCodex/Booboink (MIT)
 """Booboink Universal Edition — Cross-Platform Launcher & Local Server (Docker, Windows, macOS, Linux)."""
 from __future__ import annotations
 
@@ -14,6 +14,11 @@ import shutil
 import socket
 import ssl
 import subprocess
+import tarfile
+import tempfile
+import uuid
+import zipfile
+import io
 import sys
 import threading
 import time
@@ -27,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "Booboink"
-APP_VERSION = "2.1.0"
+APP_VERSION = "2.2.0"
 UPDATE_REPO = os.environ.get("BOOBOINK_UPDATE_REPO", "micv389/Booboink-app").strip() or "micv389/Booboink-app"
 DEFAULT_PORT = 8774
 
@@ -47,6 +52,47 @@ def _detect_platform_label() -> str:
 
 
 PLATFORM_LABEL = _detect_platform_label()
+
+BOOT_ID = uuid.uuid4().hex[:12]
+SCRIPT_FILE_PATH = os.path.abspath(sys.executable if IS_FROZEN else __file__)
+_SERVER_REF: dict[str, Any] = {"httpd": None}
+_RESTART_LOCK = threading.Lock()
+_RESTART_SCHEDULED = False
+_WINDOWS_SWAP_BAT = ""
+_AUTO_UPDATE_STATE: dict[str, Any] = {
+    "active": False,
+    "status": "idle",
+    "percent": 0,
+    "phase": "",
+    "target_version": "",
+    "asset_name": "",
+    "error": "",
+}
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _trigger_restart() -> None:
+    global _RESTART_SCHEDULED
+    with _RESTART_LOCK:
+        if _RESTART_SCHEDULED:
+            return
+        _RESTART_SCHEDULED = True
+
+    def _stop() -> None:
+        time.sleep(0.35)
+        h = _SERVER_REF.get("httpd")
+        if h is not None:
+            try:
+                h.shutdown()
+            except Exception:
+                os._exit(1)
+
+    threading.Thread(target=_stop, name="booboink-restart", daemon=True).start()
+
 
 
 def _resolve_site_dir() -> Path:
@@ -194,6 +240,7 @@ def _pick_platform_assets(assets: list[dict[str, Any]]) -> tuple[dict[str, Any] 
         return {
             "name": str(a.get("name") or ""),
             "url": str(a.get("browser_download_url") or ""),
+            "api_url": str(a.get("url") or ""),
             "size": int(a.get("size") or 0),
         }
 
@@ -302,10 +349,256 @@ def check_github_update(force: bool = False) -> dict[str, Any]:
                 "error": "",
                 "recommended_asset": rec,
                 "android_asset": andr,
+                "assets_all": [
+                    {
+                        "name": str(a.get("name") or ""),
+                        "url": str(a.get("browser_download_url") or ""),
+                        "api_url": str(a.get("url") or ""),
+                        "size": int(a.get("size") or 0),
+                    }
+                    for a in (payload.get("assets") or [])
+                    if isinstance(a, dict) and a.get("name") and a.get("browser_download_url")
+                ],
+                "can_self_update": True,
             })
         else:
             _GITHUB_UPDATE_STATE["error"] = last_err or "Kein Release gefunden"
         return dict(_GITHUB_UPDATE_STATE)
+
+
+
+def _set_auto_update(**kwargs: Any) -> None:
+    with _UPDATE_LOCK:
+        _AUTO_UPDATE_STATE.update(kwargs)
+
+
+def _stream_download(url: str, headers: dict[str, str] | None = None, timeout: int = 120, progress_cb=None) -> bytes:
+    hdrs = {"User-Agent": f"micv-booboink/{APP_VERSION}", **(headers or {})}
+    req = urllib.request.Request(url, headers=hdrs, method="GET")
+    with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
+        total = int(resp.headers.get("Content-Length") or 0)
+        chunks = []
+        got = 0
+        while True:
+            b = resp.read(65536)
+            if not b:
+                break
+            chunks.append(b)
+            got += len(b)
+            if progress_cb:
+                progress_cb(got, total)
+        return b"".join(chunks)
+
+
+def _download_asset_bytes(asset: dict[str, Any], progress_cb=None) -> bytes:
+    dl_url = str(asset.get("url") or "").strip()
+    api_url = str(asset.get("api_url") or "").strip()
+    tok = _effective_update_token()
+    if dl_url:
+        try:
+            return _stream_download(dl_url, timeout=120, progress_cb=progress_cb)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (401, 403, 404) or not (tok and api_url):
+                raise RuntimeError(f"Download fehlgeschlagen (HTTP {exc.code})")
+        except Exception as exc:
+            if not (tok and api_url):
+                raise RuntimeError(f"Download fehlgeschlagen: {exc}")
+    if tok and api_url:
+        headers = {
+            "Accept": "application/octet-stream",
+            "Authorization": f"Bearer {tok}",
+            "User-Agent": f"micv-booboink/{APP_VERSION}",
+        }
+        opener = urllib.request.build_opener(_NoRedirectHandler(), urllib.request.HTTPSHandler(context=_ssl_context()))
+        req = urllib.request.Request(api_url, headers=headers, method="GET")
+        try:
+            with opener.open(req, timeout=45) as resp:
+                if resp.status in (301, 302, 303, 307, 308):
+                    loc = resp.headers.get("Location")
+                    if loc:
+                        return _stream_download(loc, timeout=120, progress_cb=progress_cb)
+                return resp.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code in (301, 302, 303, 307, 308):
+                loc = exc.headers.get("Location")
+                if loc:
+                    return _stream_download(loc, timeout=120, progress_cb=progress_cb)
+            raise RuntimeError(f"Authentifizierter Download fehlgeschlagen (HTTP {exc.code})")
+    raise RuntimeError("Release-Asset konnte nicht heruntergeladen werden.")
+
+
+def _install_python_bundle(raw_zip: bytes) -> None:
+    app_root = Path(SCRIPT_FILE_PATH).resolve().parent
+    with zipfile.ZipFile(io.BytesIO(raw_zip), "r") as zf:
+        names = [n for n in zf.namelist() if not n.endswith("/") and "__MACOSX" not in n]
+        py_cands = [n for n in names if os.path.basename(n) == "booboink.py"]
+        if not py_cands:
+            raise RuntimeError("Im Update-Paket fehlt booboink.py.")
+        py_cands.sort(key=lambda x: x.count("/"))
+        py_entry = py_cands[0]
+        prefix = py_entry[: -len("booboink.py")]
+        py_bytes = zf.read(py_entry)
+        compile(py_bytes.decode("utf-8"), "booboink.py", "exec")
+
+        # Update site/ files first
+        site_prefix = prefix + "site/"
+        for n in names:
+            if n.startswith(site_prefix):
+                rel = n[len(site_prefix):].lstrip("/")
+                if not rel or ".." in rel.split("/"):
+                    continue
+                dest = SITE_DIR / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                tmp = dest.with_suffix(dest.suffix + ".new")
+                tmp.write_bytes(zf.read(n))
+                os.replace(tmp, dest)
+
+        # Atomically replace booboink.py
+        target_py = app_root / "booboink.py"
+        if target_py.is_file():
+            try:
+                shutil.copy2(target_py, str(target_py) + ".bak")
+            except Exception:
+                pass
+        tmp_py = Path(str(target_py) + ".new")
+        tmp_py.write_bytes(py_bytes)
+        os.replace(tmp_py, target_py)
+
+
+def _prepare_windows_exe_swap(exe_bytes: bytes) -> None:
+    global _WINDOWS_SWAP_BAT
+    if len(exe_bytes) < 1000000 or exe_bytes[:2] != b"MZ":
+        raise RuntimeError("Heruntergeladene Datei ist keine gültige Windows-.exe.")
+    target_exe = os.path.abspath(SCRIPT_FILE_PATH)
+    new_exe = target_exe + ".new"
+    bak_exe = target_exe + ".bak"
+    with open(new_exe, "wb") as f:
+        f.write(exe_bytes)
+    cli_args = [a for a in sys.argv[1:] if a != "--open"]
+    if "--no-browser" not in cli_args:
+        cli_args.append("--no-browser")
+    args_joined = " ".join(f'"{a}"' if " " in a else a for a in cli_args)
+    bat_path = os.path.join(tempfile.gettempdir(), f"booboink_selfupdate_{os.getpid()}.bat")
+    bat_content = (
+        "@echo off\r\nchcp 65001 >nul\r\n"
+        f'set "TARGET={target_exe}"\r\nset "NEWFILE={new_exe}"\r\nset "BAKFILE={bak_exe}"\r\n'
+        "for /L %%i in (1,1,25) do (\r\n  timeout /t 1 /nobreak >nul\r\n"
+        '  move /Y "%TARGET%" "%BAKFILE%" >nul 2>&1\r\n  if not errorlevel 1 goto :do_swap\r\n)\r\n'
+        ":do_swap\r\n"
+        'move /Y "%NEWFILE%" "%TARGET%" >nul 2>&1\r\n'
+        "if errorlevel 1 (\r\n"
+        '  move /Y "%BAKFILE%" "%TARGET%" >nul 2>&1\r\n  del "%~f0" >nul 2>&1\r\n  exit /b 1\r\n)\r\n'
+        f'start "" "%TARGET%" {args_joined}\r\n'
+        'del "%~f0" >nul 2>&1\r\n'
+    )
+    with open(bat_path, "w", encoding="utf-8") as f:
+        f.write(bat_content)
+    _WINDOWS_SWAP_BAT = bat_path
+
+
+def _install_unix_binary(raw_bytes: bytes, asset_name: str) -> None:
+    sys_name = platform.system()
+    low = asset_name.lower()
+    bin_bytes = b""
+    if low.endswith((".tar.gz", ".tgz")):
+        with tarfile.open(fileobj=io.BytesIO(raw_bytes), mode="r:gz") as tf:
+            cands = [m for m in tf.getmembers() if m.isfile() and m.size >= 1000000 and not os.path.basename(m.name).lower().endswith((".sh", ".md", ".txt", ".command", ".bat"))]
+            cands.sort(key=lambda m: m.size, reverse=True)
+            if not cands:
+                raise RuntimeError("Keine ausführbare Binary im Archiv gefunden.")
+            fobj = tf.extractfile(cands[0])
+            bin_bytes = fobj.read() if fobj else b""
+    elif low.endswith(".zip") or raw_bytes[:4] == b"PK\x03\x04":
+        with zipfile.ZipFile(io.BytesIO(raw_bytes), "r") as zf:
+            cands = [i for i in zf.infolist() if not i.is_dir() and i.file_size >= 1000000 and "__macosx" not in i.filename.lower() and not os.path.basename(i.filename).lower().endswith((".sh", ".md", ".txt", ".command", ".bat"))]
+            cands.sort(key=lambda x: x.file_size, reverse=True)
+            if not cands:
+                raise RuntimeError("Keine ausführbare Binary im Archiv gefunden.")
+            bin_bytes = zf.read(cands[0])
+    else:
+        bin_bytes = raw_bytes
+    if len(bin_bytes) < 1000000:
+        raise RuntimeError("Heruntergeladene Binary ist ungültig.")
+    if sys_name == "Linux" and bin_bytes[:4] != b"\x7fELF":
+        raise RuntimeError("Keine gültige Linux-ELF-Binary.")
+    if sys_name == "Darwin" and bin_bytes[:4] not in (b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca"):
+        raise RuntimeError("Keine gültige macOS-Binary.")
+    target_bin = os.path.abspath(SCRIPT_FILE_PATH)
+    tmp_bin = target_bin + ".new"
+    try:
+        if os.path.isfile(target_bin):
+            shutil.copy2(target_bin, target_bin + ".bak")
+    except Exception:
+        pass
+    with open(tmp_bin, "wb") as f:
+        f.write(bin_bytes)
+    os.chmod(tmp_bin, 0o755)
+    if sys_name == "Darwin":
+        try:
+            subprocess.run(["xattr", "-d", "com.apple.quarantine", tmp_bin], capture_output=True, timeout=5)
+        except Exception:
+            pass
+    os.replace(tmp_bin, target_bin)
+
+
+def start_auto_github_update() -> dict[str, Any]:
+    with _UPDATE_LOCK:
+        if _AUTO_UPDATE_STATE.get("active"):
+            return {"ok": True, "already_running": True, "auto_update": dict(_AUTO_UPDATE_STATE)}
+        _AUTO_UPDATE_STATE.update({
+            "active": True, "status": "running", "percent": 3,
+            "phase": "Prüfe neuestes GitHub-Release…", "target_version": "", "asset_name": "", "error": "",
+        })
+
+    def _worker() -> None:
+        try:
+            gu = check_github_update(force=True)
+            if gu.get("error"):
+                raise RuntimeError(gu["error"])
+            latest_ver = str(gu.get("latest_version") or "").strip()
+            if not latest_ver:
+                raise RuntimeError("Kein Release auf GitHub gefunden.")
+            assets_all = gu.get("assets_all") or []
+            picked = gu.get("recommended_asset")
+            _set_auto_update(target_version=latest_ver, percent=8)
+
+            def _prog(got: int, total: int) -> None:
+                pct = int(min(80, 10 + (got / total) * 70)) if total > 0 else min(74, 15 + int(got / 250000))
+                mb = got / (1024 * 1024)
+                tot_s = f" / {total / (1024 * 1024):.1f} MB" if total > 0 else ""
+                _set_auto_update(percent=pct, phase=f"Lade v{latest_ver} ({mb:.1f} MB{tot_s})…")
+
+            if not IS_FROZEN:
+                chosen = None
+                for a in assets_all:
+                    low = str(a.get("name") or "").lower()
+                    if ("docker" in low or "hybrid-pc" in low) and low.endswith(".zip"):
+                        chosen = a
+                        break
+                if not chosen:
+                    raise RuntimeError("Kein Docker-/Hybrid-PC-Update-ZIP im Release gefunden.")
+                _set_auto_update(asset_name=chosen["name"], phase=f"Lade {chosen['name']}…")
+                raw = _download_asset_bytes(chosen, progress_cb=_prog)
+                _set_auto_update(percent=88, phase="Entpacke & prüfe Update…")
+                _install_python_bundle(raw)
+            else:
+                if not picked or not picked.get("url"):
+                    raise RuntimeError(f"Kein passendes Paket für {PLATFORM_LABEL} gefunden.")
+                _set_auto_update(asset_name=picked["name"], phase=f"Lade {picked['name']}…")
+                raw = _download_asset_bytes(picked, progress_cb=_prog)
+                _set_auto_update(percent=88, phase="Prüfe & installiere Programmdatei…")
+                if platform.system() == "Windows":
+                    _prepare_windows_exe_swap(raw)
+                else:
+                    _install_unix_binary(raw, picked["name"])
+
+            _set_auto_update(active=False, status="restarting", percent=100, phase=f"v{latest_ver} installiert – starte neu…")
+            _trigger_restart()
+        except Exception as exc:
+            _set_auto_update(active=False, status="error", phase="", error=str(exc))
+
+    threading.Thread(target=_worker, name="booboink-self-update", daemon=True).start()
+    return {"ok": True, "started": True, "auto_update": dict(_AUTO_UPDATE_STATE)}
 
 
 def _start_bg_update_check() -> None:
@@ -394,20 +687,28 @@ class BooboinkHandler(SimpleHTTPRequestHandler):
             with _UPDATE_LOCK:
                 gu = dict(_GITHUB_UPDATE_STATE)
                 gu["has_token"] = bool(_effective_update_token())
+            with _UPDATE_LOCK:
+                au = dict(_AUTO_UPDATE_STATE)
             self._send_json({
                 "ok": True,
                 "app": APP_NAME,
                 "version": APP_VERSION,
+                "boot_id": BOOT_ID,
                 "platform": PLATFORM_LABEL,
                 "repo": UPDATE_REPO,
                 "github_update": gu,
+                "auto_update": au,
             })
             return
 
         if path == "/api/update":
             qs = urllib.parse.parse_qs(parsed.query)
             force = qs.get("force", ["0"])[0] in ("1", "true", "yes")
-            self._send_json(check_github_update(force=force))
+            out = check_github_update(force=force)
+            with _UPDATE_LOCK:
+                out["auto_update"] = dict(_AUTO_UPDATE_STATE)
+                out["boot_id"] = BOOT_ID
+            self._send_json(out)
             return
 
         if path.startswith("/api/"):
@@ -418,6 +719,12 @@ class BooboinkHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/api/install_github_update":
+            try:
+                self._send_json(start_auto_github_update())
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
+            return
         if parsed.path != "/api/update":
             self.send_error(HTTPStatus.NOT_FOUND, "Not Found")
             return
@@ -507,12 +814,26 @@ def main() -> None:
     if want_browser:
         _open_browser_soon(local_url)
 
+    _SERVER_REF["httpd"] = httpd
     try:
         httpd.serve_forever(poll_interval=0.2)
     except KeyboardInterrupt:
         print("\nBeendet.", flush=True)
     finally:
         httpd.server_close()
+        if _RESTART_SCHEDULED:
+            if platform.system() == "Windows":
+                if _WINDOWS_SWAP_BAT and os.path.isfile(_WINDOWS_SWAP_BAT):
+                    flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+                    subprocess.Popen(["cmd.exe", "/c", _WINDOWS_SWAP_BAT], creationflags=flags, close_fds=True)
+                    os._exit(0)
+                cmd = [sys.executable] + (sys.argv[1:] if IS_FROZEN else [SCRIPT_FILE_PATH] + sys.argv[1:])
+                subprocess.Popen(cmd)
+                sys.exit(0)
+            elif IS_FROZEN:
+                os.execv(sys.executable, [sys.executable] + sys.argv[1:])
+            else:
+                os.execv(sys.executable, [sys.executable, SCRIPT_FILE_PATH] + sys.argv[1:])
 
 
 if __name__ == "__main__":
