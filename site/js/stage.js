@@ -68,7 +68,7 @@ Object.assign(key.shadow, { bias: SHADOW.bias, normalBias: SHADOW.normalBias, in
 Object.assign(key.shadow.camera, { left: -SHADOW.reach, right: SHADOW.reach, top: SHADOW.reach, bottom: -SHADOW.reach,
                                    near: SHADOW.near, far: SHADOW.far });
 light(FILL);
-light(RIM);
+const rim = light(RIM);
 scene.add(new THREE.HemisphereLight(AMBIENT.sky, AMBIENT.ground, AMBIENT.intensity));
 
 let thermal = false;
@@ -140,4 +140,17 @@ export function easeZoom(dt) {
   if (Math.abs(zoomGoal - zoom) <= ZOOM_DONE) return;
   zoom += (zoomGoal - zoom) * Math.min(1, dt * ZOOM_EASE);
   frame();
+}
+
+export function setZoom(level) {
+  zoomGoal = THREE.MathUtils.clamp(level, 1, ZOOM_MAX);
+}
+
+export function getZoom() {
+  return zoomGoal;
+}
+
+export function setStudioLights(keyHex, rimHex) {
+  key.color.setHex(keyHex);
+  rim.color.setHex(rimHex);
 }
