@@ -1,5 +1,25 @@
 # Verlauf / Changelog
 
+## v2.1.0 (31.12.2026)
+
+### Deutsch
+- **Automatische Jahreszeiten- & Feiertags-Kleidung (`seasons.js`, `main.js`, `settings.js`):**
+  - Startet standardmäßig mit **Kalender-Automatik** im passenden Outfit für den aktuellen Tag inkl. Vor- und Nachlauf-Puffer:
+    - **Weihnachten & Advent** (01.12. – 27.12.) · **Silvester & Neujahr** (28.12. – 04.01.)
+    - **Winter** (05.01. – Ende Feb & 15.11. – 30.11.) · **Frühling** (März – Mai) · **Sommer** (Juni – Aug) · **Herbst** (Sep – 14.11.)
+    - **Internationale & bewegliche Feiertage:** Chinesisches Neujahr / Lunar New Year (beweglich 2025–2040), Karneval & Fasching (beweglich), Valentinstag (10.–16.02.), St. Patrick's Day (14.–19.03.), Ostern (beweglich inkl. 3D-Hasenschwanz), Sakura / Kirschblüte (22.03.–10.04.), Tanz in den Mai (28.04.–03.05.), Cinco de Mayo (04.–06.05.), Midsommar (19.–23.06.), Pride & Festival (24.–30.06.), 4th of July (02.–06.07.), Bastille Day (12.–15.07.), Oktoberfest (16.09.–06.10.), Halloween (21.–31.10.), Día de los Muertos (01.–03.11.), Diwali / Lichterfest (beweglich 2025–2040) und Thanksgiving (4. Do. im Nov.).
+  - Jederzeit in den Einstellungen per Schalter **Kalender-Automatik** ein- oder ausschaltbar; wechselt auch automatisch um Mitternacht.
+- **Stark erweiterte Garderobe (`look.js`, `index.html`):**
+  - **29 Kostüme & Themen:** Alle 4 Jahreszeiten + 19 internationale Feiertage & Feste (inkl. Lunar New Year, Sakura, Cinco de Mayo, Midsommar, 4th of July, Bastille Day, Diwali, Día de los Muertos, Thanksgiving) + 6 Bonus-Themen.
+  - **20 Kleidungs-Schnitte:** Neu für Boobs: `Sideboob` & `Sling`; neu für Booty: `Brazilian` & `Keyhole`.
+  - **22 prozedurale Muster & 12 Farben:** Neu: `Blumen`, `Eiskristall`, `Sterne`, `Herbst-Karo`, `Konfetti`, `Kleeblatt`, `Gold-Wellen`, `Stars & Stripes`, `Fiesta` und `Tricolore` plus die Farben `Kürbis` und `Eisblau`.
+
+### English
+- **Automatic Seasonal & Holiday Outfits (`seasons.js`, `main.js`, `settings.js`):**
+  - Launches with **Calendar Auto-Outfit** enabled by default, automatically selecting matching seasonal/holiday themes with lead & trailing buffers (Christmas, New Year's Eve, Winter, Spring, Summer, Autumn, movable Carnival & Easter, Valentine's Day, St. Patrick's Day, May Day, Pride, Oktoberfest, and Halloween).
+- **Expanded Wardrobe (`look.js`, `index.html`):**
+  - **29 costumes** (incl. Lunar New Year, Sakura, Cinco de Mayo, Midsommar, 4th of July, Bastille Day, Diwali, Día de los Muertos, Thanksgiving), **20 front/rear cuts**, **22 procedural patterns** (added `Gold Waves`, `Stars & Stripes`, `Fiesta`, `Tricolore`), and **12 fabric colors** (added `Pumpkin Orange` & `Ice Blue`).
+
 ## v2.0.0 (31.12.2026)
 
 ### Deutsch
