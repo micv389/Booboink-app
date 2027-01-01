@@ -1,5 +1,32 @@
 # Verlauf / Changelog
 
+## v2.4.0 (01.01.2027)
+
+### Deutsch
+- **Online-/Offline-Modus & 24h-Länder-Rennen (`race.php`, `booboink.py`, `race.js`, `totals.js`):**
+  - **Webserver-Automatik (`site/race.php`):** Datenbankfreies PHP-Backend mit `flock`-Dateisperre, automatischem 24h-UTC-Reset, Ländererkennung, Anti-Spam-Limit und CORS-Headern (`site/.htaccess` schützt `race_data.json`). Beim Hosten auf einem Webserver (z. B. `https://booboink.micv389.de`) läuft das globale Zählen + 24h-Länder-Rennen sofort automatisch.
+  - **App-Umschalter direkt neben dem Zahnrad:** Android- & Desktop-App starten mit einem kompakten **Online / Offline**-Switch links neben dem Zahnrad (vorkonfiguriert auf `https://booboink.micv389.de/race.php`, in den Einstellungen anpassbar).
+  - **Strikte Zähler-Trennung:** Im Online-Modus werden globale Gesamtzahlen und die 24h-Länderleiste angezeigt; im Offline-Modus sofort wieder die eigenen, dauerhaft gespeicherten lokalen Zähler (Reset nur über die Einstellungen).
+- **Optimierte Brustgrößen-Morphing-Geometrie (`morph.js`, `look.js`, `anatomy.js`):**
+  - Ersetzt die alte Bone-Stauchung bei `booboink.glb` durch ein nahtloses anatomisches 3D-Morphing entlang der Brustwand-Geometrie (`body`, `cup_left`, `cup_right`, `bands`, `ties` synchron) — dadurch liegen sehr kleine Größen (`35 %`) absolut sauber ohne Hautwulst unter dem Bikini-Cup, inkl. weicher Aufhellung des Unterbrust-Schattens und exakt nachgeführten 3D-Nippeln & Warzenhöfen.
+- **Ziehen, Halten & Loslassen (`input.js`, `physics.js`):**
+  - Neue hybride Finger-Haltekraft: Drücken, zur Seite ziehen und halten spannt das Gewebe elastisch und lässt es beim Loslassen realistisch zurückschwingen — schnelles Drüberwischen löst weiterhin den gewohnten Schwung aus.
+- **Aufgeräumtes HUD, Standard-Ton, Standard-FPS & Schnell-Buttons (`index.html`, `sound.js`, `main.js`):**
+  - **Ton & FPS standardmäßig aktiv:** Automatische stille Audio-Freigabe beim ersten Antippen; FPS-Badge dezent rechts unter dem Online-/Zahnrad-Block.
+  - **Überlauf-sichere Zählerkarte oben links:** Kompakt zweizeilig gestapelt, sodass auch 9-stellige globale Zahlen sauber reinpassen.
+  - **Dezente Schnell-Buttons unten rechts:** Halbtransparente runde Glas-Buttons für **Ton an/aus**, **Zoom −** und **Zoom +**.
+
+### English
+- **Online/Offline Mode & 24h Country Race (`race.php`, `booboink.py`, `race.js`, `totals.js`):**
+  - Zero-database PHP backend (`site/race.php`) + Python `/api/race` fallback with atomic file locking, 24h UTC daily reset, CORS, and anti-spam limits. Auto-enabled on public webservers; switchable via the Online/Offline toggle next to the gear icon in Android/Desktop apps (default endpoint `https://booboink.micv389.de/race.php`).
+  - Personal offline counters remain strictly persisted in `localStorage` and are never overwritten by online totals.
+- **Anatomical 3D Breast Size Morph (`morph.js`, `look.js`, `anatomy.js`):**
+  - Unified chest-wall vertex morph across body, bikini cups, bands, and ties eliminates under-cup skin bulges at very small sizes (`35%`), lifts baked crease shadows smoothly, and keeps 3D nipples and areolas locked to the apex.
+- **Grab-Hold-Release + Fast Swipe (`input.js`, `physics.js`):**
+  - Dragging and holding stretches softly on an elastic tether and snaps back on release, while fast swipes keep immediate bounce feel.
+- **Refined HUD & Defaults (`index.html`, `sound.js`, `main.js`):**
+  - Sound and FPS enabled by default; overflow-safe two-row counter card; subtle bottom-right circular quick buttons for Sound Mute and Zoom `−`/`+`.
+
 ## v2.3.0 (01.01.2027)
 
 ### Deutsch
