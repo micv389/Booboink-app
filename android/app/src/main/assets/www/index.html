@@ -1,4 +1,4 @@
-<!-- Booboink Universal Edition · micv389 · v2.6.1 — Fork von SlimeCodex/Booboink (MIT) -->
+<!-- Booboink Universal Edition · micv389 · v2.7.0 — Fork von SlimeCodex/Booboink (MIT) -->
 <!doctype html>
 <html lang="de">
 <head>
@@ -233,87 +233,263 @@
   }
   #gear-btn.open svg { transform: rotate(90deg); }
 
-  #hint {
+  /* Angled Automatic Seasonal Ribbon (top-left under counters, only shown when Calendar Auto-Switch is ON!) */
+  #season-ribbon {
     position: fixed;
-    left: 1.25rem;
-    right: 1.25rem;
-    bottom: calc(max(var(--safe-bottom), env(safe-area-inset-bottom, 20px)) + 8.9rem);
-    text-align: center;
-    text-wrap: balance;
-    color: rgba(238, 228, 245, 0.84);
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
-    font-size: 0.84rem;
-    font-weight: 500;
+    top: calc(max(var(--safe-top), env(safe-area-inset-top, 24px)) + 5.75rem);
+    left: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    padding: 0.30rem 0.78rem 0.30rem 0.62rem;
+    border-radius: 0.55rem;
+    background: var(--ribbon-bg, linear-gradient(135deg, rgba(196, 35, 70, 0.90), rgba(154, 24, 54, 0.90)));
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.015em;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.30);
+    transform: rotate(-3.5deg);
+    transform-origin: left center;
     pointer-events: none;
-    transition: opacity 0.6s ease;
-    z-index: 9;
+    z-index: 10;
+    transition: top 0.2s ease, opacity 0.25s ease;
+  }
+  #season-ribbon[hidden] { display: none !important; }
+  #season-ribbon::before {
+    content: "";
+    width: 0.36rem;
+    height: 0.36rem;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.65);
+    flex-shrink: 0;
+  }
+  body.counters-hidden #season-ribbon {
+    top: max(var(--safe-top), env(safe-area-inset-top, 24px));
   }
 
-  /* 24h Country Race Bar (visible only in Online mode) */
+  /* 24h Interactive Country Race Track (clean horizontal track + tap/hover tooltip above flags) */
   #race-bar {
     position: fixed;
     left: 0.75rem;
     right: 0.75rem;
-    bottom: calc(max(var(--safe-bottom), env(safe-area-inset-bottom, 18px)) + 8.65rem);
-    display: flex;
-    flex-direction: column;
-    gap: 0.48rem;
+    bottom: calc(max(var(--safe-bottom), env(safe-area-inset-bottom, 14px)) + 6.55rem);
+    height: 3.15rem;
     pointer-events: none;
-    z-index: 10;
+    z-index: 14;
+    transition: bottom 0.2s ease;
   }
-  #race-bar[hidden] { display: none; }
-  #race-my-card {
-    align-self: flex-start;
-    padding: 0.45rem 0.72rem;
-    border-radius: 0.88rem;
-    background: rgba(26, 12, 20, 0.56);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+  #race-bar[hidden] { display: none !important; }
+  body.has-male-btn #race-bar {
+    bottom: calc(max(var(--safe-bottom), env(safe-area-inset-bottom, 14px)) + 9.75rem);
   }
-  .race-my-title { font-size: 0.68rem; font-weight: 600; color: rgba(236, 226, 242, 0.85); }
-  .race-my-score { font-size: 1.06rem; font-weight: 800; color: #fff; line-height: 1.15; font-variant-numeric: tabular-nums; }
-  .race-my-sub { margin-top: 0.12rem; display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.65rem; color: rgba(226, 214, 234, 0.82); }
-  .race-mini-flag { width: 0.82rem; height: 0.82rem; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.3); }
-  #race-track { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.45rem; padding: 0.22rem 0.25rem; }
-  .race-node { display: flex; flex-direction: column; align-items: center; gap: 0.18rem; min-width: 2rem; }
-  .race-flag-ring {
-    width: 1.75rem; height: 1.75rem; border-radius: 50%; overflow: hidden;
-    background: rgba(255, 255, 255, 0.12); border: 1.5px solid rgba(255, 255, 255, 0.28);
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28); display: grid; place-items: center;
-  }
-  .race-node.is-me .race-flag-ring { width: 1.98rem; height: 1.98rem; border: 2px solid #fbbf24; box-shadow: 0 0 12px rgba(251, 191, 36, 0.45); }
-  .race-node.is-lead .race-flag-ring { border-color: #ffffff; box-shadow: 0 0 12px rgba(255, 255, 255, 0.4); }
-  .race-flag-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .race-finish-ico { width: 1.75rem; height: 1.75rem; display: grid; place-items: center; color: rgba(255, 255, 255, 0.92); filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35)); }
-  .race-rank { font-size: 0.62rem; font-weight: 700; color: rgba(240, 232, 246, 0.88); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-  /* Centered Figure Switcher (Booty / Boobies + optional secret Mann button) */
-  #bottom-bar {
-    position: fixed;
+  #race-tooltip {
+    position: absolute;
+    bottom: calc(100% + 0.45rem);
     left: 50%;
     transform: translateX(-50%);
-    bottom: calc(max(var(--safe-bottom), env(safe-area-inset-bottom, 18px)) + 5.15rem);
+    min-width: 7.4rem;
+    max-width: 13.5rem;
+    padding: 0.48rem 0.78rem;
+    border-radius: 0.9rem;
+    background: rgba(24, 11, 19, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+    text-align: center;
+    pointer-events: auto;
+    z-index: 16;
+  }
+  #race-tooltip[hidden] { display: none !important; }
+  .race-tip-title {
+    font-size: 0.72rem;
+    font-weight: 650;
+    color: rgba(238, 228, 244, 0.90);
+    white-space: nowrap;
+  }
+  .race-tip-score {
+    margin-top: 0.06rem;
+    font-size: 1.14rem;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  .race-tip-sub {
+    margin-top: 0.14rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.55rem;
-    z-index: 10;
+    gap: 0.28rem;
+    font-size: 0.66rem;
+    font-weight: 600;
+    color: rgba(226, 214, 234, 0.84);
+  }
+  .race-mini-flag {
+    width: 0.82rem;
+    height: 0.82rem;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+  }
+  #race-track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .race-rail {
+    position: absolute;
+    left: 5%;
+    right: 6%;
+    top: 1.05rem;
+    height: 1px;
+    border-bottom: 1.5px dotted rgba(255, 255, 255, 0.22);
+    pointer-events: none;
+  }
+  .race-node {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    min-width: 2.1rem;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.15s ease;
+  }
+  .race-node:active { transform: translateX(-50%) scale(0.92); }
+  .race-flag-ring {
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: 50%;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1.5px solid rgba(255, 255, 255, 0.32);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.30);
+    display: grid;
+    place-items: center;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .race-node.is-me .race-flag-ring {
+    width: 2.02rem;
+    height: 2.02rem;
+    border: 2px solid #fbbf24;
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.48);
+  }
+  .race-node.is-lead .race-flag-ring {
+    border-color: #ffffff;
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.42);
+  }
+  .race-node.is-selected .race-flag-ring {
+    transform: scale(1.12);
+    border-color: #ffffff;
+    box-shadow: 0 0 14px rgba(255, 255, 255, 0.65);
+  }
+  .race-flag-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .race-finish-ico {
+    width: 1.85rem;
+    height: 1.85rem;
+    display: grid;
+    place-items: center;
+    color: rgba(255, 255, 255, 0.92);
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+  }
+  .race-rank {
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: rgba(242, 234, 248, 0.90);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.62);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Permanently visible, system-aware hint cleanly positioned between race flags and bottom dock */
+  #hint {
+    position: fixed;
+    left: 1rem;
+    right: 1rem;
+    bottom: calc(max(var(--safe-bottom), env(safe-area-inset-bottom, 14px)) + 5.05rem);
+    text-align: center;
+    text-wrap: balance;
+    color: rgba(240, 232, 246, 0.86);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.60);
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.25;
+    pointer-events: none;
+    transition: opacity 0.45s ease, bottom 0.2s ease;
+    z-index: 9;
+  }
+  body.has-male-btn #hint {
+    bottom: calc(max(var(--safe-bottom), env(safe-area-inset-bottom, 14px)) + 8.25rem);
+  }
+
+  /* Unified Bottom Control Dock: [X] [GitHub]  |  Centered [Po / Booty]  |  [Sound] [-] [+] */
+  #bottom-dock {
+    position: fixed;
+    left: 0.68rem;
+    right: 0.68rem;
+    bottom: calc(max(var(--safe-bottom), env(safe-area-inset-bottom, 14px)) + 1.9rem);
+    display: grid;
+    grid-template-columns: minmax(auto, 1fr) auto minmax(auto, 1fr);
+    align-items: center;
+    gap: 0.35rem;
+    pointer-events: none;
+    z-index: 12;
+  }
+  #social-controls {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    pointer-events: auto;
+  }
+  #bottom-bar {
+    justify-self: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.48rem;
+    pointer-events: auto;
+  }
+  body.has-male-btn #bottom-bar {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(max(var(--safe-bottom), env(safe-area-inset-bottom, 14px)) + 4.95rem);
+    z-index: 12;
   }
   #turn-male {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.45rem;
-    min-height: 3rem;
-    min-width: 6.8rem;
-    padding: 0 1.2rem;
+    gap: 0.42rem;
+    min-height: 2.65rem;
+    min-width: 6.2rem;
+    padding: 0 1.05rem;
     border-radius: 999px;
     border: 1px solid rgba(147, 197, 253, 0.38);
     background: rgba(30, 64, 145, 0.78);
     color: #ffffff;
-    font-size: 0.92rem;
+    font-size: 0.88rem;
     font-weight: 650;
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
@@ -329,21 +505,18 @@
     border-color: rgba(191, 219, 254, 0.72);
     box-shadow: 0 0 16px rgba(59, 130, 246, 0.45);
   }
-  #turn-male svg { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
+  #turn-male svg { width: 1.1rem; height: 1.1rem; flex-shrink: 0; }
 
-  /* Subtle Bottom-Right Quick Controls (Single Speaker Icon + Zoom - / +) */
   #quick-controls {
-    position: fixed;
-    right: 0.85rem;
-    bottom: calc(max(var(--safe-bottom), env(safe-area-inset-bottom, 18px)) + 2.05rem);
+    justify-self: end;
     display: inline-flex;
     align-items: center;
-    gap: 0.42rem;
-    z-index: 10;
+    gap: 0.34rem;
+    pointer-events: auto;
   }
   .quick-btn {
-    width: 2.55rem;
-    height: 2.55rem;
+    width: 2.28rem;
+    height: 2.28rem;
     display: grid;
     place-items: center;
     padding: 0;
@@ -351,7 +524,8 @@
     border: 1px solid rgba(255, 255, 255, 0.16);
     background: rgba(30, 14, 24, 0.46);
     color: rgba(246, 239, 249, 0.90);
-    font-size: 1.15rem;
+    text-decoration: none;
+    font-size: 1.12rem;
     font-weight: 600;
     line-height: 1;
     -webkit-backdrop-filter: blur(10px);
@@ -363,7 +537,7 @@
   }
   .quick-btn:active { transform: scale(0.91); background: rgba(255, 255, 255, 0.16); }
   .quick-btn.is-muted { opacity: 0.58; color: rgba(220, 206, 228, 0.82); }
-  .quick-btn svg { width: 1.18rem; height: 1.18rem; display: block; }
+  .quick-btn svg { width: 1.06rem; height: 1.06rem; display: block; }
   .quick-btn svg[hidden] { display: none !important; }
 
   /* Sehr dezente, halbtransparente Fußzeile am unteren Rand (Fullscreen-freundlich) */
@@ -386,16 +560,17 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    min-height: 3rem;
-    min-width: 8.2rem;
-    padding: 0 1.4rem;
+    gap: 0.42rem;
+    min-height: 2.6rem;
+    min-width: 5.4rem;
+    padding: 0 1.02rem;
     border-radius: 999px;
     border: 1px solid rgba(255, 198, 210, 0.38);
-    background: rgba(186, 33, 66, 0.86);
+    background: rgba(186, 33, 66, 0.88);
     color: #ffffff;
-    font-size: 0.95rem;
-    font-weight: 600;
+    font-size: 0.88rem;
+    font-weight: 650;
+    white-space: nowrap;
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
@@ -1041,7 +1216,7 @@
     color: #cbd5e1;
     margin-top: 0.28rem;
   }
-  /* Tidy Settings Dropdowns & Collapsible Groups (v2.6.1) */
+  /* Tidy Settings Dropdowns & Collapsible Groups (v2.7.0) */
   .set-group {
     border-radius: 1rem;
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1190,41 +1365,6 @@
   }
   #secret-tap-hint[hidden] { display: none; }
 
-  /* Compact DE | EN Language Switch on Bottom-Left (mirrors bottom-right quick controls cleanly) */
-  #lang-toggle-btn {
-    position: fixed;
-    left: 0.85rem;
-    bottom: calc(max(var(--safe-bottom), env(safe-area-inset-bottom, 18px)) + 2.05rem);
-    height: 2.55rem;
-    padding: 0 0.3rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.14rem;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(30, 14, 24, 0.46);
-    color: rgba(235, 224, 242, 0.72);
-    font-size: 0.68rem;
-    font-weight: 750;
-    letter-spacing: 0.04em;
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
-    cursor: pointer;
-    touch-action: manipulation;
-    z-index: 10;
-    transition: transform 0.14s ease, border-color 0.18s ease;
-  }
-  #lang-toggle-btn:active { transform: scale(0.93); }
-  #lang-toggle-btn .lang-pill {
-    padding: 0.28rem 0.46rem;
-    border-radius: 999px;
-    transition: background-color 0.18s ease, color 0.18s ease;
-  }
-  #lang-toggle-btn .lang-pill.active {
-    background: rgba(255, 255, 255, 0.20);
-    color: #ffffff;
-  }
 
 </style>
 <script type="importmap">
@@ -1239,12 +1379,12 @@
                  "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
                "three/addons/utils/BufferGeometryUtils.js":
                  "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
-               "./js/totals.js": "./js/totals.js?v=19", "./js/hud.js": "./js/hud.js?v=19",
-               "./js/input.js": "./js/input.js?v=19", "./js/look.js": "./js/look.js?v=19",
-               "./js/morph.js": "./js/morph.js?v=19", "./js/i18n.js": "./js/i18n.js?v=19", "./js/male.js": "./js/male.js?v=19", "./js/race.js": "./js/race.js?v=19",
-               "./js/physics.js": "./js/physics.js?v=19", "./js/stage.js": "./js/stage.js?v=19",
-               "./js/sound.js": "./js/sound.js?v=19", "./js/settings.js": "./js/settings.js?v=19",
-               "./js/words.js": "./js/words.js?v=19", "./js/updater.js": "./js/updater.js?v=19", "./js/seasons.js": "./js/seasons.js?v=19" } }
+               "./js/totals.js": "./js/totals.js?v=20", "./js/hud.js": "./js/hud.js?v=20",
+               "./js/input.js": "./js/input.js?v=20", "./js/look.js": "./js/look.js?v=20",
+               "./js/morph.js": "./js/morph.js?v=20", "./js/i18n.js": "./js/i18n.js?v=20", "./js/male.js": "./js/male.js?v=20", "./js/race.js": "./js/race.js?v=20",
+               "./js/physics.js": "./js/physics.js?v=20", "./js/stage.js": "./js/stage.js?v=20",
+               "./js/sound.js": "./js/sound.js?v=20", "./js/settings.js": "./js/settings.js?v=20",
+               "./js/words.js": "./js/words.js?v=20", "./js/updater.js": "./js/updater.js?v=20", "./js/seasons.js": "./js/seasons.js?v=20" } }
 </script>
 </head>
 <body>
@@ -1282,54 +1422,67 @@
   </div>
 </div>
 
+<div id="season-ribbon" hidden><span id="season-ribbon-text"></span></div>
+
 <div id="fps">-- fps</div>
-<div id="hint" data-i18n="hint">Schüttle das Handy oder zieh daran</div>
 
 <div id="race-bar" hidden aria-live="polite">
-  <div id="race-my-card"></div>
+  <div id="race-tooltip" hidden></div>
   <div id="race-track"></div>
 </div>
 
-<div id="bottom-bar">
-  <button id="turn" type="button" disabled>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-         stroke-linejoin="round" aria-hidden="true"><path/></svg>
-    <span>Booty</span>
-  </button>
-  <button id="turn-male" type="button" hidden>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
-         stroke-linejoin="round" aria-hidden="true">
-      <circle cx="10" cy="14" r="5"/>
-      <path d="M13.6 10.4L20 4m0 0h-5m5 0v5"/>
-    </svg>
-    <span>Mann</span>
-  </button>
-</div>
+<div id="hint">Schüttle das Handy oder zieh daran</div>
 
-<button id="lang-toggle-btn" type="button" data-i18n-title="switchLangTitle" data-i18n-aria="switchLangTitle">
-  <span id="lang-pill-de" class="lang-pill active">DE</span>
-  <span id="lang-pill-en" class="lang-pill">EN</span>
-</button>
+<div id="bottom-dock">
+  <div id="social-controls" aria-label="Links">
+    <a id="btn-social-x" class="quick-btn" href="https://x.com/micv389" target="_blank" rel="noopener noreferrer" data-i18n-title="socialXTitle" data-i18n-aria="socialXTitle" title="Auf X folgen (@micv389)" aria-label="Auf X folgen (@micv389)">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+      </svg>
+    </a>
+    <a id="btn-social-gh" class="quick-btn" href="https://github.com/micv389" target="_blank" rel="noopener noreferrer" data-i18n-title="socialGhTitle" data-i18n-aria="socialGhTitle" title="GitHub-Profil (micv389)" aria-label="GitHub-Profil (micv389)">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.42.36.79 1.07.79 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+      </svg>
+    </a>
+  </div>
 
-<div id="quick-controls" aria-label="Schnellsteuerung">
-  <button id="quick-sound-btn" class="quick-btn" type="button" aria-label="Ton an/aus" title="Ton an/aus">
-    <svg id="quick-sound-ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-    </svg>
-    <svg id="quick-sound-ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-      <line x1="23" y1="9" x2="17" y2="15"/>
-      <line x1="17" y1="9" x2="23" y2="15"/>
-    </svg>
-  </button>
-  <button id="quick-zoom-out" class="quick-btn" type="button" aria-label="Herauszoomen" title="Herauszoomen">&minus;</button>
-  <button id="quick-zoom-in" class="quick-btn" type="button" aria-label="Hineinzoomen" title="Hineinzoomen">+</button>
+  <div id="bottom-bar">
+    <button id="turn" type="button" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+           stroke-linejoin="round" aria-hidden="true"><path/></svg>
+      <span>Booty</span>
+    </button>
+    <button id="turn-male" type="button" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+           stroke-linejoin="round" aria-hidden="true">
+        <circle cx="10" cy="14" r="5"/>
+        <path d="M13.6 10.4L20 4m0 0h-5m5 0v5"/>
+      </svg>
+      <span>Mann</span>
+    </button>
+  </div>
+
+  <div id="quick-controls" aria-label="Schnellsteuerung">
+    <button id="quick-sound-btn" class="quick-btn" type="button" aria-label="Ton an/aus" title="Ton an/aus">
+      <svg id="quick-sound-ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+      </svg>
+      <svg id="quick-sound-ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+        <line x1="23" y1="9" x2="17" y2="15"/>
+        <line x1="17" y1="9" x2="23" y2="15"/>
+      </svg>
+    </button>
+    <button id="quick-zoom-out" class="quick-btn" type="button" aria-label="Herauszoomen" title="Herauszoomen">&minus;</button>
+    <button id="quick-zoom-in" class="quick-btn" type="button" aria-label="Hineinzoomen" title="Hineinzoomen">+</button>
+  </div>
 </div>
 
 <div id="app-credit" aria-hidden="true">
-  <div>Booboink · micv389 · <span data-app-ver>v2.6.1</span></div>
+  <div>Booboink · micv389 · <span data-app-ver>v2.7.0</span></div>
   <div data-i18n="forkOf">Fork von SlimeCodex/Booboink (MIT)</div>
 </div>
 
@@ -1364,14 +1517,6 @@
         <button class="opacity-preset" type="button" data-panel-opacity="0" data-i18n="opTransparent">Transparent</button>
         <button class="opacity-preset" type="button" data-panel-opacity="0.35" data-i18n="opMedium">Mittel</button>
         <button class="opacity-preset" type="button" data-panel-opacity="1" data-i18n="opSolid">Deckend</button>
-      </div>
-    </div>
-
-    <div class="set-group" style="padding:0.62rem 0.82rem;">
-      <div class="section-label" style="margin-bottom:0.38rem;"><span data-i18n="language">Sprache</span></div>
-      <div class="seg-group">
-        <button class="seg-btn" type="button" data-lang="de">Deutsch</button>
-        <button class="seg-btn" type="button" data-lang="en">English</button>
       </div>
     </div>
 
@@ -1649,7 +1794,7 @@
       <div class="update-box">
         <div class="update-meta-row">
           <span data-i18n="updInstalledVer">Installierte Version</span>
-          <span id="sys-version">v2.6.1</span>
+          <span id="sys-version">v2.7.0</span>
         </div>
         <div id="sys-update-status" class="update-status">Prüfe GitHub-Releases…</div>
         <button id="btn-download-update" class="update-btn success" type="button" hidden data-i18n="updDirectBtn">Jetzt direkt updaten</button>
@@ -1691,7 +1836,7 @@
       <div class="section-label"><span data-i18n="grpInfo">Info &amp; Lizenz</span></div>
       <div class="info-box">
         <div id="info-credit-head" class="info-credit-head" role="button" tabindex="0">
-          <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.6.1</span></div>
+          <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.7.0</span></div>
           <div class="info-credit-sub" data-i18n="forkOf">Fork von SlimeCodex/Booboink (MIT)</div>
           <div id="secret-tap-hint" hidden></div>
         </div>
@@ -1726,6 +1871,6 @@
     hint.textContent = `Start fehlgeschlagen (${event.message || "Datei konnte nicht geladen werden"}).`;
   }, true);
 </script>
-<script type="module" src="js/main.js?v=19"></script>
+<script type="module" src="js/main.js?v=20"></script>
 </body>
 </html>
