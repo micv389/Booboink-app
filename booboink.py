@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Booboink Universal Edition · micv389 · v2.7.5 — Fork von SlimeCodex/Booboink (MIT)
+# Booboink Universal Edition · micv389 · v2.7.6 — Fork von SlimeCodex/Booboink (MIT)
 """Booboink Universal Edition — Cross-Platform Launcher & Local Server (Docker, Windows, macOS, Linux)."""
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "Booboink"
-APP_VERSION = "2.7.5"
+APP_VERSION = "2.7.6"
 UPDATE_REPO = os.environ.get("BOOBOINK_UPDATE_REPO", "micv389/Booboink-app").strip() or "micv389/Booboink-app"
 DEFAULT_PORT = 8774
 
@@ -730,6 +730,7 @@ def _handle_race_request(headers: Any, add_b: int = 0, add_j: int = 0, hint: str
         if add_b > 0 or add_j > 0:
             store["boinks"] = int(store.get("boinks") or 0) + add_b
             store["jiggles"] = int(store.get("jiggles") or 0) + add_j
+            store["rev"] = int(store.get("rev") or 1) + 1
             countries[cc] = int(countries.get(cc) or 0) + add_b + add_j
             dirty = True
 
@@ -758,6 +759,7 @@ def _handle_race_request(headers: Any, add_b: int = 0, add_j: int = 0, hint: str
             "country": cc,
             "countries": ranked,
             "total_countries": len(ranked),
+            "etag": f'W/"{day}-{int(store.get("rev") or 1)}-{cc}"',
         }
 
 
@@ -786,7 +788,9 @@ class BooboinkHandler(SimpleHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Requested-With, If-None-Match")
+        self.send_header("Access-Control-Expose-Headers", "ETag, Retry-After")
+        self.send_header("Access-Control-Max-Age", "86400")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
@@ -795,7 +799,9 @@ class BooboinkHandler(SimpleHTTPRequestHandler):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Requested-With, If-None-Match")
+        self.send_header("Access-Control-Expose-Headers", "ETag, Retry-After")
+        self.send_header("Access-Control-Max-Age", "86400")
         self.end_headers()
 
     def do_GET(self) -> None:
@@ -823,7 +829,17 @@ class BooboinkHandler(SimpleHTTPRequestHandler):
         if path in ("/api/race", "/race.php"):
             qs = urllib.parse.parse_qs(parsed.query)
             hint = (qs.get("country") or [""])[0]
-            self._send_json(_handle_race_request(self.headers, 0, 0, hint))
+            res = _handle_race_request(self.headers, 0, 0, hint)
+            etag = str(res.get("etag") or "")
+            client_etag = (self.headers.get("If-None-Match") or (qs.get("etag") or [""])[0] or "").strip()
+            if etag and client_etag and client_etag.replace("W/", "").strip('"') == etag.replace("W/", "").strip('"'):
+                self.send_response(304)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Access-Control-Expose-Headers", "ETag, Retry-After")
+                self.send_header("ETag", etag)
+                self.end_headers()
+                return
+            self._send_json(res)
             return
 
         if path == "/api/update":
