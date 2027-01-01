@@ -1,5 +1,6 @@
-// Booboink Universal Edition · micv389 · v2.4.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.6.0 — Fork von SlimeCodex/Booboink (MIT)
 // Live online sync & 24-hour country race bar (auto-enabled on webserver, switchable in Android/Desktop app).
+import { getLang, getLocale, onLangChange, t } from "./i18n.js";
 import { DEFAULT_ONLINE_SERVER, HOSTED_WEB } from "./settings.js";
 import {
   applyServerTotals,
@@ -28,18 +29,15 @@ let lastState = null;
 let resetTargetMs = 0;
 let statusListener = null;
 
-const regionNames = (() => {
-  try {
-    return new Intl.DisplayNames(["de", "en"], { type: "region" });
-  } catch {
-    return null;
-  }
-})();
-
+const regionNameCache = {};
 function countryLabel(cc) {
-  if (!cc) return "Unbekannt";
+  if (!cc) return t("raceUnknown");
+  const lang = getLang();
   try {
-    return regionNames?.of(cc.toUpperCase()) || cc.toUpperCase();
+    if (!regionNameCache[lang]) {
+      regionNameCache[lang] = new Intl.DisplayNames([lang, "en"], { type: "region" });
+    }
+    return regionNameCache[lang].of(cc.toUpperCase()) || cc.toUpperCase();
   } catch {
     return cc.toUpperCase();
   }
@@ -151,7 +149,7 @@ function renderRaceUi(data) {
 
   const scoreEl = document.createElement("div");
   scoreEl.className = "race-my-score";
-  scoreEl.textContent = Number(myEntry.score || 0).toLocaleString("de-DE");
+  scoreEl.textContent = Number(myEntry.score || 0).toLocaleString(getLocale());
   myCard.appendChild(scoreEl);
 
   const subEl = document.createElement("div");
@@ -163,12 +161,12 @@ function renderRaceUi(data) {
     const miniFlag = makeFlagImg(above.code);
     miniFlag.className = "race-mini-flag";
     const gapTxt = document.createElement("span");
-    gapTxt.textContent = `+${gap.toLocaleString("de-DE")}`;
+    gapTxt.textContent = `+${gap.toLocaleString(getLocale())}`;
     subEl.append(arrow, miniFlag, gapTxt);
   } else if (myEntry.score > 0) {
-    subEl.textContent = "Platz 1 heute!";
+    subEl.textContent = t("raceRank1");
   } else {
-    subEl.textContent = "24h-Rennen aktiv";
+    subEl.textContent = t("raceActive");
   }
   myCard.appendChild(subEl);
 
@@ -186,7 +184,7 @@ function renderRaceUi(data) {
   for (const item of items) {
     const node = document.createElement("div");
     node.className = "race-node" + (item.isMe ? " is-me" : "") + (item.rank === 1 ? " is-lead" : "");
-    node.title = `${item.rank}. ${countryLabel(item.code)} · ${Number(item.score).toLocaleString("de-DE")}`;
+    node.title = `${item.rank}. ${countryLabel(item.code)} · ${Number(item.score).toLocaleString(getLocale())}`;
     const ring = document.createElement("div");
     ring.className = "race-flag-ring";
     ring.appendChild(makeFlagImg(item.code));
@@ -249,14 +247,14 @@ async function syncWithServer(sendDeltas = false) {
     resetTargetMs = Date.now() + Math.max(0, Number(data.reset_in) || 0) * 1000;
     applyServerTotals(data.boinks, data.jiggles, true);
     renderRaceUi(data);
-    emitStatus("connected", `Verbunden (${countryLabel(data.country)})`);
+    emitStatus("connected", t("onlineConnected", countryLabel(data.country)));
   } catch (err) {
     if (deltas.boinks > 0 || deltas.jiggles > 0) {
       restorePendingOnlineDeltas(deltas);
     }
     setOnlineConnectionState(false);
     if (!lastState && raceWrap) raceWrap.hidden = true;
-    emitStatus("error", `Server nicht erreichbar (${err?.message || "Offline"})`);
+    emitStatus("error", t("onlineErrMsg", err?.message || t("offline")));
   } finally {
     inFlight = false;
   }
@@ -287,12 +285,12 @@ export function configureOnlineRace({ active, url }) {
 
   if (!want) {
     if (raceWrap) raceWrap.hidden = true;
-    emitStatus("offline", "Offline · Lokale Zähler aktiv");
+    emitStatus("offline", t("onlineOffMsg"));
     return;
   }
 
   if (prevUrl !== serverUrl) lastState = null;
-  emitStatus("connecting", "Verbinde mit Server…");
+  emitStatus("connecting", t("onlineConnMsg"));
   syncWithServer(false);
   pollTimer = setInterval(() => {
     if (!document.hidden) syncWithServer(true);
@@ -322,5 +320,14 @@ addEventListener("visibilitychange", () => {
     }
   } else {
     syncWithServer(false);
+  }
+});
+
+onLangChange(() => {
+  if (enabled && lastState) {
+    renderRaceUi(lastState);
+    emitStatus("connected", t("onlineConnected", countryLabel(lastState.country)));
+  } else if (!enabled) {
+    emitStatus("offline", t("onlineOffMsg"));
   }
 });
