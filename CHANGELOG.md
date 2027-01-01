@@ -1,5 +1,21 @@
 # Verlauf / Changelog
 
+## v2.7.6 (01.01.2027)
+
+### Deutsch
+- **High-Concurrency Performance-Upgrade für Online-Server & 24h-Rennen (`race.php`, `race.js`, `.htaccess`, `booboink.py`):**
+  - **SQLite im WAL-Modus (`race.php`):** Nutzt auf Webservern automatisch SQLite mit `journal_mode = WAL` (`race.sqlite`, null Konfiguration) für hunderte parallele Lesezugriffe ohne Lock-Stau und sichere `BEGIN IMMEDIATE`-Schreibtransaktionen — inklusive automatischer einmaliger Übernahme bestehender Werte aus `race_data.json`.
+  - **Gehärteter atomarer JSON-Fallback:** Falls `pdo_sqlite` nicht verfügbar ist, schreibt das Backend über eine separate Lock-Datei (`race.lock`) atomar via `.tmp` + `rename()`, lagert Rate-Limits in `race_rates.json` aus und bedient `GET`-Abfragen lock-frei über einen 2-Sekunden-Snapshot (`race_public.json`). `.htaccess` sperrt alle Datenbank-, Cache- und Lock-Dateien vor direktem Browser-Zugriff.
+  - **`ETag` / `304 Not Modified`:** Unveränderte Stände beantworten `race.php` und `booboink.py` ohne JSON-Neuberechnung und ohne unnötigen DOM-Neuaufbau (via `If-None-Match` bzw. preflight-freiem `?etag=`-Parameter bei Cross-Origin-Apps).
+  - **Smartes Batching, adaptives Polling & Backoff (`race.js`):** Sammelt lokale Deltas über 3,8 Sekunden (sofortige lokale Anzeige, über 60 % weniger Schreiblast), pollt adaptiv mit zufälligem Jitter (`13,5 s` aktiv → `38 s` nach 60 s Inaktivität), setzt den Timer nach jedem `POST` zurück und drosselt bei `429`/`503` automatisch per exponentiellem Backoff (`Retry-After`).
+
+### English
+- **High-Concurrency Performance Upgrade for Online Server & 24h Race (`race.php`, `race.js`, `.htaccess`, `booboink.py`):**
+  - **Automatic SQLite WAL Backend (`race.php`):** Uses SQLite in `WAL` mode (`race.sqlite`, zero setup) for parallel lock-free reads and safe `BEGIN IMMEDIATE` writes, automatically migrating existing counters from `race_data.json` on first run.
+  - **Hardened Atomic JSON Fallback:** Falls back cleanly to atomic `.tmp` + `rename()` writes with dedicated lock (`race.lock`), separated rate-limit store (`race_rates.json`), and a 2-second lock-free public read snapshot (`race_public.json`); `.htaccess` blocks direct HTTP access to all data/lock/SQLite files.
+  - **`ETag` / `304 Not Modified`:** Skips redundant JSON serialization and DOM rebuilds when totals are unchanged (using `If-None-Match` on same-origin and preflight-free `?etag=` on cross-origin clients).
+  - **Smart Batching, Adaptive Polling & Backoff (`race.js`):** Batches deltas every 3.8s (~60% fewer writes), adapts polling with jitter (`13.5s` active -> `38s` idle), resets poll timer after every `POST`, and applies exponential backoff respecting `Retry-After` on `429`/`503`.
+
 ## v2.7.5 (01.01.2027)
 
 ### Deutsch
