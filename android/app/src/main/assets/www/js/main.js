@@ -2,17 +2,18 @@
 // Entry: loads figures, manages skin tones, 12 holiday costumes, patterns, finishes, cuts, physics profiles, smooth booty geometry, 3D anatomy & bunny tail.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { attachAnatomy, pulseNipples, refreshAnatomy, updateAnatomy } from "./anatomy.js";
+import { attachAnatomy, pulseNipples, refreshAnatomy, syncFrontAnatomyAnchors, updateAnatomy } from "./anatomy.js";
 import { advanceCloth, fitCloth } from "./cloth.js";
 import { addBoink, addJiggle, onCountsChange, resetCounts, setCountersVisible } from "./totals.js";
 import { FIGURES } from "./figures.js";
 import { countFrame, loadFailed, setFpsVisible, showLoading } from "./hud.js";
 import { dragging, resetGrip, setInputModel, setSensitivity } from "./input.js";
 import { COLORS, FINISHES, PATTERNS, SKIN_TONES, THEMES, isSheerFinish, materialFor } from "./look.js";
-import { advance, attach, clampFigureSize, onBoink, onJiggle, setFigureSize, setOutfitSupport, setPhysicsProfile } from "./physics.js";
+import { advance, attach, clampFigureSize, onBoink, onFrontMorphApplied, onJiggle, setFigureSize, setOutfitSupport, setPhysicsProfile } from "./physics.js";
+import { configureOnlineRace, onOnlineStatusChange, refreshOnlineRaceNow } from "./race.js";
 import { applyRearWaistSmooth } from "./rear_smooth.js";
 import { detectSeasonEvent } from "./seasons.js";
-import { settings, saveSettings } from "./settings.js";
+import { DEFAULT_ONLINE_SERVER, HOSTED_WEB, settings, saveSettings } from "./settings.js";
 import { arrive, setShimmyEnabled, shimmy } from "./shimmy.js";
 import { OFF, camera, easeZoom, frameModel, getZoom, renderer, scene, setStudioLights, setZoom } from "./stage.js";
 import { dress, ornaments, swingBell } from "./christmas.js";
@@ -272,6 +273,11 @@ function applyAutoSeasonIfEnabled(forceSyncUI = false) {
 
 // Immediately apply today's seasonal / holiday outfit before the first 3D model loads!
 applyAutoSeasonIfEnabled(false);
+
+onFrontMorphApplied((model) => {
+  syncFrontAnatomyAnchors(model);
+  modes?.invalidateLookGeometryCache(model);
+});
 
 // Initialize persisted settings
 setPhysicsProfile(settings.physicsProfile);
@@ -615,9 +621,12 @@ function syncSizeUI() {
 
 function applyBreastSize(val, persist = false) {
   settings.breastSize = clampFigureSize("front", val);
-  setFigureSize("front", settings.breastSize, false);
+  setFigureSize("front", settings.breastSize, persist);
   syncSizeUI();
-  if (persist) saveSettings();
+  if (persist) {
+    saveSettings();
+    if (activeKey() === "front") syncSceneDecorations();
+  }
 }
 
 function applyBootySize(val, persist = false) {
@@ -702,7 +711,13 @@ function syncLookButtons(activeMode) {
   for (const b of lookButtons) b.classList.toggle("active", Number(b.dataset.mode) === activeMode);
 }
 
-// 10. Zoom Controls
+// 10. Zoom & Quick HUD Controls (Bottom-Right Sound / Zoom - / Zoom +)
+const quickSoundBtn = document.getElementById("quick-sound-btn");
+const quickSoundIcoOn = document.getElementById("quick-sound-ico-on");
+const quickSoundIcoOff = document.getElementById("quick-sound-ico-off");
+const quickZoomOutBtn = document.getElementById("quick-zoom-out");
+const quickZoomInBtn = document.getElementById("quick-zoom-in");
+
 function syncZoomUI(val) {
   zoomSlider.value = String(val.toFixed(2));
   zoomLabel.textContent = `${Math.round(val * 100)}%`;
@@ -711,6 +726,8 @@ zoomSlider.addEventListener("input", () => { setZoom(Number(zoomSlider.value)); 
 zoomOutBtn.addEventListener("click", () => { setZoom(getZoom() - 0.3); syncZoomUI(getZoom()); });
 zoomResetBtn.addEventListener("click", () => { setZoom(1); syncZoomUI(getZoom()); });
 zoomInBtn.addEventListener("click", () => { setZoom(getZoom() + 0.3); syncZoomUI(getZoom()); });
+quickZoomOutBtn?.addEventListener("click", () => { setZoom(getZoom() - 0.28); syncZoomUI(getZoom()); });
+quickZoomInBtn?.addEventListener("click", () => { setZoom(getZoom() + 0.28); syncZoomUI(getZoom()); });
 
 // 11. Options & Sensor
 toggleBunnyTail.checked = settings.bunnyTail;
@@ -727,16 +744,108 @@ toggleSnow.addEventListener("change", () => {
   syncSceneDecorations();
 });
 
-if (!isSoundSupported() && soundRow) {
-  soundRow.hidden = true;
+function syncSoundUI(on) {
+  if (toggleSound) toggleSound.checked = Boolean(on);
+  if (quickSoundBtn) {
+    quickSoundBtn.classList.toggle("is-muted", !on);
+    quickSoundBtn.setAttribute("aria-pressed", String(Boolean(on)));
+    quickSoundBtn.title = on ? "Ton ausschalten" : "Ton einschalten";
+  }
+  if (quickSoundIcoOn) quickSoundIcoOn.hidden = !on;
+  if (quickSoundIcoOff) quickSoundIcoOff.hidden = Boolean(on);
+}
+
+if (!isSoundSupported()) {
+  if (soundRow) soundRow.hidden = true;
+  if (quickSoundBtn) quickSoundBtn.hidden = true;
 } else {
-  toggleSound.checked = false;
+  const initSoundOk = setSoundEnabled(Boolean(settings.sound));
+  settings.sound = initSoundOk;
+  syncSoundUI(initSoundOk);
   toggleSound.addEventListener("change", () => {
     const ok = setSoundEnabled(toggleSound.checked);
-    toggleSound.checked = ok;
     settings.sound = ok;
+    saveSettings();
+    syncSoundUI(ok);
+  });
+  quickSoundBtn?.addEventListener("click", () => {
+    const ok = setSoundEnabled(!settings.sound);
+    settings.sound = ok;
+    saveSettings();
+    syncSoundUI(ok);
   });
 }
+
+// 12. Online / Offline Mode & 24h Country Race (Switch left of Gear + Settings Box)
+const onlineToggleBtn = document.getElementById("online-toggle-btn");
+const onlineToggleLabel = document.getElementById("online-toggle-label");
+const optOnline = document.getElementById("opt-online");
+const onlineStatusTxt = document.getElementById("online-status-txt");
+const onlineServerInput = document.getElementById("online-server-input");
+const btnSaveOnlineServer = document.getElementById("btn-save-online-server");
+const btnResetOnlineServer = document.getElementById("btn-reset-online-server");
+const onlineServerDetails = document.getElementById("online-server-details");
+
+function syncOnlineControls(connState = null, msg = "") {
+  const on = Boolean(settings.onlineMode);
+  if (optOnline) optOnline.checked = on;
+  if (onlineToggleBtn) {
+    onlineToggleBtn.setAttribute("aria-pressed", String(on));
+    onlineToggleBtn.classList.toggle("is-online", on && connState !== "error");
+    onlineToggleBtn.classList.toggle("is-error", on && connState === "error");
+  }
+  if (onlineToggleLabel) {
+    onlineToggleLabel.textContent = on ? (connState === "error" ? "Offline!" : "Online") : "Offline";
+  }
+  if (onlineStatusTxt && msg) {
+    onlineStatusTxt.textContent = msg;
+  }
+  if (onlineServerInput && document.activeElement !== onlineServerInput) {
+    const pIdx = location.pathname.lastIndexOf("/");
+    const baseDir = pIdx >= 0 ? location.pathname.slice(0, pIdx + 1) : "/";
+    onlineServerInput.value = HOSTED_WEB ? `${location.origin}${baseDir}race.php` : (settings.onlineServer || DEFAULT_ONLINE_SERVER);
+  }
+  if (onlineServerDetails && HOSTED_WEB) {
+    onlineServerDetails.hidden = true;
+  }
+}
+
+onOnlineStatusChange(({ state, message }) => {
+  syncOnlineControls(state, message);
+});
+
+function setOnlineMode(nextOn) {
+  settings.onlineMode = Boolean(nextOn);
+  saveSettings();
+  syncOnlineControls(settings.onlineMode ? "connecting" : "offline");
+  configureOnlineRace({ active: settings.onlineMode, url: settings.onlineServer });
+}
+
+onlineToggleBtn?.addEventListener("click", () => setOnlineMode(!settings.onlineMode));
+optOnline?.addEventListener("change", () => setOnlineMode(optOnline.checked));
+
+btnSaveOnlineServer?.addEventListener("click", () => {
+  const val = (onlineServerInput?.value || "").trim() || DEFAULT_ONLINE_SERVER;
+  settings.onlineServer = val;
+  saveSettings();
+  syncOnlineControls();
+  if (settings.onlineMode) {
+    configureOnlineRace({ active: true, url: settings.onlineServer });
+    refreshOnlineRaceNow();
+  }
+});
+
+btnResetOnlineServer?.addEventListener("click", () => {
+  settings.onlineServer = DEFAULT_ONLINE_SERVER;
+  saveSettings();
+  syncOnlineControls();
+  if (settings.onlineMode) {
+    configureOnlineRace({ active: true, url: settings.onlineServer });
+  }
+});
+
+syncOnlineControls();
+configureOnlineRace({ active: settings.onlineMode, url: settings.onlineServer });
 
 toggleVibrate.checked = settings.vibrate;
 toggleVibrate.addEventListener("change", () => {
@@ -779,9 +888,9 @@ toggleFps.addEventListener("change", () => {
   setFpsVisible(settings.showFps);
 });
 
-onCountsChange((b, j) => {
+onCountsChange((localB, localJ) => {
   if (countsSummary) {
-    countsSummary.textContent = `${b.toLocaleString("de-DE")} Boinks · ${j.toLocaleString("de-DE")} Jiggles`;
+    countsSummary.textContent = `Lokal gespeichert: ${localB.toLocaleString("de-DE")} Boinks · ${localJ.toLocaleString("de-DE")} Jiggles`;
   }
 });
 
