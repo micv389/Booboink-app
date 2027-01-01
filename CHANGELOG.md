@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.9.7 (02.01.2027)
+
+### Deutsch
+- **Minimalistisches Screenshot-Wasserzeichen & automatischer Bildzuschnitt (`screenshot.js`, `backgrounds.js`):**
+  - **Kein Kasten & keine Icons mehr:** Ersetzt die bisherigen Glas-Plaketten durch reine, großzügig skalierte, zentrierte Typografie im Stil der App-Fußzeile — oben groß **`Booboink`** samt aktuellem Saison-/Szenen-Titel, unten klar lesbar **`booboink.micv389.de`**, **`Booboink · micv389 · v2.9.7`** und **`Fork von SlimeCodex/Booboink (MIT)`**.
+  - **Intelligenter Zuschnitt (Smart Crop):** Schneidet große leere Bereiche oben und unten auf hohen Smartphone-Bildschirmen (sowie breite Ränder auf Ultrawide-Monitoren) anhand der exakten 3D-Figurgröße sauber zu einem ausgewogenen, teilfertigen Bildformat zu und rendert den aktuellen animierten Hintergrund nativ in voller Schärfe.
+
+### English
+- **Minimalist Screenshot Watermark & Smart Auto-Crop (`screenshot.js`, `backgrounds.js`):**
+  - **Box-free & icon-free typography:** Replaced boxed watermark plaques with clean, generously scaled centered typography matching the app footer — bold **`Booboink`** with active season/scene subtitle at the top, and **`booboink.micv389.de`**, **`Booboink · micv389 · v2.9.7`**, and **`Fork of SlimeCodex/Booboink (MIT)`** at the bottom.
+  - **Smart Auto-Crop:** Automatically trims excessive empty top/bottom space on tall phone screens (and ultrawide margins on desktop) around the exact 3D model bounds while rendering the current animated backdrop cleanly at native resolution.
+
 ## v2.9.6 (02.01.2027)
 
 ### Deutsch
