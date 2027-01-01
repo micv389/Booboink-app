@@ -1,5 +1,19 @@
 # Verlauf / Changelog
 
+## v2.9.1 (01.01.2027)
+
+### Deutsch
+- **Edles Glas-Wasserzeichen für PNG-Screenshots (`screenshot.js`, `settings.js`, `main.js`, `index.html`, `i18n.js`):**
+  - Fügt am unteren Bildrand jedes gespeicherten Screenshots eine halbtransparente, kontrastreiche Glas-Infoleiste ein — mit gezeichnetem Booboink-Icon, App-Version, aktiver Saison/Szene sowie **`booboink.micv389.de`**, **`by micv389`**, **`github.com/micv389`** und **`x.com/micv389`**.
+  - Skaliert sauber und proportional auf Hochformat-Smartphones bis 4K-Monitoren (mit weicher unterer Vignette für perfekte Lesbarkeit auch auf hellen Szenen).
+  - Standardmäßig aktiv und optional im System-Tab unter **Optionen → Screenshot-Wasserzeichen** ein-/ausschaltbar.
+
+### English
+- **Sleek Glassmorphic Watermark Bar for PNG Screenshots (`screenshot.js`, `settings.js`, `main.js`, `index.html`, `i18n.js`):**
+  - Adds a clean translucent glass footer plaque to captured PNGs featuring the Booboink emblem, live app version, active season/scene, **`booboink.micv389.de`**, and creator links (**`by micv389`**, **`github.com/micv389`**, **`x.com/micv389`**).
+  - Scales proportionally from portrait phones to 4K monitors with a subtle bottom vignette for crisp legibility over bright scenes.
+  - Enabled by default and toggleable under *System → Options → Screenshot Watermark*.
+
 ## v2.9.0 (01.01.2027)
 
 ### Deutsch
