@@ -1,5 +1,38 @@
 # Verlauf / Changelog
 
+## v2.8.0 (01.01.2027)
+
+### Deutsch
+- **4-Tab-Einstellungen mit visuellen Vorschaukarten (`index.html`, `main.js`, `i18n.js`):**
+  - Kompakt gegliedert in **Outfit**, **Körper**, **Szene** und **System** samt durchgängiger Fenster-Transparenz-Leiste am oberen Rand.
+  - **8 visuelle Schnell-Looks:** *Valentine, Disco, Sunset, Poolside, Holo Cyber, Midnight, Wild* und *Latex Noir* mit direkter Muster-Vorschau.
+- **10 prozedurale Hintergrund-Szenen (`backgrounds.js`, `stage.js`, `look.js`):**
+  - *Studio, Strand, Sunset, Pool, Neon-City, Red Club, Nachtbrücke, Schlafzimmer, Nebula* und *Resort* inkl. Live-Miniaturvorschau und automatisch angepasstem 3D-Key-/Rim-Licht.
+- **Direkter Screenshot-Export (`screenshot.js`, `MainActivity.java`):**
+  - Neuer Kamera-Button oben rechts im HUD: erstellt ohne laufenden GPU-Overhead ein scharfes Komposit-PNG aus Hintergrund + 3D-Szene mit Auslöser-Blitz — direkter Download im Browser/PC und nativer Galerie-Export (`Pictures/Booboink` via MediaStore) in der Android-App.
+- **Detailreichere Outfits, Haut & Bewegung (`look.js`, `shimmy.js`, `physics.js`):**
+  - **Neue Muster & Finishes:** *Pailletten*, *Sunset-Ombré*, *Schachbrett*, *Kirschen*, *Holo*-Finish, separater **Kontrast-Saum & Bänder**-Farbwähler sowie Live-**Stoff-Glanz**-Regler.
+  - **Haut-Details (Live ohne Shader-Ruckler):** Regler für **Poren-Detail**, **Sommersprossen** und **Leberflecke** sowie **Wet Look** (animierte Wassertropfen + Nassglanz) und **Oil Glow**.
+  - **Lebendige Bewegung:** Sanfte **Atmung**, **Tanz-Modus (120 BPM)** sowie direkte **Hüpfen**- und **Schütteln**-Buttons.
+- **5-Stufen Grafik- & Leistungssteuerung (`stage.js`, `physics.js`, `main.js`):**
+  - Wählbar unter *System*: **Auto**, **Niedrig** (`0,75×`, ohne Schatten/Umgebung, `120 Hz` Physik), **Mittel** (`1,0×`, ohne Schatten, `150 Hz`), **Hoch** (`1,5×`, `1024 px` Schatten, `240 Hz`) und **Ultra** (`2,0×` HiDPI, `2048 px` Schatten) plus automatische Render-Pause in Hintergrund-Tabs.
+- **Buy Me a Coffee Support-Link (`index.html`, `main.js`):**
+  - Neuer Kaffeetassen-Button links im unteren Dock neben X und GitHub (`buymeacoffee.com/micv389`, inkl. nativem Öffnen in der Android-App).
+
+### English
+- **4-Tab Visual Settings UI (`index.html`, `main.js`, `i18n.js`):**
+  - Organized into **Outfit**, **Body**, **Scene**, and **System** tabs with a persistent top window-opacity strip and **8 visual Quick-Look preset cards**.
+- **10 Procedural Scenic Backgrounds (`backgrounds.js`, `stage.js`, `look.js`):**
+  - *Studio, Beach, Sunset, Pool, Neon City, Red Club, Night Bridge, Bedroom, Nebula*, and *Resort* with live miniature preview canvases and synchronized 3D key/rim lighting.
+- **One-Tap PNG Screenshot (`screenshot.js`, `MainActivity.java`):**
+  - Camera button in the top-right HUD captures a crisp composite PNG (backdrop + 3D frame) with shutter flash — direct download on Web/Desktop and native MediaStore gallery export (`Pictures/Booboink`) on Android.
+- **Upgraded Outfits, Skin Micro-Details & Motion (`look.js`, `shimmy.js`, `physics.js`):**
+  - Added *Sequins*, *Sunset Ombré*, *Checker*, *Cherry* patterns, *Holo* iridescent finish, selectable **Contrast Trim & Straps** color, live **Fabric Shine**, **Pores / Freckles / Beauty Marks** sliders, **Wet Look** droplets, **Oil Glow**, **Breathing**, **120 BPM Dance Mode**, and **Hop / Shake** action buttons.
+- **5-Tier Graphics & Performance Scaling (`stage.js`, `physics.js`, `main.js`):**
+  - Selectable **Auto / Low / Medium / High / Ultra** quality presets scaling pixel ratio, shadow map resolution, PBR environment, and physics substeps, plus automatic idle pause when backgrounded.
+- **Support Link (`index.html`, `main.js`):**
+  - Added a Buy Me a Coffee button (`buymeacoffee.com/micv389`) alongside X and GitHub in the bottom dock.
+
 ## v2.7.7 (01.01.2027)
 
 ### Deutsch
