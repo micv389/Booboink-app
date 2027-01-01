@@ -1,61 +1,98 @@
-// Booboink Universal Edition · micv389 · v2.1.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.4.0 — Fork von SlimeCodex/Booboink (MIT)
 // Persistent app settings stored in localStorage.
-const STORAGE_KEY = "booboink_settings_v11";
+const STORAGE_KEY = "booboink_settings_v12";
+
+export const DEFAULT_ONLINE_SERVER = "https://booboink.micv389.de/race.php";
+
+export function isHostedWebserver() {
+  try {
+    const proto = location.protocol;
+    if (proto !== "http:" && proto !== "https:") return false;
+    const host = (location.hostname || "").toLowerCase();
+    if (!host || host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "0.0.0.0") return false;
+    if (host === "appassets.androidplatform.net") return false;
+    if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return false;
+    if (typeof window.AndroidBridge !== "undefined") return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const HOSTED_WEB = isHostedWebserver();
 
 export const DEFAULTS = {
-  autoSeason: true,        // Automatically switch outfit/theme/color/pattern by current season & holidays
-  skinTone: "medium",      // porcelain | fair | medium | olive | caramel | brown | deep
-  theme: "newyear",        // auto-overridden on start when autoSeason === true
-  boobsCut: "bikini",      // bikini | micro | bandeau | underboob | cutout | sidecut | sling | xtape | pasties | none
-  bootyCut: "bikini",      // bikini | cheeky | brazilian | tanga | string | gstring | strappy | heartcut | keyhole | none
-  color: "gold",           // red | black | pink | coral | orange | gold | ice | blue | turquoise | emerald | purple | white
-  pattern: "stars",        // 18 procedural patterns
-  finish: "auto",          // auto | fabric | velvet | satin | lace | fishnet | latex | glitter
-  physicsProfile: "natural", // firm | natural | soft | bouncy
-  breastSize: 1.0,         // 0.35 (35%) .. 1.75 (175%)
-  bootySize: 1.0,          // 0.50 (50%) .. 1.65 (165%)
-  areolaSize: "medium",    // small | medium | large
-  nippleSize: "medium",    // small | medium | large
-  nippleLength: "medium",  // flat | short | medium | long
-  bunnyTail: false,        // 3D fluffy Easter bunny tail on Booty
-  snow: false,             // snow particles on/off
-  sound: false,            // Web Audio boink & bell sound
-  vibrate: true,           // haptic feedback on boink
-  shimmy: true,            // idle body sway & shake
-  sensitivity: 1.0,        // 0.6 | 1.0 | 1.5
-  showCounters: true,      // show Boinks / Jiggles pill
-  showFps: false,          // show FPS counter
-  panelOpacity: 0.35,      // 0.0 (transparent) .. 1.0 (solid)
+  autoSeason: true,
+  skinTone: "medium",
+  theme: "newyear",
+  boobsCut: "bikini",
+  bootyCut: "bikini",
+  color: "gold",
+  pattern: "stars",
+  finish: "auto",
+  physicsProfile: "natural",
+  breastSize: 1.0,
+  bootySize: 1.0,
+  areolaSize: "medium",
+  nippleSize: "medium",
+  nippleLength: "medium",
+  bunnyTail: false,
+  snow: false,
+  sound: true,
+  vibrate: true,
+  shimmy: true,
+  sensitivity: 1.0,
+  showCounters: true,
+  showFps: true,
+  panelOpacity: 0.35,
+  onlineMode: HOSTED_WEB,
+  onlineServer: DEFAULT_ONLINE_SERVER,
 };
 
 function readStored() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("booboink_settings_v10") || localStorage.getItem("booboink_settings_v5");
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : {};
+    const rawV12 = localStorage.getItem(STORAGE_KEY);
+    if (rawV12) {
+      const parsed = JSON.parse(rawV12);
+      return { parsed: parsed && typeof parsed === "object" ? parsed : {}, migrated: false };
+    }
+    const rawOld = localStorage.getItem("booboink_settings_v11")
+      || localStorage.getItem("booboink_settings_v10")
+      || localStorage.getItem("booboink_settings_v5");
+    if (!rawOld) return { parsed: {}, migrated: false };
+    const parsed = JSON.parse(rawOld);
+    return { parsed: parsed && typeof parsed === "object" ? parsed : {}, migrated: true };
   } catch {
-    return {};
+    return { parsed: {}, migrated: false };
   }
 }
 
-const stored = readStored();
+const { parsed: stored, migrated } = readStored();
 export const settings = { ...DEFAULTS, ...stored };
-// Migrate legacy "party" theme key to "newyear"
+
 if (settings.theme === "party") settings.theme = "newyear";
-// Enable autoSeason by default for users upgrading from v10 (where autoSeason did not exist yet)
 if (!("autoSeason" in stored)) settings.autoSeason = true;
-settings.sound = false;
 if (settings.sheer && settings.finish === "auto") {
   settings.finish = "lace";
+}
+if (migrated) {
+  settings.sound = true;
+  settings.showFps = true;
+  settings.onlineMode = HOSTED_WEB;
+  settings.onlineServer = DEFAULT_ONLINE_SERVER;
+}
+if (HOSTED_WEB && !("onlineMode" in stored)) {
+  settings.onlineMode = true;
+}
+if (!settings.onlineServer || typeof settings.onlineServer !== "string") {
+  settings.onlineServer = DEFAULT_ONLINE_SERVER;
 }
 settings.breastSize = Math.min(1.75, Math.max(0.35, Number(settings.breastSize) || 1.0));
 settings.bootySize = Math.min(1.65, Math.max(0.50, Number(settings.bootySize) || 1.0));
 
 export function saveSettings() {
   try {
-    const toSave = { ...settings, sound: false };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...settings }));
   } catch {
     // ignore storage errors
   }
