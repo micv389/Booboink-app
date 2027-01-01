@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.2 — Fork von SlimeCodex/Booboink (MIT)
 // Skin and fabric materials: realistic skin tones, 12 holiday costumes, 12 procedural patterns, 7 finishes, 16 clothing cuts.
 import * as THREE from "three";
 import { nearer, seeded } from "./shared.js";
@@ -1253,7 +1253,7 @@ if (uUseTrim > 0.5) {
 
 const FX_TRIM_CORD = `
 if (uUseTrim > 0.5) {
-  diffuseColor.rgb = mix(diffuseColor.rgb, uTrimColor * (0.94 + 0.12 * fibre.r), 0.96);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uTrimColor * (0.89 + 0.055 * twist * strength), 0.96);
 }
 `;
 
@@ -1384,7 +1384,7 @@ export const SKIN_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replac
 const CLOTH_BUMP = "normal = bumped(normal, clothHeight, strength);";
 
 export const FADE = OFF.has("fade") ? "" :
-  "gl_FragColor *= 1.0 - uFadeSoft * smoothstep(0.50, 1.0, length((gl_FragCoord.xy - uFade.xy) / uFade.zw));";
+  "gl_FragColor *= 1.0 - smoothstep(0.66, 0.99, length((gl_FragCoord.xy - uFade.xy) / uFade.zw));";
 
 function finished(material, detail, extraUniforms = {}) {
   const {
@@ -1585,7 +1585,7 @@ export function materialFor(mesh, opts = {}) {
         color: SKIN_COLOR,
         roughness: SKIN_ROUGHNESS,
         normal: SKIN_PORES,
-        cacheTag: `skin_v18_${figureKey}`,
+        cacheTag: `skin_v19_${figureKey}`,
       },
       extraUniforms
     );
@@ -1660,7 +1660,7 @@ export function materialFor(mesh, opts = {}) {
       trim: cup,
       chart: needsChart && Boolean(attributes.uv1),
       lift,
-      cacheTag: `v18_${theme}_${effFinish}_${pattern}_${figureKey}_${boobsCut}_${bootyCut}`,
+      cacheTag: `v19_${theme}_${effFinish}_${pattern}_${figureKey}_${boobsCut}_${bootyCut}`,
     }
   );
 }
