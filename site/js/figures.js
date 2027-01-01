@@ -56,7 +56,7 @@ export const FIGURES = {
     procedural: "male",
     name: "Mann",
     icon: "M10 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM13.5 5.5L20 2m0 0h-4.5M20 2v4.5",
-    frame: { width: 0.390, height: 0.315, fade: 0.195, centre: -0.040 },
+    frame: { width: 0.390, height: 0.315, fade: 0.172, centre: -0.040 },
     axis: -0.05,
     rig: {
       bones: ["bulge_shaft", "bulge_sac"], tips: ["tip_shaft", "tip_sac"],
