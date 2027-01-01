@@ -1,5 +1,6 @@
-// Booboink Universal Edition · micv389 · v2.1.0 — Fork von SlimeCodex/Booboink (MIT)
-// Entry: loads figures, manages skin tones, 12 holiday costumes, patterns, finishes, cuts, physics profiles, smooth booty geometry, 3D anatomy & bunny tail.
+// Booboink Universal Edition · micv389 · v2.5.0 — Fork von SlimeCodex/Booboink (MIT)
+// Entry: manages figures (Boobies, Booty + secret Male gag), tidy dropdown settings, reset confirmation,
+// online 24h country race, dynamic sizing, 3D anatomy, and quick HUD controls.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { attachAnatomy, pulseNipples, refreshAnatomy, syncFrontAnatomyAnchors, updateAnatomy } from "./anatomy.js";
@@ -9,7 +10,11 @@ import { FIGURES } from "./figures.js";
 import { countFrame, loadFailed, setFpsVisible, showLoading } from "./hud.js";
 import { dragging, resetGrip, setInputModel, setSensitivity } from "./input.js";
 import { COLORS, FINISHES, PATTERNS, SKIN_TONES, THEMES, isSheerFinish, materialFor } from "./look.js";
-import { advance, attach, clampFigureSize, onBoink, onFrontMorphApplied, onJiggle, setFigureSize, setOutfitSupport, setPhysicsProfile } from "./physics.js";
+import { createMaleModel, updateMaleModel } from "./male.js";
+import {
+  advance, attach, clampFigureSize, onBoink, onFrontMorphApplied,
+  onJiggle, onMaleMorphApplied, setFigureSize, setOutfitSupport, setPhysicsProfile,
+} from "./physics.js";
 import { configureOnlineRace, onOnlineStatusChange, refreshOnlineRaceNow } from "./race.js";
 import { applyRearWaistSmooth } from "./rear_smooth.js";
 import { detectSeasonEvent } from "./seasons.js";
@@ -22,12 +27,13 @@ import { isSoundSupported, playBoink, ringBell, setSoundEnabled } from "./sound.
 import { initUpdater } from "./updater.js";
 
 const MAX_FRAME_S = 0.05, HAPTIC_MS = 12, LOADED_SHARE = 0.95;
-const ORDER = Object.values(FIGURES);
+const BASE_ORDER = [FIGURES.front, FIGURES.rear];
 const FIGURE_KEY = new Map(Object.entries(FIGURES).map(([k, v]) => [v, k]));
-const turn = document.getElementById("turn"), models = new Map();
-const after = (one) => ORDER[(ORDER.indexOf(one) + 1) % ORDER.length];
+const turn = document.getElementById("turn");
+const turnMale = document.getElementById("turn-male");
+const models = new Map();
 const snowGroup = new THREE.Group();
-let modes = null, active = null, figure = null, snowInitializedFor = null;
+let modes = null, active = null, figure = null, lastFemaleFigure = FIGURES.front, snowInitializedFor = null;
 
 function activeKey() {
   return FIGURE_KEY.get(figure) ?? "front";
@@ -95,7 +101,7 @@ function applyMeshVisibility(model, figKey) {
       bands.castShadow = studio && showBands && !sheer;
       bands.receiveShadow = studio && showBands;
     }
-  } else {
+  } else if (figKey === "rear") {
     const cut = settings.bootyCut;
     const showCloth = cut !== "none";
     const fullOpaqueBottom = studio && cut === "bikini" && !sheer;
@@ -111,8 +117,20 @@ function applyMeshVisibility(model, figKey) {
       bands.castShadow = studio && showCloth && !sheer;
       bands.receiveShadow = studio && showCloth;
     }
-    // Smooth out the baked elastic waistband indentation whenever Booty is bare!
     applyRearWaistSmooth(model, cut === "none");
+  } else if (figKey === "male") {
+    const shorts = model.getObjectByName("shorts");
+    if (shorts) {
+      shorts.visible = true;
+      shorts.castShadow = studio && !sheer;
+      shorts.receiveShadow = studio;
+    }
+    const bands = model.getObjectByName("bands");
+    if (bands) {
+      bands.visible = true;
+      bands.castShadow = studio && !sheer;
+      bands.receiveShadow = studio;
+    }
   }
 }
 
@@ -126,18 +144,18 @@ function syncSceneDecorations() {
   applyMeshVisibility(active, figKey);
   setOutfitSupport("front", settings.boobsCut, sheer);
   setOutfitSupport("rear", settings.bootyCut, sheer);
+  setOutfitSupport("male", settings.maleCut, sheer);
 
   const clearShade = sheer
     || (figKey === "front" && settings.boobsCut !== "bikini")
     || (figKey === "rear" && settings.bootyCut !== "bikini");
   modes?.setClearShade(clearShade);
 
-  // Plush fur trim (+ bell for Christmas, fur-only for Easter Bunny bikini)
-  const allowChristmas = themeCfg.festive && (
+  const allowChristmas = figKey !== "male" && themeCfg.festive && (
     (figKey === "front" && settings.boobsCut === "bikini") ||
     (figKey === "rear" && settings.bootyCut !== "none")
   );
-  const allowEasterFur = themeCfg.furOnly && (
+  const allowEasterFur = figKey !== "male" && themeCfg.furOnly && (
     (figKey === "front" && settings.boobsCut === "bikini") ||
     (figKey === "rear" && settings.bootyCut === "bikini")
   );
@@ -152,7 +170,6 @@ function syncSceneDecorations() {
     ornaments.visible = false;
   }
 
-  // Snow
   if (settings.snow && !OFF.has("snow")) {
     if (snowInitializedFor !== active || !snowGroup.children.length) {
       snowGroup.clear();
@@ -166,7 +183,6 @@ function syncSceneDecorations() {
     snowGroup.visible = false;
   }
 
-  // Realistic 3D anatomical details + 3D Easter Bunny Tail
   refreshAnatomy(settings, studio);
 }
 
@@ -195,8 +211,14 @@ async function load(next) {
   if (models.has(next)) return models.get(next);
   const fKey = FIGURE_KEY.get(next) ?? "front";
   const mOpts = materialOpts(fKey);
-  const { scene: model } = await new GLTFLoader().loadAsync(next.file, (progress) =>
-    showLoading(progress.total ? LOADED_SHARE * progress.loaded / progress.total : 0));
+  let model;
+  if (next.procedural === "male") {
+    model = createMaleModel(settings.maleCut, settings.bulgeSize);
+  } else {
+    const loaded = await new GLTFLoader().loadAsync(next.file, (progress) =>
+      showLoading(progress.total ? LOADED_SHARE * progress.loaded / progress.total : 0));
+    model = loaded.scene;
+  }
   model.traverse((ob) => {
     if (!ob.isMesh || ob.userData?.isAnatomy) return;
     ob.material = materialFor(ob, mOpts);
@@ -207,8 +229,20 @@ async function load(next) {
   return model;
 }
 
+function syncBottomFigureButtons() {
+  const k = activeKey();
+  const nextFemale = k === "front" ? FIGURES.rear : FIGURES.front;
+  turn.querySelector("path").setAttribute("d", nextFemale.icon);
+  turn.lastElementChild.textContent = nextFemale.name;
+  if (turnMale) {
+    turnMale.hidden = !(settings.secretUnlocked && settings.maleMode);
+    turnMale.classList.toggle("is-active", k === "male");
+  }
+}
+
 async function show(next) {
   turn.disabled = true;
+  if (turnMale) turnMale.disabled = true;
   try {
     const model = await load(next);
     if (active) {
@@ -217,36 +251,49 @@ async function show(next) {
     }
     active = model;
     figure = next;
+    const figKey = activeKey();
+    if (figKey === "front" || figKey === "rear") lastFemaleFigure = next;
     snowInitializedFor = null;
     scene.add(active);
     frameModel(figure.frame);
     resetGrip(figure.grip);
-    const figKey = activeKey();
     setFigureSize("front", settings.breastSize, true);
     setFigureSize("rear", settings.bootySize, true);
+    setFigureSize("male", settings.bulgeSize, true);
     setOutfitSupport("front", settings.boobsCut, isSheer());
     setOutfitSupport("rear", settings.bootyCut, isSheer());
+    setOutfitSupport("male", settings.maleCut, isSheer());
+    if (figKey === "male") {
+      if (updateMaleModel(active, settings.maleCut, settings.bulgeSize)) {
+        modes?.invalidateLookGeometryCache(active);
+      }
+    }
     attach(active, figure.rig, figKey);
     setInputModel(active);
     fitCloth(active, figure);
     modes?.enableLooks(active, figure);
-    attachAnatomy(active, activeKey(), settings);
+    attachAnatomy(active, figKey, settings);
     syncSceneDecorations();
     document.title = `Booboink: ${figure.name}`;
-    turn.querySelector("path").setAttribute("d", after(figure).icon);
-    turn.lastElementChild.textContent = after(figure).name;
+    syncBottomFigureButtons();
     showLoading(1);
   } catch (error) {
     console.error(error);
     loadFailed();
   }
   turn.disabled = !active;
+  if (turnMale) turnMale.disabled = !active;
 }
 
 turn.addEventListener("click", () => {
-  show(after(figure)).then(arrive);
+  const next = activeKey() === "front" ? FIGURES.rear : FIGURES.front;
+  show(next).then(arrive);
 });
 
+turnMale?.addEventListener("click", () => {
+  const next = activeKey() === "male" ? lastFemaleFigure : FIGURES.male;
+  show(next).then(arrive);
+});
 
 let activeSeasonEvent = detectSeasonEvent(new Date());
 
@@ -271,7 +318,6 @@ function applyAutoSeasonIfEnabled(forceSyncUI = false) {
   return changed;
 }
 
-// Immediately apply today's seasonal / holiday outfit before the first 3D model loads!
 applyAutoSeasonIfEnabled(false);
 
 onFrontMorphApplied((model) => {
@@ -279,10 +325,17 @@ onFrontMorphApplied((model) => {
   modes?.invalidateLookGeometryCache(model);
 });
 
+onMaleMorphApplied((model, sz) => {
+  if (updateMaleModel(model, settings.maleCut, sz)) {
+    modes?.invalidateLookGeometryCache(model);
+  }
+});
+
 // Initialize persisted settings
 setPhysicsProfile(settings.physicsProfile);
 setFigureSize("front", settings.breastSize, true);
 setFigureSize("rear", settings.bootySize, true);
+setFigureSize("male", settings.bulgeSize, true);
 setSensitivity(settings.sensitivity);
 setShimmyEnabled(settings.shimmy);
 setCountersVisible(settings.showCounters);
@@ -297,17 +350,21 @@ const backdrop = document.getElementById("settings-backdrop");
 const closeBtn = document.getElementById("settings-close");
 
 const skinRow = document.getElementById("skin-row");
-const themeGrid = document.getElementById("theme-grid");
-const boobsButtons = [...document.querySelectorAll("[data-boobs]")];
-const bootyButtons = [...document.querySelectorAll("[data-booty]")];
-const patternGrid = document.getElementById("pattern-grid");
-const finishGrid = document.getElementById("finish-grid");
+const selTheme = document.getElementById("sel-theme");
+const selBoobsCut = document.getElementById("sel-boobs-cut");
+const selBootyCut = document.getElementById("sel-booty-cut");
+const selMaleCut = document.getElementById("sel-male-cut");
+const fieldMaleCut = document.getElementById("field-male-cut");
+const selPattern = document.getElementById("sel-pattern");
+const selFinish = document.getElementById("sel-finish");
 const colorRow = document.getElementById("color-row");
 const physButtons = [...document.querySelectorAll("[data-phys]")];
 const areolaButtons = [...document.querySelectorAll("[data-areola]")];
 const nipSizeButtons = [...document.querySelectorAll("[data-nip-size]")];
 const nipLenButtons = [...document.querySelectorAll("[data-nip-len]")];
-const lookGrid = document.getElementById("look-grid");
+const anatomySummary = document.getElementById("anatomy-summary");
+const selLook = document.getElementById("sel-look");
+const lookSummary = document.getElementById("look-summary");
 const zoomSlider = document.getElementById("zoom-slider");
 const zoomLabel = document.getElementById("zoom-value");
 const zoomOutBtn = document.getElementById("zoom-out");
@@ -322,8 +379,18 @@ const toggleShimmy = document.getElementById("opt-shimmy");
 const sensButtons = [...document.querySelectorAll("[data-sens]")];
 const toggleCounters = document.getElementById("opt-counters");
 const toggleFps = document.getElementById("opt-fps");
+const rowMaleMode = document.getElementById("row-male-mode");
+const optMaleMode = document.getElementById("opt-male-mode");
 const countsSummary = document.getElementById("counts-summary");
 const resetCountersBtn = document.getElementById("btn-reset-counts");
+const resetConfirmBox = document.getElementById("reset-confirm-box");
+const resetCancelBtn = document.getElementById("btn-reset-cancel");
+const resetConfirmBtn = document.getElementById("btn-reset-confirm");
+
+function hideResetConfirm() {
+  if (resetConfirmBox) resetConfirmBox.hidden = true;
+  if (resetCountersBtn) resetCountersBtn.hidden = false;
+}
 
 function setSheetOpen(open) {
   sheet.classList.toggle("open", open);
@@ -331,6 +398,7 @@ function setSheetOpen(open) {
   gearBtn.classList.toggle("open", open);
   gearBtn.setAttribute("aria-expanded", String(open));
   sheet.setAttribute("aria-hidden", String(!open));
+  if (!open) hideResetConfirm();
 }
 
 window.__handleBack = () => {
@@ -403,7 +471,6 @@ for (const [key, cfg] of Object.entries(SKIN_TONES)) {
     settings.skinTone = key;
     saveSettings();
     syncSkinSwatches();
-syncSeasonBannerUI();
     applyAllAppearance();
   });
   skinRow.appendChild(b);
@@ -412,7 +479,6 @@ syncSeasonBannerUI();
 function syncSkinSwatches() {
   for (const b of skinButtons) b.classList.toggle("active", b.dataset.skin === settings.skinTone);
 }
-
 
 // 1b. Automatic Calendar Season & Holiday Outfit Switch
 const toggleAutoSeason = document.getElementById("opt-auto-season");
@@ -428,6 +494,15 @@ function syncSeasonBannerUI() {
   }
 }
 
+function syncAllDropdowns() {
+  if (selTheme) selTheme.value = settings.theme;
+  if (selBoobsCut) selBoobsCut.value = settings.boobsCut;
+  if (selBootyCut) selBootyCut.value = settings.bootyCut;
+  if (selMaleCut) selMaleCut.value = settings.maleCut;
+  if (selPattern) selPattern.value = settings.pattern;
+  if (selFinish) selFinish.value = settings.finish;
+}
+
 if (toggleAutoSeason) {
   toggleAutoSeason.addEventListener("change", () => {
     settings.autoSeason = toggleAutoSeason.checked;
@@ -435,10 +510,8 @@ if (toggleAutoSeason) {
       applyAutoSeasonIfEnabled(false);
       if (toggleSnow) toggleSnow.checked = settings.snow;
       if (toggleBunnyTail) toggleBunnyTail.checked = settings.bunnyTail;
-      syncThemeButtons();
+      syncAllDropdowns();
       syncColorSwatches();
-      syncPatternButtons();
-      syncFinishButtons();
       applyAllAppearance();
     }
     saveSettings();
@@ -446,7 +519,6 @@ if (toggleAutoSeason) {
   });
 }
 
-// Re-check calendar automatically on tab resume or every hour (e.g. midnight Dec 27 -> Dec 28 Silvester switch!)
 function checkSeasonTick() {
   const prev = activeSeasonEvent?.id;
   activeSeasonEvent = detectSeasonEvent(new Date());
@@ -454,10 +526,8 @@ function checkSeasonTick() {
     applyThemePreset(activeSeasonEvent.theme);
     if (toggleSnow) toggleSnow.checked = settings.snow;
     if (toggleBunnyTail) toggleBunnyTail.checked = settings.bunnyTail;
-    syncThemeButtons();
+    syncAllDropdowns();
     syncColorSwatches();
-    syncPatternButtons();
-    syncFinishButtons();
     applyAllAppearance();
   }
   syncSeasonBannerUI();
@@ -467,99 +537,78 @@ addEventListener("visibilitychange", () => {
 });
 setInterval(checkSeasonTick, 60 * 60 * 1000);
 
-// 2. 20 Seasons, Holidays & Costumes
-const themeButtons = [];
-for (const [key, cfg] of Object.entries(THEMES)) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "mode-chip";
-  b.dataset.theme = key;
-  b.textContent = cfg.label;
-  b.addEventListener("click", () => {
+// 2. Populate Clean Dropdowns (Theme, Pattern, Finish)
+if (selTheme) {
+  for (const [key, cfg] of Object.entries(THEMES)) {
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = cfg.label;
+    selTheme.appendChild(opt);
+  }
+  selTheme.addEventListener("change", () => {
     settings.autoSeason = false;
-    applyThemePreset(key);
-    toggleSnow.checked = settings.snow;
-    toggleBunnyTail.checked = settings.bunnyTail;
+    applyThemePreset(selTheme.value);
+    if (toggleSnow) toggleSnow.checked = settings.snow;
+    if (toggleBunnyTail) toggleBunnyTail.checked = settings.bunnyTail;
     saveSettings();
     syncSeasonBannerUI();
-    syncThemeButtons();
+    syncAllDropdowns();
     syncColorSwatches();
-    syncPatternButtons();
-    syncFinishButtons();
-    applyAllAppearance();
-  });
-  themeGrid.appendChild(b);
-  themeButtons.push(b);
-}
-function syncThemeButtons() {
-  for (const b of themeButtons) b.classList.toggle("active", b.dataset.theme === settings.theme);
-}
-
-// 3. Boobs & Booty Cuts (8 each!)
-function syncCutButtons() {
-  for (const b of boobsButtons) b.classList.toggle("active", b.dataset.boobs === settings.boobsCut);
-  for (const b of bootyButtons) b.classList.toggle("active", b.dataset.booty === settings.bootyCut);
-}
-for (const b of boobsButtons) {
-  b.addEventListener("click", () => {
-    settings.boobsCut = b.dataset.boobs;
-    saveSettings();
-    syncCutButtons();
-    applyAllAppearance();
-  });
-}
-for (const b of bootyButtons) {
-  b.addEventListener("click", () => {
-    settings.bootyCut = b.dataset.booty;
-    saveSettings();
-    syncCutButtons();
     applyAllAppearance();
   });
 }
 
-// 4. 12 Procedural Patterns
-const patternButtons = [];
-for (const [key, label] of Object.entries(PATTERNS)) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "mode-chip";
-  b.dataset.pattern = key;
-  b.textContent = label;
-  b.addEventListener("click", () => {
-    settings.pattern = key;
+selBoobsCut?.addEventListener("change", () => {
+  settings.boobsCut = selBoobsCut.value;
+  saveSettings();
+  applyAllAppearance();
+});
+
+selBootyCut?.addEventListener("change", () => {
+  settings.bootyCut = selBootyCut.value;
+  saveSettings();
+  applyAllAppearance();
+});
+
+selMaleCut?.addEventListener("change", () => {
+  settings.maleCut = selMaleCut.value;
+  saveSettings();
+  const mModel = models.get(FIGURES.male);
+  if (mModel && updateMaleModel(mModel, settings.maleCut, settings.bulgeSize)) {
+    modes?.invalidateLookGeometryCache(mModel);
+  }
+  applyAllAppearance();
+});
+
+if (selPattern) {
+  for (const [key, label] of Object.entries(PATTERNS)) {
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = label;
+    selPattern.appendChild(opt);
+  }
+  selPattern.addEventListener("change", () => {
+    settings.pattern = selPattern.value;
     saveSettings();
-    syncPatternButtons();
     applyAllAppearance();
   });
-  patternGrid.appendChild(b);
-  patternButtons.push(b);
-}
-function syncPatternButtons() {
-  for (const b of patternButtons) b.classList.toggle("active", b.dataset.pattern === settings.pattern);
 }
 
-// 5. 8 Fabric Finishes (including translucent Lace & Fishnet, Latex, Glitter)
-const finishButtons = [];
-for (const [key, label] of Object.entries(FINISHES)) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "mode-chip";
-  b.dataset.finish = key;
-  b.textContent = label;
-  b.addEventListener("click", () => {
-    settings.finish = key;
+if (selFinish) {
+  for (const [key, label] of Object.entries(FINISHES)) {
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = label;
+    selFinish.appendChild(opt);
+  }
+  selFinish.addEventListener("change", () => {
+    settings.finish = selFinish.value;
     saveSettings();
-    syncFinishButtons();
     applyAllAppearance();
   });
-  finishGrid.appendChild(b);
-  finishButtons.push(b);
-}
-function syncFinishButtons() {
-  for (const b of finishButtons) b.classList.toggle("active", b.dataset.finish === settings.finish);
 }
 
-// 6. 10 Fabric Color Swatches
+// 3. Fabric Color Swatches
 const swatchButtons = [];
 for (const [key, cfg] of Object.entries(COLORS)) {
   const b = document.createElement("button");
@@ -582,7 +631,7 @@ function syncColorSwatches() {
   for (const b of swatchButtons) b.classList.toggle("active", b.dataset.color === settings.color);
 }
 
-// 7. Physics Profile
+// 4. Physics Profile
 function syncPhysButtons() {
   for (const b of physButtons) b.classList.toggle("active", b.dataset.phys === settings.physicsProfile);
 }
@@ -595,7 +644,7 @@ for (const b of physButtons) {
   });
 }
 
-// 7b. Dynamic Breast & Booty Size Sliders
+// 5. Dynamic Breast, Booty & Bulge Size Sliders
 const breastSizeSlider = document.getElementById("breast-size-slider");
 const breastSizeValue = document.getElementById("breast-size-value");
 const breastSizeDec = document.getElementById("breast-size-dec");
@@ -610,6 +659,14 @@ const bootySizeInc = document.getElementById("booty-size-inc");
 const bootySizeReset = document.getElementById("booty-size-reset");
 const bootySizePresets = [...document.querySelectorAll("[data-booty-size]")];
 
+const bulgeSizeWrap = document.getElementById("bulge-size-wrap");
+const bulgeSizeSlider = document.getElementById("bulge-size-slider");
+const bulgeSizeValue = document.getElementById("bulge-size-value");
+const bulgeSizeDec = document.getElementById("bulge-size-dec");
+const bulgeSizeInc = document.getElementById("bulge-size-inc");
+const bulgeSizeReset = document.getElementById("bulge-size-reset");
+const bulgeSizePresets = [...document.querySelectorAll("[data-bulge-size]")];
+
 function syncSizeUI() {
   const bPct = Math.round(settings.breastSize * 100);
   if (breastSizeSlider) breastSizeSlider.value = String(bPct);
@@ -617,6 +674,9 @@ function syncSizeUI() {
   const rPct = Math.round(settings.bootySize * 100);
   if (bootySizeSlider) bootySizeSlider.value = String(rPct);
   if (bootySizeValue) bootySizeValue.textContent = `${rPct}%`;
+  const mPct = Math.round(settings.bulgeSize * 100);
+  if (bulgeSizeSlider) bulgeSizeSlider.value = String(mPct);
+  if (bulgeSizeValue) bulgeSizeValue.textContent = `${mPct}%`;
 }
 
 function applyBreastSize(val, persist = false) {
@@ -632,6 +692,13 @@ function applyBreastSize(val, persist = false) {
 function applyBootySize(val, persist = false) {
   settings.bootySize = clampFigureSize("rear", val);
   setFigureSize("rear", settings.bootySize, false);
+  syncSizeUI();
+  if (persist) saveSettings();
+}
+
+function applyBulgeSize(val, persist = false) {
+  settings.bulgeSize = clampFigureSize("male", val);
+  setFigureSize("male", settings.bulgeSize, persist);
   syncSizeUI();
   if (persist) saveSettings();
 }
@@ -658,11 +725,26 @@ for (const btn of bootySizePresets) {
   btn.addEventListener("click", () => applyBootySize(Number(btn.dataset.bootySize), true));
 }
 
-// 8. Breast / Nipple Anatomy Customization
+if (bulgeSizeSlider) {
+  bulgeSizeSlider.addEventListener("input", () => applyBulgeSize(Number(bulgeSizeSlider.value) / 100, false));
+  bulgeSizeSlider.addEventListener("change", () => applyBulgeSize(Number(bulgeSizeSlider.value) / 100, true));
+}
+bulgeSizeDec?.addEventListener("click", () => applyBulgeSize(settings.bulgeSize - 0.10, true));
+bulgeSizeInc?.addEventListener("click", () => applyBulgeSize(settings.bulgeSize + 0.10, true));
+bulgeSizeReset?.addEventListener("click", () => applyBulgeSize(1.0, true));
+for (const btn of bulgeSizePresets) {
+  btn.addEventListener("click", () => applyBulgeSize(Number(btn.dataset.bulgeSize), true));
+}
+
+// 6. Breast / Nipple Anatomy Customization
+const SIZE_LABELS = { small: "Klein", medium: "Mittel", large: "Groß", flat: "Flach", short: "Kurz", long: "Lang" };
 function syncAnatomyButtons() {
   for (const b of areolaButtons) b.classList.toggle("active", b.dataset.areola === settings.areolaSize);
   for (const b of nipSizeButtons) b.classList.toggle("active", b.dataset.nipSize === settings.nippleSize);
   for (const b of nipLenButtons) b.classList.toggle("active", b.dataset.nipLen === settings.nippleLength);
+  if (anatomySummary) {
+    anatomySummary.textContent = `${SIZE_LABELS[settings.areolaSize] ?? "Mittel"} · ${SIZE_LABELS[settings.nippleSize] ?? "Mittel"} · ${SIZE_LABELS[settings.nippleLength] ?? "Mittel"}`;
+  }
 }
 for (const b of areolaButtons) {
   b.addEventListener("click", () => {
@@ -689,29 +771,30 @@ for (const b of nipLenButtons) {
   });
 }
 
-// 9. Extra Shader Looks
-let lookButtons = [];
-function buildLookGrid() {
-  if (!modes || !lookGrid) return;
-  lookGrid.innerHTML = "";
-  lookButtons = [];
+// 7. Extra Shader Looks Dropdown
+function buildLookSelect() {
+  if (!modes || !selLook) return;
+  selLook.innerHTML = "";
   for (const item of modes.getLookLabels()) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "mode-chip";
-    b.textContent = item.label;
-    b.dataset.mode = String(item.index);
-    b.addEventListener("click", () => modes.setLookMode(item.index));
-    lookGrid.appendChild(b);
-    lookButtons.push(b);
+    const opt = document.createElement("option");
+    opt.value = String(item.index);
+    opt.textContent = item.label;
+    selLook.appendChild(opt);
   }
-  syncLookButtons(modes.getLookMode());
+  syncLookUI(modes.getLookMode());
 }
-function syncLookButtons(activeMode) {
-  for (const b of lookButtons) b.classList.toggle("active", Number(b.dataset.mode) === activeMode);
+function syncLookUI(activeMode) {
+  if (selLook) selLook.value = String(activeMode);
+  if (lookSummary && modes) {
+    const found = modes.getLookLabels().find((l) => l.index === activeMode);
+    if (found) lookSummary.textContent = found.label;
+  }
 }
+selLook?.addEventListener("change", () => {
+  modes?.setLookMode(Number(selLook.value));
+});
 
-// 10. Zoom & Quick HUD Controls (Bottom-Right Sound / Zoom - / Zoom +)
+// 8. Zoom & Bottom-Right Quick Controls
 const quickSoundBtn = document.getElementById("quick-sound-btn");
 const quickSoundIcoOn = document.getElementById("quick-sound-ico-on");
 const quickSoundIcoOff = document.getElementById("quick-sound-ico-off");
@@ -729,7 +812,7 @@ zoomInBtn.addEventListener("click", () => { setZoom(getZoom() + 0.3); syncZoomUI
 quickZoomOutBtn?.addEventListener("click", () => { setZoom(getZoom() - 0.28); syncZoomUI(getZoom()); });
 quickZoomInBtn?.addEventListener("click", () => { setZoom(getZoom() + 0.28); syncZoomUI(getZoom()); });
 
-// 11. Options & Sensor
+// 9. Options & Sensor
 toggleBunnyTail.checked = settings.bunnyTail;
 toggleBunnyTail.addEventListener("change", () => {
   settings.bunnyTail = toggleBunnyTail.checked;
@@ -776,7 +859,104 @@ if (!isSoundSupported()) {
   });
 }
 
-// 12. Online / Offline Mode & 24h Country Race (Switch left of Gear + Settings Box)
+toggleVibrate.checked = settings.vibrate;
+toggleVibrate.addEventListener("change", () => {
+  settings.vibrate = toggleVibrate.checked;
+  saveSettings();
+});
+
+toggleShimmy.checked = settings.shimmy;
+toggleShimmy.addEventListener("change", () => {
+  settings.shimmy = toggleShimmy.checked;
+  saveSettings();
+  setShimmyEnabled(settings.shimmy);
+});
+
+function syncSensButtons() {
+  for (const b of sensButtons) {
+    b.classList.toggle("active", Math.abs(Number(b.dataset.sens) - settings.sensitivity) < 0.05);
+  }
+}
+for (const b of sensButtons) {
+  b.addEventListener("click", () => {
+    settings.sensitivity = Number(b.dataset.sens);
+    saveSettings();
+    setSensitivity(settings.sensitivity);
+    syncSensButtons();
+  });
+}
+
+toggleCounters.checked = settings.showCounters;
+toggleCounters.addEventListener("change", () => {
+  settings.showCounters = toggleCounters.checked;
+  saveSettings();
+  setCountersVisible(settings.showCounters);
+});
+
+toggleFps.checked = settings.showFps;
+toggleFps.addEventListener("change", () => {
+  settings.showFps = toggleFps.checked;
+  saveSettings();
+  setFpsVisible(settings.showFps);
+});
+
+// 10. Secret 7-Tap Unlock (Info & Lizenz Header) & Mann-Modus Toggle
+const infoCreditHead = document.getElementById("info-credit-head");
+const secretTapHint = document.getElementById("secret-tap-hint");
+let secretTaps = 0;
+let secretResetTimer = null;
+
+function syncSecretModeUI() {
+  const unlocked = Boolean(settings.secretUnlocked);
+  const maleOn = unlocked && Boolean(settings.maleMode);
+  if (rowMaleMode) rowMaleMode.hidden = !unlocked;
+  if (optMaleMode) optMaleMode.checked = maleOn;
+  if (fieldMaleCut) fieldMaleCut.hidden = !maleOn;
+  if (bulgeSizeWrap) bulgeSizeWrap.hidden = !maleOn;
+  syncBottomFigureButtons();
+}
+
+optMaleMode?.addEventListener("change", () => {
+  settings.maleMode = Boolean(optMaleMode.checked) && Boolean(settings.secretUnlocked);
+  saveSettings();
+  syncSecretModeUI();
+  if (!settings.maleMode && activeKey() === "male") {
+    show(lastFemaleFigure).then(arrive);
+  }
+});
+
+infoCreditHead?.addEventListener("click", () => {
+  if (settings.secretUnlocked) {
+    if (secretTapHint) {
+      secretTapHint.hidden = false;
+      secretTapHint.textContent = "Geheimer Modus ist unter „Optionen“ freigeschaltet.";
+    }
+    return;
+  }
+  secretTaps++;
+  clearTimeout(secretResetTimer);
+  secretResetTimer = setTimeout(() => {
+    secretTaps = 0;
+    if (secretTapHint && !settings.secretUnlocked) secretTapHint.hidden = true;
+  }, 2600);
+
+  const rem = 7 - secretTaps;
+  if (rem > 0 && rem <= 4 && secretTapHint) {
+    secretTapHint.hidden = false;
+    secretTapHint.textContent = `Noch ${rem}× tippen…`;
+  } else if (rem <= 0) {
+    settings.secretUnlocked = true;
+    saveSettings();
+    syncSecretModeUI();
+    if (secretTapHint) {
+      secretTapHint.hidden = false;
+      secretTapHint.textContent = "Geheimer Schalter „Mann-Modus (Gag)“ unter „Optionen“ freigeschaltet!";
+    }
+    if (settings.vibrate) navigator.vibrate?.([20, 40, 20]);
+  }
+});
+
+// 11. Online / Offline Mode & 24h Country Race
 const onlineToggleBtn = document.getElementById("online-toggle-btn");
 const onlineToggleLabel = document.getElementById("online-toggle-label");
 const optOnline = document.getElementById("opt-online");
@@ -844,85 +1024,51 @@ btnResetOnlineServer?.addEventListener("click", () => {
   }
 });
 
-syncOnlineControls();
-configureOnlineRace({ active: settings.onlineMode, url: settings.onlineServer });
-
-toggleVibrate.checked = settings.vibrate;
-toggleVibrate.addEventListener("change", () => {
-  settings.vibrate = toggleVibrate.checked;
-  saveSettings();
-});
-
-toggleShimmy.checked = settings.shimmy;
-toggleShimmy.addEventListener("change", () => {
-  settings.shimmy = toggleShimmy.checked;
-  saveSettings();
-  setShimmyEnabled(settings.shimmy);
-});
-
-function syncSensButtons() {
-  for (const b of sensButtons) {
-    b.classList.toggle("active", Math.abs(Number(b.dataset.sens) - settings.sensitivity) < 0.05);
-  }
-}
-for (const b of sensButtons) {
-  b.addEventListener("click", () => {
-    settings.sensitivity = Number(b.dataset.sens);
-    saveSettings();
-    setSensitivity(settings.sensitivity);
-    syncSensButtons();
-  });
-}
-
-toggleCounters.checked = settings.showCounters;
-toggleCounters.addEventListener("change", () => {
-  settings.showCounters = toggleCounters.checked;
-  saveSettings();
-  setCountersVisible(settings.showCounters);
-});
-
-toggleFps.checked = settings.showFps;
-toggleFps.addEventListener("change", () => {
-  settings.showFps = toggleFps.checked;
-  saveSettings();
-  setFpsVisible(settings.showFps);
-});
-
+// 12. Local Counters Summary & Safe 2-Step Reset Confirmation
 onCountsChange((localB, localJ) => {
   if (countsSummary) {
     countsSummary.textContent = `Lokal gespeichert: ${localB.toLocaleString("de-DE")} Boinks · ${localJ.toLocaleString("de-DE")} Jiggles`;
   }
 });
 
-resetCountersBtn.addEventListener("click", () => {
+resetCountersBtn?.addEventListener("click", () => {
+  if (resetConfirmBox) {
+    resetConfirmBox.hidden = false;
+    resetCountersBtn.hidden = true;
+  }
+});
+resetCancelBtn?.addEventListener("click", hideResetConfirm);
+resetConfirmBtn?.addEventListener("click", () => {
   resetCounts();
+  hideResetConfirm();
 });
 
+// Initial UI Sync
 syncSkinSwatches();
 syncSeasonBannerUI();
-syncThemeButtons();
-syncCutButtons();
-syncPatternButtons();
-syncFinishButtons();
+syncAllDropdowns();
 syncColorSwatches();
 syncPhysButtons();
 syncSizeUI();
 syncAnatomyButtons();
 syncSensButtons();
 syncZoomUI(getZoom());
+syncSecretModeUI();
+syncOnlineControls();
+configureOnlineRace({ active: settings.onlineMode, url: settings.onlineServer });
 initUpdater();
 
 // Load initial figure and extra shader looks
 const params = new URLSearchParams(location.search);
-show(ORDER.find((entry) => entry.query && params.has(entry.query)) ?? ORDER[0]);
+show(BASE_ORDER.find((entry) => entry.query && params.has(entry.query)) ?? BASE_ORDER[0]);
 
 import("./modes.js").then((module) => {
   modes = module;
   modes.onModeChange((modeIndex) => {
-    syncLookButtons(modeIndex);
+    syncLookUI(modeIndex);
     syncSceneDecorations();
   });
-  buildLookGrid();
+  buildLookSelect();
   if (active) {
     modes.enableLooks(active, figure);
     syncSceneDecorations();
