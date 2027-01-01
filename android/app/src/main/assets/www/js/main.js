@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.2 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.3 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -1292,7 +1292,7 @@ infoCreditHead?.addEventListener("click", () => {
   const rem = 7 - secretTaps;
   if (rem > 0 && rem <= 4 && secretTapHint) {
     secretTapHint.hidden = false;
-    secretTapHint.textContent = t("secretMore", rem);
+    secretTapHint.textContent = t("secretCountdown", rem);
   } else if (rem <= 0) {
     settings.secretUnlocked = true;
     saveSettings();
@@ -1386,7 +1386,7 @@ onCountsChange((localB, localJ) => {
   lastLocalCounts = { b: localB, j: localJ };
   if (countsSummary) {
     const loc = getLocale();
-    countsSummary.textContent = t("countsSaved", localB.toLocaleString(loc), localJ.toLocaleString(loc));
+    countsSummary.textContent = t("countsLocalSummary", localB.toLocaleString(loc), localJ.toLocaleString(loc));
   }
 });
 
@@ -1436,7 +1436,7 @@ function syncLangUI() {
   if (modes && selLook) buildLookSelect();
   if (countsSummary) {
     const loc = getLocale();
-    countsSummary.textContent = t("countsSaved", lastLocalCounts.b.toLocaleString(loc), lastLocalCounts.j.toLocaleString(loc));
+    countsSummary.textContent = t("countsLocalSummary", lastLocalCounts.b.toLocaleString(loc), lastLocalCounts.j.toLocaleString(loc));
   }
   if (gearBtn) { gearBtn.title = t("settings"); gearBtn.setAttribute("aria-label", t("settings")); }
   if (closeBtn) { closeBtn.setAttribute("aria-label", t("close")); }
