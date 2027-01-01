@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.8.4 (01.01.2027)
+
+### Deutsch
+- **Eigene Glas-Auswahlmenüs statt nativer Vollbild-Dropdowns (`pickers.js`, `index.html`, `main.js`):**
+  - Alle Auswahlfelder (*Saison/Kostüm, Brüste-Kleidung, Po-Kleidung, Stoff-Muster, Stoff-Finish, Effekt-Filter*) öffnen auf Android & Mobilgeräten kein graues Vollbild-Systemmenü mehr, sondern ein kompaktes, exakt zum App-Design passendes Glas-Chip-Panel direkt innerhalb der Einstellungen.
+  - **Sofortige 1-Tipp-Live-Vorschau:** Durch Tippen auf die kompakten Pill-Chips (inkl. kleiner Farb-/Muster-Vorschaupunkte für Saisons, Muster, Finishes und Filter) siehst du jede Änderung live am 3D-Modell, ohne das Menü nach jedem Klick neu öffnen zu müssen.
+
+### English
+- **Custom Glassmorphic Inline Chip Pickers Replacing Fullscreen Native Dropdowns (`pickers.js`, `index.html`, `main.js`):**
+  - Replaced all native OS `<select>` modals (*Theme, Cuts, Pattern, Finish, Shader Look*) with compact inline glassmorphic pill-chip trays matching the Booboink UI, complete with visual preview dots for themes, patterns, finishes, and filters.
+  - **Instant 1-Tap Live Switching:** Tap through options directly inside the compact drawer while watching live 3D updates behind the translucent settings sheet.
+
 ## v2.8.3 (01.01.2027)
 
 ### Deutsch
