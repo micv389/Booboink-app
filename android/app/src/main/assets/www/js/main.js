@@ -1,16 +1,21 @@
-// Booboink Universal Edition · micv389 · v2.7.7 — Fork von SlimeCodex/Booboink (MIT)
-// Entry: manages figures (Boobies, Booty + secret Male gag), tidy dropdown settings, reset confirmation,
-// online 24h country race, dynamic sizing, 3D anatomy, and quick HUD controls.
+// Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT)
+// Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
+// 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
+// 5-tier quality scaling, background-tab pause, and online 24h country race.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { attachAnatomy, pulseNipples, refreshAnatomy, syncFrontAnatomyAnchors, updateAnatomy } from "./anatomy.js";
+import { BACKGROUNDS, getBackgroundConfig, initBackgroundCanvas, paintBackdrop, setBackground } from "./backgrounds.js";
 import { advanceCloth, fitCloth } from "./cloth.js";
 import { addBoink, addJiggle, onCountsChange, resetCounts, setCountersVisible } from "./totals.js";
 import { FIGURES } from "./figures.js";
 import { figureLabel, getLang, getLocale, notifyLangChange, onLangChange, optionLabel, t } from "./i18n.js";
 import { countFrame, loadFailed, setFpsVisible, showLoading } from "./hud.js";
 import { dragging, resetGrip, setInputModel, setSensitivity } from "./input.js";
-import { COLORS, FINISHES, PATTERNS, SKIN_TONES, THEMES, isSheerFinish, materialFor } from "./look.js";
+import {
+  COLORS, FINISHES, PATTERNS, SKIN_TONES, STYLE_PRESETS, THEMES,
+  isSheerFinish, materialFor, syncDetailUniforms, tickLookTime,
+} from "./look.js";
 import { createMaleModel, updateMaleModel } from "./male.js";
 import {
   advance, attach, clampFigureSize, onBoink, onFrontMorphApplied,
@@ -18,10 +23,14 @@ import {
 } from "./physics.js";
 import { configureOnlineRace, onOnlineStatusChange, refreshOnlineRaceNow } from "./race.js";
 import { applyRearWaistSmooth } from "./rear_smooth.js";
+import { captureScreenshot } from "./screenshot.js";
 import { detectSeasonEvent } from "./seasons.js";
 import { DEFAULT_ONLINE_SERVER, HOSTED_WEB, settings, saveSettings } from "./settings.js";
-import { arrive, setShimmyEnabled, shimmy } from "./shimmy.js";
-import { OFF, camera, easeZoom, frameModel, getZoom, renderer, scene, setFrameScale, setStudioLights, setZoom } from "./stage.js";
+import { arrive, setBreathingEnabled, setDanceEnabled, setShimmyEnabled, shimmy, triggerHop, triggerShake } from "./shimmy.js";
+import {
+  OFF, camera, easeZoom, frameModel, getActiveQualityTier, getZoom,
+  renderer, scene, setFadeStrength, setFrameScale, setQualityMode, setStudioLights, setZoom,
+} from "./stage.js";
 import { dress, ornaments, swingBell } from "./christmas.js";
 import { fall, shakeSnow, startSnow } from "./snow.js";
 import { isSoundSupported, playBoink, ringBell, setSoundEnabled } from "./sound.js";
@@ -52,13 +61,26 @@ function isSheer() {
   return isSheerFinish(settings.finish, settings.theme);
 }
 
+function applyLightingForScene() {
+  const themeCfg = activeTheme();
+  const bgCfg = getBackgroundConfig(settings.background);
+  const keyHex = bgCfg.key ?? themeCfg.key;
+  const rimHex = bgCfg.rim ?? themeCfg.rim;
+  setStudioLights(keyHex, rimHex);
+  setFadeStrength(bgCfg.fade ?? 1.0);
+}
+
 function materialOpts(figKey) {
   return {
     skinTone: settings.skinTone,
     theme: settings.theme,
     color: settings.color,
+    trimColor: settings.trimColor,
     pattern: settings.pattern,
     finish: settings.finish,
+    fabricShine: settings.fabricShine,
+    wetLook: settings.wetLook,
+    oilGlow: settings.oilGlow,
     boobsCut: settings.boobsCut,
     bootyCut: settings.bootyCut,
     areolaSize: settings.areolaSize,
@@ -188,8 +210,8 @@ function syncSceneDecorations() {
 }
 
 function applyAllAppearance() {
-  const themeCfg = activeTheme();
-  setStudioLights(themeCfg.key, themeCfg.rim);
+  applyLightingForScene();
+  syncDetailUniforms(settings);
 
   for (const [figObj, model] of models.entries()) {
     const fKey = FIGURE_KEY.get(figObj) ?? "front";
@@ -342,24 +364,60 @@ onMaleMorphApplied((model, sz) => {
   }
 });
 
-// Initialize persisted settings
+// Initialize background canvas, detail uniforms & persisted settings
+initBackgroundCanvas();
+setBackground(settings.background);
+syncDetailUniforms(settings);
 setPhysicsProfile(settings.physicsProfile);
 setFigureSize("front", settings.breastSize, true);
 setFigureSize("rear", settings.bootySize, true);
 setFigureSize("male", settings.bulgeSize, true);
 setSensitivity(settings.sensitivity);
 setShimmyEnabled(settings.shimmy);
+setBreathingEnabled(settings.breathing);
+setDanceEnabled(settings.danceMode);
 setCountersVisible(settings.showCounters);
 setFpsVisible(settings.showFps);
-const initTheme = activeTheme();
-setStudioLights(initTheme.key, initTheme.rim);
+applyLightingForScene();
 
-// --- Settings Sheet UI ---
+// --- Settings Sheet & 4-Tab Controller ---
 const gearBtn = document.getElementById("gear-btn");
+const screenshotBtn = document.getElementById("btn-screenshot");
 const sheet = document.getElementById("settings-sheet");
 const backdrop = document.getElementById("settings-backdrop");
 const closeBtn = document.getElementById("settings-close");
+const sheetTabs = [...document.querySelectorAll(".sheet-tab")];
+const tabPanes = [...document.querySelectorAll(".tab-pane")];
 
+function activateTab(tabKey) {
+  for (const btn of sheetTabs) {
+    const on = btn.dataset.tab === tabKey;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-selected", String(on));
+  }
+  for (const pane of tabPanes) {
+    pane.hidden = pane.dataset.pane !== tabKey;
+  }
+  const bodyEl = sheet?.querySelector(".sheet-body");
+  if (bodyEl) bodyEl.scrollTop = 0;
+}
+
+for (const btn of sheetTabs) {
+  btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+}
+
+screenshotBtn?.addEventListener("click", () => {
+  captureScreenshot({
+    renderer,
+    scene,
+    camera,
+    backgroundKey: settings.background,
+    figureKey: activeKey(),
+  });
+});
+
+const presetGrid = document.getElementById("preset-grid");
+const bgGrid = document.getElementById("bg-grid");
 const skinRow = document.getElementById("skin-row");
 const selTheme = document.getElementById("sel-theme");
 const selBoobsCut = document.getElementById("sel-boobs-cut");
@@ -369,13 +427,29 @@ const fieldMaleCut = document.getElementById("field-male-cut");
 const selPattern = document.getElementById("sel-pattern");
 const selFinish = document.getElementById("sel-finish");
 const colorRow = document.getElementById("color-row");
+const trimColorRow = document.getElementById("trim-color-row");
+const fabricShineSlider = document.getElementById("fabric-shine-slider");
+const fabricShineVal = document.getElementById("fabric-shine-val");
+const skinPoresSlider = document.getElementById("skin-pores-slider");
+const skinPoresVal = document.getElementById("skin-pores-val");
+const skinFrecklesSlider = document.getElementById("skin-freckles-slider");
+const skinFrecklesVal = document.getElementById("skin-freckles-val");
+const skinMolesSlider = document.getElementById("skin-moles-slider");
+const skinMolesVal = document.getElementById("skin-moles-val");
+const optWetLook = document.getElementById("opt-wetlook");
+const optOilGlow = document.getElementById("opt-oilglow");
+const optBreathing = document.getElementById("opt-breathing");
+const optDance = document.getElementById("opt-dance");
+const btnHop = document.getElementById("btn-hop");
+const btnShake = document.getElementById("btn-shake");
+const qualityButtons = [...document.querySelectorAll("[data-quality]")];
+const qualityDesc = document.getElementById("quality-desc");
 const physButtons = [...document.querySelectorAll("[data-phys]")];
 const areolaButtons = [...document.querySelectorAll("[data-areola]")];
 const nipSizeButtons = [...document.querySelectorAll("[data-nip-size]")];
 const nipLenButtons = [...document.querySelectorAll("[data-nip-len]")];
 const anatomySummary = document.getElementById("anatomy-summary");
 const selLook = document.getElementById("sel-look");
-const lookSummary = document.getElementById("look-summary");
 const zoomSlider = document.getElementById("zoom-slider");
 const zoomLabel = document.getElementById("zoom-value");
 const zoomOutBtn = document.getElementById("zoom-out");
@@ -424,10 +498,9 @@ gearBtn.addEventListener("click", () => setSheetOpen(!sheet.classList.contains("
 closeBtn.addEventListener("click", () => setSheetOpen(false));
 backdrop.addEventListener("click", () => setSheetOpen(false));
 
-// 0. Live Settings Window Transparency Slider
+// 0. Live Settings Window Transparency Strip
 const opacitySlider = document.getElementById("panel-opacity-slider");
 const opacityValue = document.getElementById("panel-opacity-value");
-const opacityPresets = [...document.querySelectorAll("[data-panel-opacity]")];
 
 function applyPanelOpacity(val) {
   const op = THREE.MathUtils.clamp(Number(val), 0, 1);
@@ -445,7 +518,7 @@ function applyPanelOpacity(val) {
   if (opacitySlider) opacitySlider.value = String(Math.round(op * 100));
   if (opacityValue) {
     const pct = Math.round(op * 100);
-    opacityValue.textContent = pct === 0 ? t("opTransparent") : pct === 100 ? t("opSolid") : `${pct}%`;
+    opacityValue.textContent = pct === 0 ? "0%" : `${pct}%`;
   }
 }
 
@@ -459,14 +532,87 @@ if (opacitySlider) {
     saveSettings();
   });
 }
-for (const btn of opacityPresets) {
-  btn.addEventListener("click", () => {
-    settings.panelOpacity = Number(btn.dataset.panelOpacity);
-    applyPanelOpacity(settings.panelOpacity);
-    saveSettings();
-  });
-}
 applyPanelOpacity(settings.panelOpacity);
+
+// 0b. 8 Visual Quick-Look Style Preset Cards (Outfit Tab)
+const presetCards = [];
+if (presetGrid) {
+  for (const preset of STYLE_PRESETS) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "preset-card";
+    card.dataset.preset = preset.id;
+    const thumb = document.createElement("span");
+    thumb.className = "preset-thumb";
+    thumb.style.setProperty("--preset-bg", preset.preview);
+    thumb.style.setProperty("--preset-border", preset.border);
+    const lbl = document.createElement("span");
+    lbl.textContent = preset.label;
+    card.append(thumb, lbl);
+    card.addEventListener("click", () => {
+      settings.autoSeason = false;
+      settings.color = preset.color;
+      settings.trimColor = preset.trimColor ?? "auto";
+      settings.pattern = preset.pattern;
+      settings.finish = preset.finish;
+      settings.fabricShine = preset.fabricShine ?? 0.45;
+      if (typeof preset.wetLook === "boolean") settings.wetLook = preset.wetLook;
+      saveSettings();
+      syncSeasonBannerUI();
+      syncAllDropdowns();
+      syncColorSwatches();
+      syncTrimSwatches();
+      syncDetailSliders();
+      syncPresetCards();
+      applyAllAppearance();
+    });
+    presetGrid.appendChild(card);
+    presetCards.push(card);
+  }
+}
+function syncPresetCards() {
+  for (const c of presetCards) {
+    const p = STYLE_PRESETS.find((x) => x.id === c.dataset.preset);
+    const match = Boolean(p && settings.color === p.color && settings.pattern === p.pattern && settings.finish === p.finish && settings.trimColor === (p.trimColor ?? "auto"));
+    c.classList.toggle("active", match);
+  }
+}
+
+// 0c. 10 Visual Procedural Background Thumbnail Cards (Scene Tab)
+const bgCards = [];
+if (bgGrid) {
+  for (const [key, cfg] of Object.entries(BACKGROUNDS)) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "bg-card";
+    card.dataset.bg = key;
+    const c = document.createElement("canvas");
+    c.width = 160;
+    c.height = 90;
+    paintBackdrop(c, key);
+    const lbl = document.createElement("span");
+    lbl.className = "bg-card-lbl";
+    lbl.textContent = optionLabel("background", key, cfg.label);
+    card.append(c, lbl);
+    card.addEventListener("click", () => {
+      settings.background = key;
+      saveSettings();
+      setBackground(key);
+      applyLightingForScene();
+      syncBackgroundCards();
+    });
+    bgGrid.appendChild(card);
+    bgCards.push(card);
+  }
+}
+function syncBackgroundCards() {
+  for (const card of bgCards) {
+    const key = card.dataset.bg;
+    card.classList.toggle("active", key === settings.background);
+    const lbl = card.querySelector(".bg-card-lbl");
+    if (lbl) lbl.textContent = optionLabel("background", key, BACKGROUNDS[key]?.label ?? key);
+  }
+}
 
 // 1. Skin Tone Swatches
 const skinButtons = [];
@@ -551,6 +697,7 @@ if (toggleAutoSeason) {
       if (toggleBunnyTail) toggleBunnyTail.checked = settings.bunnyTail;
       syncAllDropdowns();
       syncColorSwatches();
+      syncPresetCards();
       applyAllAppearance();
     }
     saveSettings();
@@ -567,6 +714,7 @@ function checkSeasonTick() {
     if (toggleBunnyTail) toggleBunnyTail.checked = settings.bunnyTail;
     syncAllDropdowns();
     syncColorSwatches();
+    syncPresetCards();
     applyAllAppearance();
   }
   syncSeasonBannerUI();
@@ -576,7 +724,7 @@ addEventListener("visibilitychange", () => {
 });
 setInterval(checkSeasonTick, 60 * 60 * 1000);
 
-// 2. Populate Clean Dropdowns (Theme, Pattern, Finish)
+// 2. Dropdowns (Theme, Cuts, Pattern, Finish)
 if (selTheme) {
   for (const [key, cfg] of Object.entries(THEMES)) {
     const opt = document.createElement("option");
@@ -593,6 +741,7 @@ if (selTheme) {
     syncSeasonBannerUI();
     syncAllDropdowns();
     syncColorSwatches();
+    syncPresetCards();
     applyAllAppearance();
   });
 }
@@ -629,6 +778,7 @@ if (selPattern) {
   selPattern.addEventListener("change", () => {
     settings.pattern = selPattern.value;
     saveSettings();
+    syncPresetCards();
     applyAllAppearance();
   });
 }
@@ -643,11 +793,12 @@ if (selFinish) {
   selFinish.addEventListener("change", () => {
     settings.finish = selFinish.value;
     saveSettings();
+    syncPresetCards();
     applyAllAppearance();
   });
 }
 
-// 3. Fabric Color Swatches
+// 3. Fabric Color & Contrast Trim Color Swatches
 const swatchButtons = [];
 for (const [key, cfg] of Object.entries(COLORS)) {
   const b = document.createElement("button");
@@ -661,6 +812,7 @@ for (const [key, cfg] of Object.entries(COLORS)) {
     settings.color = key;
     saveSettings();
     syncColorSwatches();
+    syncPresetCards();
     applyAllAppearance();
   });
   colorRow.appendChild(b);
@@ -670,7 +822,95 @@ function syncColorSwatches() {
   for (const b of swatchButtons) b.classList.toggle("active", b.dataset.color === settings.color);
 }
 
-// 4. Physics Profile
+const trimButtons = [];
+if (trimColorRow) {
+  const autoBtn = document.createElement("button");
+  autoBtn.type = "button";
+  autoBtn.className = "swatch trim-auto";
+  autoBtn.dataset.trim = "auto";
+  autoBtn.textContent = t("trimAuto");
+  autoBtn.addEventListener("click", () => {
+    settings.trimColor = "auto";
+    saveSettings();
+    syncTrimSwatches();
+    syncPresetCards();
+    syncDetailUniforms(settings);
+  });
+  trimColorRow.appendChild(autoBtn);
+  trimButtons.push(autoBtn);
+
+  for (const [key, cfg] of Object.entries(COLORS)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "swatch";
+    b.dataset.trim = key;
+    b.title = cfg.label;
+    b.setAttribute("aria-label", cfg.label);
+    b.style.setProperty("--swatch", cfg.swatch);
+    b.addEventListener("click", () => {
+      settings.trimColor = key;
+      saveSettings();
+      syncTrimSwatches();
+      syncPresetCards();
+      syncDetailUniforms(settings);
+    });
+    trimColorRow.appendChild(b);
+    trimButtons.push(b);
+  }
+}
+function syncTrimSwatches() {
+  for (const b of trimButtons) {
+    b.classList.toggle("active", b.dataset.trim === (settings.trimColor || "auto"));
+    if (b.dataset.trim === "auto") b.textContent = t("trimAuto");
+  }
+}
+
+// 3b. Live Detail Sliders (Fabric Shine, Pores, Freckles, Moles) + Wet/Oil toggles
+function syncDetailSliders() {
+  if (fabricShineSlider) fabricShineSlider.value = String(Math.round(settings.fabricShine * 100));
+  if (fabricShineVal) fabricShineVal.textContent = `${Math.round(settings.fabricShine * 100)}%`;
+  if (skinPoresSlider) skinPoresSlider.value = String(Math.round(settings.skinPores * 100));
+  if (skinPoresVal) skinPoresVal.textContent = `${Math.round(settings.skinPores * 100)}%`;
+  if (skinFrecklesSlider) skinFrecklesSlider.value = String(Math.round(settings.skinFreckles * 100));
+  if (skinFrecklesVal) skinFrecklesVal.textContent = `${Math.round(settings.skinFreckles * 100)}%`;
+  if (skinMolesSlider) skinMolesSlider.value = String(Math.round(settings.skinMoles * 100));
+  if (skinMolesVal) skinMolesVal.textContent = `${Math.round(settings.skinMoles * 100)}%`;
+  if (optWetLook) optWetLook.checked = Boolean(settings.wetLook);
+  if (optOilGlow) optOilGlow.checked = Boolean(settings.oilGlow);
+}
+
+function bindLiveDetailSlider(slider, key) {
+  if (!slider) return;
+  slider.addEventListener("input", () => {
+    settings[key] = Number(slider.value) / 100;
+    syncDetailSliders();
+    syncDetailUniforms(settings);
+  });
+  slider.addEventListener("change", () => {
+    settings[key] = Number(slider.value) / 100;
+    saveSettings();
+    syncDetailUniforms(settings);
+  });
+}
+bindLiveDetailSlider(fabricShineSlider, "fabricShine");
+bindLiveDetailSlider(skinPoresSlider, "skinPores");
+bindLiveDetailSlider(skinFrecklesSlider, "skinFreckles");
+bindLiveDetailSlider(skinMolesSlider, "skinMoles");
+
+optWetLook?.addEventListener("change", () => {
+  settings.wetLook = optWetLook.checked;
+  saveSettings();
+  syncDetailUniforms(settings);
+  applyAllAppearance();
+});
+optOilGlow?.addEventListener("change", () => {
+  settings.oilGlow = optOilGlow.checked;
+  saveSettings();
+  syncDetailUniforms(settings);
+  applyAllAppearance();
+});
+
+// 4. Physics Profile + Breathing / Dance / Hop / Shake
 function syncPhysButtons() {
   for (const b of physButtons) b.classList.toggle("active", b.dataset.phys === settings.physicsProfile);
 }
@@ -680,6 +920,49 @@ for (const b of physButtons) {
     saveSettings();
     setPhysicsProfile(settings.physicsProfile);
     syncPhysButtons();
+  });
+}
+
+if (optBreathing) {
+  optBreathing.checked = Boolean(settings.breathing);
+  optBreathing.addEventListener("change", () => {
+    settings.breathing = optBreathing.checked;
+    saveSettings();
+    setBreathingEnabled(settings.breathing);
+  });
+}
+if (optDance) {
+  optDance.checked = Boolean(settings.danceMode);
+  optDance.addEventListener("change", () => {
+    settings.danceMode = optDance.checked;
+    saveSettings();
+    setDanceEnabled(settings.danceMode);
+  });
+}
+btnHop?.addEventListener("click", () => triggerHop());
+btnShake?.addEventListener("click", () => triggerShake());
+
+// 4b. 5-Tier Graphics Quality Selector (System Tab)
+function syncQualityUI() {
+  for (const b of qualityButtons) {
+    b.classList.toggle("active", b.dataset.quality === settings.qualityMode);
+  }
+  if (qualityDesc) {
+    const mode = settings.qualityMode || "auto";
+    if (mode === "auto") {
+      const tier = getActiveQualityTier();
+      qualityDesc.textContent = t("qualDesc_auto", t(`qual_${tier.key}`));
+    } else {
+      qualityDesc.textContent = t(`qualDesc_${mode}`);
+    }
+  }
+}
+for (const b of qualityButtons) {
+  b.addEventListener("click", () => {
+    settings.qualityMode = b.dataset.quality;
+    saveSettings();
+    setQualityMode(settings.qualityMode);
+    syncQualityUI();
   });
 }
 
@@ -823,10 +1106,6 @@ function buildLookSelect() {
 }
 function syncLookUI(activeMode) {
   if (selLook) selLook.value = String(activeMode);
-  if (lookSummary && modes) {
-    const found = modes.getLookLabels().find((l) => l.index === activeMode);
-    if (found) lookSummary.textContent = found.label;
-  }
 }
 selLook?.addEventListener("change", () => {
   modes?.setLookMode(Number(selLook.value));
@@ -958,7 +1237,6 @@ function syncSecretModeUI() {
 
 optMaleMode?.addEventListener("change", () => {
   if (!optMaleMode.checked) {
-    // Disabling Mann-Modus completely hides & re-locks it — must be unlocked again via 7x tap!
     settings.maleMode = false;
     settings.secretUnlocked = false;
     secretTaps = 0;
@@ -993,7 +1271,7 @@ infoCreditHead?.addEventListener("click", () => {
   const rem = 7 - secretTaps;
   if (rem > 0 && rem <= 4 && secretTapHint) {
     secretTapHint.hidden = false;
-    secretTapHint.textContent = t("secretCountdown", rem);
+    secretTapHint.textContent = t("secretMore", rem);
   } else if (rem <= 0) {
     settings.secretUnlocked = true;
     saveSettings();
@@ -1082,10 +1360,12 @@ btnResetOnlineServer?.addEventListener("click", () => {
 });
 
 // 12. Local Counters Summary & Safe 2-Step Reset Confirmation
+let lastLocalCounts = { b: 0, j: 0 };
 onCountsChange((localB, localJ) => {
+  lastLocalCounts = { b: localB, j: localJ };
   if (countsSummary) {
     const loc = getLocale();
-    countsSummary.textContent = t("countsLocalSummary", localB.toLocaleString(loc), localJ.toLocaleString(loc));
+    countsSummary.textContent = t("countsSaved", localB.toLocaleString(loc), localJ.toLocaleString(loc));
   }
 });
 
@@ -1101,44 +1381,54 @@ resetConfirmBtn?.addEventListener("click", () => {
   hideResetConfirm();
 });
 
-
-// 13. Automatic Language Sync (German for DACH / de-* locales, English globally) & Social Links
-function relabelDropdownOptions() {
-  if (selTheme) {
-    for (const opt of selTheme.options) opt.textContent = optionLabel("theme", opt.value, opt.textContent);
-  }
-  if (selBoobsCut) {
-    for (const opt of selBoobsCut.options) opt.textContent = optionLabel("boobsCut", opt.value, opt.textContent);
-  }
-  if (selBootyCut) {
-    for (const opt of selBootyCut.options) opt.textContent = optionLabel("bootyCut", opt.value, opt.textContent);
-  }
-  if (selMaleCut) {
-    for (const opt of selMaleCut.options) opt.textContent = optionLabel("maleCut", opt.value, opt.textContent);
-  }
-  if (selPattern) {
-    for (const opt of selPattern.options) opt.textContent = optionLabel("pattern", opt.value, opt.textContent);
-  }
-  if (selFinish) {
-    for (const opt of selFinish.options) opt.textContent = optionLabel("finish", opt.value, opt.textContent);
-  }
-  for (const b of skinButtons) {
-    const lbl = optionLabel("skinTone", b.dataset.skin, b.title);
-    b.title = lbl;
-    b.setAttribute("aria-label", lbl);
-  }
-  for (const b of swatchButtons) {
-    const lbl = optionLabel("color", b.dataset.color, b.title);
-    b.title = lbl;
-    b.setAttribute("aria-label", lbl);
+// 13. Localized Option & UI Sync
+function relabelSelectOptions(sel, group) {
+  if (!sel) return;
+  for (const opt of sel.options) {
+    opt.textContent = optionLabel(group, opt.value, opt.textContent);
   }
 }
 
 function syncLangUI() {
-  relabelDropdownOptions();
-  buildLookSelect();
+  relabelSelectOptions(selTheme, "theme");
+  relabelSelectOptions(selBoobsCut, "boobsCut");
+  relabelSelectOptions(selBootyCut, "bootyCut");
+  relabelSelectOptions(selMaleCut, "maleCut");
+  relabelSelectOptions(selPattern, "pattern");
+  relabelSelectOptions(selFinish, "finish");
+  for (const b of skinButtons) {
+    const lbl = optionLabel("skinTone", b.dataset.skin, b.title);
+    b.title = lbl; b.setAttribute("aria-label", lbl);
+  }
+  for (const b of swatchButtons) {
+    const lbl = optionLabel("color", b.dataset.color, b.title);
+    b.title = lbl; b.setAttribute("aria-label", lbl);
+  }
+  for (const b of trimButtons) {
+    if (b.dataset.trim === "auto") {
+      b.textContent = t("trimAuto");
+    } else {
+      const lbl = optionLabel("color", b.dataset.trim, b.title);
+      b.title = lbl; b.setAttribute("aria-label", lbl);
+    }
+  }
+  if (modes && selLook) buildLookSelect();
+  if (countsSummary) {
+    const loc = getLocale();
+    countsSummary.textContent = t("countsSaved", lastLocalCounts.b.toLocaleString(loc), lastLocalCounts.j.toLocaleString(loc));
+  }
+  if (gearBtn) { gearBtn.title = t("settings"); gearBtn.setAttribute("aria-label", t("settings")); }
+  if (closeBtn) { closeBtn.setAttribute("aria-label", t("close")); }
+  if (onlineToggleBtn) { onlineToggleBtn.title = t("onlineToggleTitle"); }
+  if (quickZoomOutBtn) { quickZoomOutBtn.title = t("zoomOutTitle"); quickZoomOutBtn.setAttribute("aria-label", t("zoomOutTitle")); }
+  if (quickZoomInBtn) { quickZoomInBtn.title = t("zoomInTitle"); quickZoomInBtn.setAttribute("aria-label", t("zoomInTitle")); }
+  if (zoomOutBtn) zoomOutBtn.setAttribute("aria-label", t("zoomOutTitle"));
+  if (zoomInBtn) zoomInBtn.setAttribute("aria-label", t("zoomInTitle"));
+  if (zoomResetBtn) zoomResetBtn.title = t("zoomResetTitle");
   syncSeasonBannerUI();
   syncAnatomyButtons();
+  syncBackgroundCards();
+  syncQualityUI();
   applyPanelOpacity(settings.panelOpacity);
   syncSoundUI(settings.sound);
   syncOnlineControls();
@@ -1147,8 +1437,8 @@ function syncLangUI() {
 
 onLangChange(syncLangUI);
 
-// Ensure X & GitHub buttons open natively in external browser on Android WebView
-for (const sid of ["btn-social-x", "btn-social-gh"]) {
+// Ensure X, GitHub & Buy Me a Coffee open natively in external browser on Android WebView
+for (const sid of ["btn-social-x", "btn-social-gh", "btn-social-bmc"]) {
   const linkEl = document.getElementById(sid);
   linkEl?.addEventListener("click", (e) => {
     const bridge = window.BooboinkAndroid;
@@ -1160,12 +1450,16 @@ for (const sid of ["btn-social-x", "btn-social-gh"]) {
 }
 
 // Initial UI Sync
-
 syncSkinSwatches();
 syncSeasonBannerUI();
 syncAllDropdowns();
 syncColorSwatches();
+syncTrimSwatches();
+syncPresetCards();
+syncBackgroundCards();
+syncDetailSliders();
 syncPhysButtons();
+syncQualityUI();
 syncSizeUI();
 syncAnatomyButtons();
 syncSensButtons();
@@ -1210,8 +1504,14 @@ onJiggle(() => {
 
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
+  // Pause physics & 3D rendering when tab/app is hidden to save battery & CPU
+  if (document.hidden) {
+    last = now;
+    return;
+  }
   const elapsed = Math.max(0, (now - last) / 1000), dt = Math.min(elapsed, MAX_FRAME_S);
   last = now;
+  tickLookTime(dt);
   shimmy(now / 1000, active, figure);
   advance(dt);
   advanceCloth(dt);
