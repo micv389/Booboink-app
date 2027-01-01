@@ -6,7 +6,7 @@ import { studioMap } from "./finishes.js";
 import { enableHeat, heat, heatScale, updateHeat } from "./heat.js";
 import { film, warmth } from "./imaging.js";
 import { noiseMap, surface } from "./look.js";
-import { springs } from "./physics.js";
+import { pokeUniforms, springs } from "./physics.js";
 import { fragmentShader, vertexShader } from "./shaders.js";
 import { fade, thermalCamera } from "./stage.js";
 import { strainGeometry } from "./strain.js";
@@ -35,6 +35,7 @@ const uniforms = {
   uSpeed: { value: new THREE.Vector2() }, uFlash: { value: 0 }, uMotion: { value: 0 }, uClearShade: { value: 0 },
   uHeat: { value: heat }, uHeatScale: heatScale,
   uMap: { value: null }, uNoise: { value: null }, mapScale: { value: 1 },
+  ...pokeUniforms,
 };
 
 function filter({ fabric, cup, lift }) {
