@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.4.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.5.0 — Fork von SlimeCodex/Booboink (MIT)
 // Soft-tissue physics: paired damped springs, outfit/bra support, grab-hold-release elastic tether,
 // anatomical front morph integration, booty bone sizing, volume-preserving squash/stretch, and 2-finger soft-poke.
 import * as THREE from "three";
@@ -35,9 +35,9 @@ let activeFigKey = "front";
 let profile = PHYSICS_PROFILES.natural;
 let frontMorphHandler = null;
 
-const targetSizes = { front: 1.0, rear: 1.0 };
-const currentSizes = { front: 1.0, rear: 1.0 };
-const targetSupport = { front: 1.0, rear: 0.85 };
+const targetSizes = { front: 1.0, rear: 1.0, male: 1.0 };
+const currentSizes = { front: 1.0, rear: 1.0, male: 1.0 };
+const targetSupport = { front: 1.0, rear: 0.85, male: 0.58 };
 let currentSupport = 1.0;
 
 export const pokeUniforms = {
@@ -58,16 +58,25 @@ export function onFrontMorphApplied(fn) {
   frontMorphHandler = fn;
 }
 
+let maleMorphHandler = null;
+export function onMaleMorphApplied(fn) {
+  maleMorphHandler = fn;
+}
+
+function normFigKey(k) {
+  return k === "rear" ? "rear" : k === "male" ? "male" : "front";
+}
+
 export function clampFigureSize(figKey, value) {
   const v = Number(value);
   if (!Number.isFinite(v)) return 1.0;
-  return figKey === "rear"
-    ? THREE.MathUtils.clamp(v, 0.50, 1.65)
-    : THREE.MathUtils.clamp(v, 0.35, 1.75);
+  if (figKey === "rear") return THREE.MathUtils.clamp(v, 0.50, 1.65);
+  if (figKey === "male") return THREE.MathUtils.clamp(v, 0.40, 1.85);
+  return THREE.MathUtils.clamp(v, 0.35, 1.75);
 }
 
 export function setFigureSize(figKey, value, immediate = false) {
-  const key = figKey === "rear" ? "rear" : "front";
+  const key = normFigKey(figKey);
   const clamped = clampFigureSize(key, value);
   targetSizes[key] = clamped;
   if (immediate || key !== activeFigKey) {
@@ -80,6 +89,8 @@ export function setFigureSize(figKey, value, immediate = false) {
         if (applyFrontMorph(activeModel, clamped)) {
           frontMorphHandler?.(activeModel, clamped);
         }
+      } else if (activeFigKey === "male" && activeModel) {
+        maleMorphHandler?.(activeModel, clamped);
       }
       pose();
     }
@@ -87,16 +98,18 @@ export function setFigureSize(figKey, value, immediate = false) {
 }
 
 export function getFigureSize(figKey = activeFigKey) {
-  return currentSizes[figKey === "rear" ? "rear" : "front"] ?? 1.0;
+  return currentSizes[normFigKey(figKey)] ?? 1.0;
 }
 
 export function getTargetFigureSize(figKey = activeFigKey) {
-  return targetSizes[figKey === "rear" ? "rear" : "front"] ?? 1.0;
+  return targetSizes[normFigKey(figKey)] ?? 1.0;
 }
 
+const MALE_SUPPORT = { boxer: 0.65, swim: 0.72, briefs: 0.52, micro: 0.34 };
+
 export function setOutfitSupport(figKey, cut, sheer = false) {
-  const key = figKey === "rear" ? "rear" : "front";
-  const table = key === "rear" ? REAR_SUPPORT : FRONT_SUPPORT;
+  const key = normFigKey(figKey);
+  const table = key === "rear" ? REAR_SUPPORT : key === "male" ? MALE_SUPPORT : FRONT_SUPPORT;
   let sup = table[cut] ?? 0.5;
   if (sheer && sup > 0) sup *= 0.72;
   targetSupport[key] = THREE.MathUtils.clamp(sup, 0, 1);
@@ -338,9 +351,13 @@ export function advance(dt) {
   currentSupport = Math.abs(nextSup - tSup) < 1e-4 ? tSup : nextSup;
 
   if (sizeChanged || supChanged) updateSpringTuning();
-  if (sizeChanged && activeFigKey === "front" && activeModel) {
-    if (applyFrontMorph(activeModel, currentSizes.front)) {
-      frontMorphHandler?.(activeModel, currentSizes.front);
+  if (sizeChanged && activeModel) {
+    if (activeFigKey === "front") {
+      if (applyFrontMorph(activeModel, currentSizes.front)) {
+        frontMorphHandler?.(activeModel, currentSizes.front);
+      }
+    } else if (activeFigKey === "male") {
+      maleMorphHandler?.(activeModel, currentSizes.male);
     }
   }
 
@@ -352,7 +369,7 @@ export function advance(dt) {
 
 function effectiveContactGeometry() {
   const sz = getFigureSize(activeFigKey);
-  if (activeFigKey === "front") {
+  if (activeFigKey === "front" || activeFigKey === "male") {
     const d = sz - 1.0;
     const effRadius = rig.radius * THREE.MathUtils.clamp(1.0 + d * 0.28, 0.78, 1.24);
     const effGap = THREE.MathUtils.clamp(rig.gap - d * 0.008, 0.004, 0.028);
