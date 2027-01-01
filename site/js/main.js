@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.4 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.5 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -430,8 +430,8 @@ screenshotBtn?.addEventListener("click", () => {
     backgroundKey: settings.background,
     figureKey: activeKey(),
     watermark: Boolean(settings.watermark),
-    themeLabel: optLabel("theme", settings.theme),
-    bgLabel: optLabel("background", settings.background),
+    themeLabel: optionLabel("theme", settings.theme),
+    bgLabel: optionLabel("background", settings.background),
   });
 });
 
