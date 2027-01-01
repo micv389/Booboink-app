@@ -1016,6 +1016,46 @@
     </div>
 
     <div>
+      <div class="section-label">
+        <span>Brustgröße</span>
+        <span id="breast-size-value">100%</span>
+      </div>
+      <div class="zoom-row">
+        <button id="breast-size-dec" class="zoom-btn" type="button" aria-label="Kleiner">&minus;</button>
+        <input id="breast-size-slider" type="range" min="35" max="175" step="5" value="100" aria-label="Brustgröße">
+        <button id="breast-size-inc" class="zoom-btn" type="button" aria-label="Größer">+</button>
+        <button id="breast-size-reset" class="zoom-btn" type="button" title="Standard (100%)">1x</button>
+      </div>
+      <div class="opacity-presets">
+        <button class="opacity-preset" type="button" data-breast-size="0.40">XS</button>
+        <button class="opacity-preset" type="button" data-breast-size="0.70">S</button>
+        <button class="opacity-preset" type="button" data-breast-size="1.00">M (100%)</button>
+        <button class="opacity-preset" type="button" data-breast-size="1.35">L</button>
+        <button class="opacity-preset" type="button" data-breast-size="1.70">XXL</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">
+        <span>Po-Größe</span>
+        <span id="booty-size-value">100%</span>
+      </div>
+      <div class="zoom-row">
+        <button id="booty-size-dec" class="zoom-btn" type="button" aria-label="Kleiner">&minus;</button>
+        <input id="booty-size-slider" type="range" min="50" max="165" step="5" value="100" aria-label="Po-Größe">
+        <button id="booty-size-inc" class="zoom-btn" type="button" aria-label="Größer">+</button>
+        <button id="booty-size-reset" class="zoom-btn" type="button" title="Standard (100%)">1x</button>
+      </div>
+      <div class="opacity-presets">
+        <button class="opacity-preset" type="button" data-booty-size="0.55">XS</button>
+        <button class="opacity-preset" type="button" data-booty-size="0.80">S</button>
+        <button class="opacity-preset" type="button" data-booty-size="1.00">M (100%)</button>
+        <button class="opacity-preset" type="button" data-booty-size="1.30">L</button>
+        <button class="opacity-preset" type="button" data-booty-size="1.60">XXL</button>
+      </div>
+    </div>
+
+    <div>
       <div class="section-label"><span>Brust-Details (Physik aktiv)</span></div>
       <div class="sub-label">Vorhof-Größe</div>
       <div class="seg-group">
