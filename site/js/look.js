@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.5 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.0 — Fork von SlimeCodex/Booboink (MIT)
 // Skin and fabric materials: realistic skin tones, 12 holiday costumes, 12 procedural patterns, 7 finishes, 16 clothing cuts.
 import * as THREE from "three";
 import { nearer, seeded } from "./shared.js";
@@ -108,6 +108,9 @@ export const THEMES = {
     defaultColor: "red",
     defaultPattern: "solid",
     defaultSnow: false,
+    defaultBg: "studio",
+    defaultFx: "none",
+    devilTail: false,
   },
   spring: {
     label: "Frühling",
@@ -123,6 +126,9 @@ export const THEMES = {
     defaultColor: "coral",
     defaultPattern: "floral",
     defaultSnow: false,
+    defaultBg: "spring",
+    defaultFx: "petals",
+    devilTail: false,
   },
   summer: {
     label: "Sommer",
@@ -138,6 +144,9 @@ export const THEMES = {
     defaultColor: "turquoise",
     defaultPattern: "stripes",
     defaultSnow: false,
+    defaultBg: "beach",
+    defaultFx: "sparkles",
+    devilTail: false,
   },
   autumn: {
     label: "Herbst",
@@ -153,6 +162,9 @@ export const THEMES = {
     defaultColor: "orange",
     defaultPattern: "tartan",
     defaultSnow: false,
+    defaultBg: "autumn",
+    defaultFx: "leaves",
+    devilTail: false,
   },
   winter: {
     label: "Winter",
@@ -168,6 +180,9 @@ export const THEMES = {
     defaultColor: "ice",
     defaultPattern: "snowflakes",
     defaultSnow: true,
+    defaultBg: "winter",
+    defaultFx: "none",
+    devilTail: false,
   },
   christmas: {
     label: "Weihnachten",
@@ -183,6 +198,9 @@ export const THEMES = {
     defaultColor: "red",
     defaultPattern: "solid",
     defaultSnow: true,
+    defaultBg: "christmas",
+    defaultFx: "sparkles",
+    devilTail: false,
   },
   newyear: {
     label: "Silvester",
@@ -198,6 +216,9 @@ export const THEMES = {
     defaultColor: "gold",
     defaultPattern: "stars",
     defaultSnow: false,
+    defaultBg: "fireworks",
+    defaultFx: "sparkles",
+    devilTail: false,
   },
   carnival: {
     label: "Karneval",
@@ -213,6 +234,9 @@ export const THEMES = {
     defaultColor: "purple",
     defaultPattern: "confetti",
     defaultSnow: false,
+    defaultBg: "festival",
+    defaultFx: "confetti",
+    devilTail: false,
   },
   valentine: {
     label: "Valentinstag",
@@ -228,6 +252,9 @@ export const THEMES = {
     defaultColor: "pink",
     defaultPattern: "hearts",
     defaultSnow: false,
+    defaultBg: "valentine",
+    defaultFx: "hearts",
+    devilTail: false,
   },
   stpatrick: {
     label: "St. Patrick",
@@ -243,6 +270,9 @@ export const THEMES = {
     defaultColor: "emerald",
     defaultPattern: "clovers",
     defaultSnow: false,
+    defaultBg: "emerald",
+    defaultFx: "clovers",
+    devilTail: false,
   },
   easter: {
     label: "Ostern",
@@ -258,6 +288,9 @@ export const THEMES = {
     defaultColor: "pink",
     defaultPattern: "dots",
     defaultSnow: false,
+    defaultBg: "spring",
+    defaultFx: "petals",
+    devilTail: false,
   },
   flowerpower: {
     label: "Flower Power",
@@ -273,6 +306,9 @@ export const THEMES = {
     defaultColor: "pink",
     defaultPattern: "floral",
     defaultSnow: false,
+    defaultBg: "festival",
+    defaultFx: "petals",
+    devilTail: false,
   },
   pride: {
     label: "Pride / Fest",
@@ -288,6 +324,9 @@ export const THEMES = {
     defaultColor: "purple",
     defaultPattern: "rainbow",
     defaultSnow: false,
+    defaultBg: "festival",
+    defaultFx: "confetti",
+    devilTail: false,
   },
   oktoberfest: {
     label: "Oktoberfest",
@@ -303,6 +342,9 @@ export const THEMES = {
     defaultColor: "blue",
     defaultPattern: "gingham",
     defaultSnow: false,
+    defaultBg: "oktoberfest",
+    defaultFx: "sparkles",
+    devilTail: false,
   },
   halloween: {
     label: "Halloween",
@@ -318,6 +360,9 @@ export const THEMES = {
     defaultColor: "black",
     defaultPattern: "cobweb",
     defaultSnow: false,
+    defaultBg: "halloween",
+    defaultFx: "bats",
+    devilTail: true,
   },
   lunarnewyear: {
     label: "Lunar New Year",
@@ -333,6 +378,9 @@ export const THEMES = {
     defaultColor: "red",
     defaultPattern: "seigaiha",
     defaultSnow: false,
+    defaultBg: "lanterns",
+    defaultFx: "sparkles",
+    devilTail: false,
   },
   sakura: {
     label: "Sakura (Japan)",
@@ -348,6 +396,9 @@ export const THEMES = {
     defaultColor: "pink",
     defaultPattern: "floral",
     defaultSnow: false,
+    defaultBg: "sakura",
+    defaultFx: "petals",
+    devilTail: false,
   },
   cincodemayo: {
     label: "Cinco de Mayo",
@@ -363,6 +414,9 @@ export const THEMES = {
     defaultColor: "emerald",
     defaultPattern: "fiesta",
     defaultSnow: false,
+    defaultBg: "festival",
+    defaultFx: "confetti",
+    devilTail: false,
   },
   midsommar: {
     label: "Midsommar",
@@ -378,6 +432,9 @@ export const THEMES = {
     defaultColor: "ice",
     defaultPattern: "floral",
     defaultSnow: false,
+    defaultBg: "spring",
+    defaultFx: "petals",
+    devilTail: false,
   },
   july4: {
     label: "4th of July",
@@ -393,6 +450,9 @@ export const THEMES = {
     defaultColor: "blue",
     defaultPattern: "starsstripes",
     defaultSnow: false,
+    defaultBg: "fireworks",
+    defaultFx: "sparkles",
+    devilTail: false,
   },
   bastille: {
     label: "Bastille Day",
@@ -408,6 +468,9 @@ export const THEMES = {
     defaultColor: "blue",
     defaultPattern: "tricolore",
     defaultSnow: false,
+    defaultBg: "fireworks",
+    defaultFx: "confetti",
+    devilTail: false,
   },
   diwali: {
     label: "Diwali",
@@ -423,6 +486,9 @@ export const THEMES = {
     defaultColor: "purple",
     defaultPattern: "seigaiha",
     defaultSnow: false,
+    defaultBg: "lanterns",
+    defaultFx: "sparkles",
+    devilTail: false,
   },
   diadelosmuertos: {
     label: "Día de Muertos",
@@ -438,6 +504,9 @@ export const THEMES = {
     defaultColor: "black",
     defaultPattern: "floral",
     defaultSnow: false,
+    defaultBg: "halloween",
+    defaultFx: "petals",
+    devilTail: false,
   },
   thanksgiving: {
     label: "Thanksgiving",
@@ -453,6 +522,9 @@ export const THEMES = {
     defaultColor: "orange",
     defaultPattern: "tartan",
     defaultSnow: false,
+    defaultBg: "autumn",
+    defaultFx: "leaves",
+    devilTail: false,
   },
   sailor: {
     label: "Matrose",
@@ -468,6 +540,9 @@ export const THEMES = {
     defaultColor: "blue",
     defaultPattern: "stripes",
     defaultSnow: false,
+    defaultBg: "pool",
+    defaultFx: "none",
+    devilTail: false,
   },
   cowgirl: {
     label: "Cowgirl",
@@ -483,6 +558,9 @@ export const THEMES = {
     defaultColor: "white",
     defaultPattern: "cow",
     defaultSnow: false,
+    defaultBg: "sunset",
+    defaultFx: "none",
+    devilTail: false,
   },
   safari: {
     label: "Safari",
@@ -498,6 +576,9 @@ export const THEMES = {
     defaultColor: "gold",
     defaultPattern: "leopard",
     defaultSnow: false,
+    defaultBg: "sunset",
+    defaultFx: "none",
+    devilTail: false,
   },
   cyber: {
     label: "Cyber Neon",
@@ -513,6 +594,9 @@ export const THEMES = {
     defaultColor: "black",
     defaultPattern: "solid",
     defaultSnow: false,
+    defaultBg: "neon",
+    defaultFx: "sparkles",
+    devilTail: false,
   },
   latex: {
     label: "Leder / Lack",
@@ -528,6 +612,9 @@ export const THEMES = {
     defaultColor: "black",
     defaultPattern: "solid",
     defaultSnow: false,
+    defaultBg: "club",
+    defaultFx: "none",
+    devilTail: false,
   },
 };
 
