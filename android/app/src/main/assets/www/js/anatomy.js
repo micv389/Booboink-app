@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { AREOLA_RADII, FADE, SKIN_LIGHT, SKIN_TONES, THEMES, isSheerFinish, noiseMap } from "./look.js";
 import { seeded } from "./shared.js";
-import { springs } from "./physics.js";
+import { getFigureSize, springs } from "./physics.js";
 import { fade } from "./stage.js";
 
 export const NIPPLE_RADII = { small: 0.0042, medium: 0.0056, large: 0.0072 };
@@ -641,17 +641,33 @@ const _vel = new THREE.Vector3();
 const _accel = new THREE.Vector3();
 const _localAccel = new THREE.Vector3();
 const _invQuat = new THREE.Quaternion();
+const _axVec = new THREE.Vector3();
 
 export function updateAnatomy(dt) {
   if (dt <= 0) return;
 
   if (activeFront && activeFront.sides[0]?.pivot.visible) {
     const lenScale = (NIPPLE_LENGTHS[currentOpts?.nippleLength] ?? NIPPLE_LENGTHS.medium) / 0.0064;
+    const bSize = getFigureSize("front");
+    const nipProp = THREE.MathUtils.lerp(0.82, 1.14, THREE.MathUtils.clamp((bSize - 0.35) / 1.40, 0, 1));
     const w = 2 * Math.PI * NIPPLE_HZ;
     const w2 = w * w;
     const damp = 2 * NIPPLE_DAMP * w;
 
     for (const side of activeFront.sides) {
+      // Compensate non-uniform breast bone scale so 3D nipples stay round & flush at every breast size (35%..175%)
+      const parentScale = side.tipBone?.parent?.scale;
+      if (parentScale) {
+        const pq = side.pivot.quaternion;
+        _axVec.set(1, 0, 0).applyQuaternion(pq);
+        const lenX = Math.max(0.25, Math.hypot(_axVec.x * parentScale.x, _axVec.y * parentScale.y, _axVec.z * parentScale.z));
+        _axVec.set(0, 1, 0).applyQuaternion(pq);
+        const lenY = Math.max(0.25, Math.hypot(_axVec.x * parentScale.x, _axVec.y * parentScale.y, _axVec.z * parentScale.z));
+        _axVec.set(0, 0, 1).applyQuaternion(pq);
+        const lenZ = Math.max(0.25, Math.hypot(_axVec.x * parentScale.x, _axVec.y * parentScale.y, _axVec.z * parentScale.z));
+        side.mesh.scale.set(nipProp / lenX, nipProp / lenY, nipProp / lenZ);
+      }
+
       side.pivot.getWorldPosition(_worldPos);
       if (!side.initialized) {
         side.prevWorld.copy(_worldPos);
