@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.0 — Fork von SlimeCodex/Booboink (MIT)
 // Persistent app settings stored in localStorage (with session-isolated hidden mode on hosted webservers).
 const STORAGE_KEY = "booboink_settings_v12";
 
@@ -49,7 +49,9 @@ export const DEFAULTS = {
   autoSeason: true,
   skinTone: "medium",
   theme: "newyear",
-  background: "studio",
+  background: "fireworks",
+  bgAnim: true,
+  seasonFx: "sparkles",
   boobsCut: "bikini",
   bootyCut: "bikini",
   color: "gold",
@@ -76,6 +78,7 @@ export const DEFAULTS = {
   nippleSize: "medium",
   nippleLength: "medium",
   bunnyTail: false,
+  devilTail: false,
   snow: false,
   sound: true,
   vibrate: true,
@@ -132,6 +135,7 @@ if (HOSTED_WEB) {
 if (settings.theme === "party") settings.theme = "newyear";
 if (!("autoSeason" in stored)) settings.autoSeason = true;
 if (!("breathing" in stored)) settings.breathing = true;
+if (!("bgAnim" in stored)) settings.bgAnim = true;
 if (settings.sheer && settings.finish === "auto") {
   settings.finish = "lace";
 }
