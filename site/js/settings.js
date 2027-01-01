@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.6.1 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.7.0 — Fork von SlimeCodex/Booboink (MIT)
 // Persistent app settings stored in localStorage.
 const STORAGE_KEY = "booboink_settings_v12";
 
@@ -22,8 +22,32 @@ export function isHostedWebserver() {
 
 export const HOSTED_WEB = isHostedWebserver();
 
+export function detectAutoLanguage() {
+  try {
+    const q = new URLSearchParams(location.search).get("lang");
+    if (q === "de" || q === "en") return q;
+  } catch {
+    // ignore
+  }
+  try {
+    const langs = (typeof navigator !== "undefined" && navigator.languages?.length)
+      ? navigator.languages
+      : [typeof navigator !== "undefined" ? (navigator.language || "en") : "en"];
+    const primary = String(langs[0] || "en").trim().toLowerCase();
+    // German for Germany (de-DE), Austria (de-AT), Switzerland (de-CH), Liechtenstein (de-LI), Luxembourg (de-LU), etc.
+    if (primary === "de" || primary.startsWith("de-")) return "de";
+    if (/-(de|at|ch|li)$/.test(primary) && langs.some((l) => String(l).toLowerCase().startsWith("de"))) return "de";
+    return "en";
+  } catch {
+    return "en";
+  }
+}
+
+export const AUTO_LANG = detectAutoLanguage();
+
+
 export const DEFAULTS = {
-  lang: (typeof navigator !== "undefined" && String(navigator.language || "").toLowerCase().startsWith("en")) ? "en" : "de",
+  lang: AUTO_LANG,
   autoSeason: true,
   skinTone: "medium",
   theme: "newyear",
@@ -97,7 +121,7 @@ settings.breastSize = Math.min(1.75, Math.max(0.35, Number(settings.breastSize) 
 settings.bootySize = Math.min(1.65, Math.max(0.50, Number(settings.bootySize) || 1.0));
 settings.bulgeSize = Math.min(1.85, Math.max(0.40, Number(settings.bulgeSize) || 1.0));
 if (!settings.secretUnlocked) settings.maleMode = false;
-settings.lang = settings.lang === "en" ? "en" : "de";
+settings.lang = AUTO_LANG;
 
 export function saveSettings() {
   try {
