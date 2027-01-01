@@ -7,9 +7,9 @@ import { advanceCloth, fitCloth } from "./cloth.js";
 import { addBoink, addJiggle, onCountsChange, resetCounts, setCountersVisible } from "./totals.js";
 import { FIGURES } from "./figures.js";
 import { countFrame, loadFailed, setFpsVisible, showLoading } from "./hud.js";
-import { dragging, resetGrip, setSensitivity } from "./input.js";
+import { dragging, resetGrip, setInputModel, setSensitivity } from "./input.js";
 import { COLORS, FINISHES, PATTERNS, SKIN_TONES, THEMES, isSheerFinish, materialFor } from "./look.js";
-import { advance, attach, onBoink, onJiggle, setPhysicsProfile } from "./physics.js";
+import { advance, attach, clampFigureSize, onBoink, onJiggle, setFigureSize, setOutfitSupport, setPhysicsProfile } from "./physics.js";
 import { applyRearWaistSmooth } from "./rear_smooth.js";
 import { detectSeasonEvent } from "./seasons.js";
 import { settings, saveSettings } from "./settings.js";
@@ -123,6 +123,8 @@ function syncSceneDecorations() {
   const sheer = isSheer();
 
   applyMeshVisibility(active, figKey);
+  setOutfitSupport("front", settings.boobsCut, sheer);
+  setOutfitSupport("rear", settings.bootyCut, sheer);
 
   const clearShade = sheer
     || (figKey === "front" && settings.boobsCut !== "bikini")
@@ -218,7 +220,13 @@ async function show(next) {
     scene.add(active);
     frameModel(figure.frame);
     resetGrip(figure.grip);
-    attach(active, figure.rig);
+    const figKey = activeKey();
+    setFigureSize("front", settings.breastSize, true);
+    setFigureSize("rear", settings.bootySize, true);
+    setOutfitSupport("front", settings.boobsCut, isSheer());
+    setOutfitSupport("rear", settings.bootyCut, isSheer());
+    attach(active, figure.rig, figKey);
+    setInputModel(active);
     fitCloth(active, figure);
     modes?.enableLooks(active, figure);
     attachAnatomy(active, activeKey(), settings);
@@ -267,6 +275,8 @@ applyAutoSeasonIfEnabled(false);
 
 // Initialize persisted settings
 setPhysicsProfile(settings.physicsProfile);
+setFigureSize("front", settings.breastSize, true);
+setFigureSize("rear", settings.bootySize, true);
 setSensitivity(settings.sensitivity);
 setShimmyEnabled(settings.shimmy);
 setCountersVisible(settings.showCounters);
@@ -579,6 +589,66 @@ for (const b of physButtons) {
   });
 }
 
+// 7b. Dynamic Breast & Booty Size Sliders
+const breastSizeSlider = document.getElementById("breast-size-slider");
+const breastSizeValue = document.getElementById("breast-size-value");
+const breastSizeDec = document.getElementById("breast-size-dec");
+const breastSizeInc = document.getElementById("breast-size-inc");
+const breastSizeReset = document.getElementById("breast-size-reset");
+const breastSizePresets = [...document.querySelectorAll("[data-breast-size]")];
+
+const bootySizeSlider = document.getElementById("booty-size-slider");
+const bootySizeValue = document.getElementById("booty-size-value");
+const bootySizeDec = document.getElementById("booty-size-dec");
+const bootySizeInc = document.getElementById("booty-size-inc");
+const bootySizeReset = document.getElementById("booty-size-reset");
+const bootySizePresets = [...document.querySelectorAll("[data-booty-size]")];
+
+function syncSizeUI() {
+  const bPct = Math.round(settings.breastSize * 100);
+  if (breastSizeSlider) breastSizeSlider.value = String(bPct);
+  if (breastSizeValue) breastSizeValue.textContent = `${bPct}%`;
+  const rPct = Math.round(settings.bootySize * 100);
+  if (bootySizeSlider) bootySizeSlider.value = String(rPct);
+  if (bootySizeValue) bootySizeValue.textContent = `${rPct}%`;
+}
+
+function applyBreastSize(val, persist = false) {
+  settings.breastSize = clampFigureSize("front", val);
+  setFigureSize("front", settings.breastSize, false);
+  syncSizeUI();
+  if (persist) saveSettings();
+}
+
+function applyBootySize(val, persist = false) {
+  settings.bootySize = clampFigureSize("rear", val);
+  setFigureSize("rear", settings.bootySize, false);
+  syncSizeUI();
+  if (persist) saveSettings();
+}
+
+if (breastSizeSlider) {
+  breastSizeSlider.addEventListener("input", () => applyBreastSize(Number(breastSizeSlider.value) / 100, false));
+  breastSizeSlider.addEventListener("change", () => applyBreastSize(Number(breastSizeSlider.value) / 100, true));
+}
+breastSizeDec?.addEventListener("click", () => applyBreastSize(settings.breastSize - 0.10, true));
+breastSizeInc?.addEventListener("click", () => applyBreastSize(settings.breastSize + 0.10, true));
+breastSizeReset?.addEventListener("click", () => applyBreastSize(1.0, true));
+for (const btn of breastSizePresets) {
+  btn.addEventListener("click", () => applyBreastSize(Number(btn.dataset.breastSize), true));
+}
+
+if (bootySizeSlider) {
+  bootySizeSlider.addEventListener("input", () => applyBootySize(Number(bootySizeSlider.value) / 100, false));
+  bootySizeSlider.addEventListener("change", () => applyBootySize(Number(bootySizeSlider.value) / 100, true));
+}
+bootySizeDec?.addEventListener("click", () => applyBootySize(settings.bootySize - 0.10, true));
+bootySizeInc?.addEventListener("click", () => applyBootySize(settings.bootySize + 0.10, true));
+bootySizeReset?.addEventListener("click", () => applyBootySize(1.0, true));
+for (const btn of bootySizePresets) {
+  btn.addEventListener("click", () => applyBootySize(Number(btn.dataset.bootySize), true));
+}
+
 // 8. Breast / Nipple Anatomy Customization
 function syncAnatomyButtons() {
   for (const b of areolaButtons) b.classList.toggle("active", b.dataset.areola === settings.areolaSize);
@@ -637,14 +707,10 @@ function syncZoomUI(val) {
   zoomSlider.value = String(val.toFixed(2));
   zoomLabel.textContent = `${Math.round(val * 100)}%`;
 }
-zoomSlider.addEventListener("input", () => { setZoom(Number(zoomSlider.value)); syncZoomUI(getZoom());
-initUpdater(); });
-zoomOutBtn.addEventListener("click", () => { setZoom(getZoom() - 0.3); syncZoomUI(getZoom());
-initUpdater(); });
-zoomResetBtn.addEventListener("click", () => { setZoom(1); syncZoomUI(getZoom());
-initUpdater(); });
-zoomInBtn.addEventListener("click", () => { setZoom(getZoom() + 0.3); syncZoomUI(getZoom());
-initUpdater(); });
+zoomSlider.addEventListener("input", () => { setZoom(Number(zoomSlider.value)); syncZoomUI(getZoom()); });
+zoomOutBtn.addEventListener("click", () => { setZoom(getZoom() - 0.3); syncZoomUI(getZoom()); });
+zoomResetBtn.addEventListener("click", () => { setZoom(1); syncZoomUI(getZoom()); });
+zoomInBtn.addEventListener("click", () => { setZoom(getZoom() + 0.3); syncZoomUI(getZoom()); });
 
 // 11. Options & Sensor
 toggleBunnyTail.checked = settings.bunnyTail;
@@ -731,6 +797,7 @@ syncPatternButtons();
 syncFinishButtons();
 syncColorSwatches();
 syncPhysButtons();
+syncSizeUI();
 syncAnatomyButtons();
 syncSensButtons();
 syncZoomUI(getZoom());
