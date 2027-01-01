@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v2.8.8 (01.01.2027)
+
+### Deutsch
+- **Update- & Screenshot-Banner sauber positioniert (`index.html`):**
+  - Verschiebt `#update-toast` und `#snap-toast` sauber unterhalb von Zählerkarte und Saison-Plakette (`+8,15 rem`, bzw. `+3,9 rem` bei ausgeblendeten Zählern), sodass das Update-Banner nichts mehr überlappt und beim Öffnen der Einstellungen automatisch ausgeblendet wird.
+
+### English
+- **Clean Positioning for Update & Screenshot Toasts (`index.html`):**
+  - Positioned `#update-toast` and `#snap-toast` cleanly below the counter card and season badge (`+8.15rem`, or `+3.9rem` when counters are hidden) with automatic hiding while Settings is open so banners never overlap HUD elements.
+
 ## v2.8.7 (01.01.2027)
 
 ### Deutsch
