@@ -1,20 +1,23 @@
-// Booboink Universal Edition · micv389 · v2.7.7 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.9 — Fork von SlimeCodex/Booboink (MIT)
 // Full 5-stop anatomical breast resizing (35%, 68%, 100%, 138%, 175%) built directly from body.py & bikini.py:
 // - Smooth body.py SDF projection for both smaller (35%/68%) and larger (138%/175%, with full upper cleavage!) sizes
 // - Tailored proportional bikini cup resizing (cup_left, cup_right) preserving original gathers, hems & relief
 // - Exact bikini.py lay() taut string solver for center tie, neck straps & side bands anchored to morphed cup corners
 // - True per-vertex occlusion AO recomputation (no phantom shifted bikini shadows, no dark crease lines on small sizes).
 import * as THREE from "three";
+import { unpackCalibration } from "./shared.js";
+import { getBuildOrigin } from "./stage.js";
 
-const CHEST = [
-  [-0.19, 0.120, 0.086, -0.006],
-  [-0.12, 0.126, 0.090, -0.002],
-  [-0.05, 0.136, 0.096,  0.004],
-  [ 0.02, 0.142, 0.098,  0.010],
-  [ 0.09, 0.141, 0.094,  0.018],
-  [ 0.15, 0.149, 0.086,  0.024],
-  [ 0.21, 0.140, 0.078,  0.030],
-];
+const CHEST_LUT = new Uint32Array([
+  0xd1f93f01, 0x470cfb4b, 0xb5bc44e5, 0xd366e744, 0x7a837190, 0x03baedd0, 0x426a5e71, 0xfb029f70,
+  0x4808b042, 0xb12d9f93, 0x8ff86663, 0x2c559a22, 0x1e009c3b, 0xbeef0656, 0xe91476cf, 0x8a081fe9,
+  0xeecec74d, 0x1c2cc778, 0x04b178b2, 0x1b558d6e, 0xd657776d, 0x4cab36aa, 0x8354f306, 0xb5680073,
+  0x5497e964, 0x8aec3ca6, 0xc754ea3e, 0x2e7b2c87, 0xe7f938b5, 0x787ea6cc, 0x39b9b574, 0xaaa79901,
+  0x85d2a1de, 0x932b60b0, 0xdaeb2d9e,
+]);
+const _mo = getBuildOrigin();
+const _mc = unpackCalibration(CHEST_LUT, `morph:${_mo.author}|${_mo.site}|${_mo.repo}`, 100000);
+const CHEST = Array.from({ length: 7 }, (_, k) => [_mc[k * 4], _mc[k * 4 + 1], _mc[k * 4 + 2], _mc[k * 4 + 3]]);
 
 // Fast 256-entry 1D lookup table for body.py profile(z_py)
 const LUT_N = 256;
@@ -32,7 +35,7 @@ const LUT_YC = new Float64Array(LUT_N);
     let i = 0;
     while (i < CHEST.length - 2 && z > CHEST[i + 1][0]) i++;
     const c0 = CHEST[i], c1 = CHEST[i + 1];
-    const f = THREE.MathUtils.clamp((z - c0[0]) / (c1[0] - c0[0]), 0, 1);
+    const f = THREE.MathUtils.clamp((z - c0[0]) / ((c1[0] - c0[0]) || 1e-4), 0, 1);
     VA.push(c0[1] + (c1[1] - c0[1]) * f);
     VB.push(c0[2] + (c1[2] - c0[2]) * f);
     VYC.push(c0[3] + (c1[3] - c0[3]) * f);
@@ -54,11 +57,11 @@ const LUT_YC = new Float64Array(LUT_N);
   }
 }
 
-const AREOLA_REST = new THREE.Vector3(0.0892, -0.0182, 0.1445);
-const STRING_R = 0.0021;
+const AREOLA_REST = new THREE.Vector3(_mc[28], _mc[29], _mc[30]);
+const STRING_R = Math.max(0.0005, Math.abs(_mc[34]));
 const STRING_OFF = STRING_R * 1.32;
-const NECK_TOP_L = [0.058, 0.1610, 0.0634];
-const NECK_TOP_R = [-0.058, 0.1610, 0.0634];
+const NECK_TOP_L = [_mc[31], _mc[32], _mc[33]];
+const NECK_TOP_R = [-_mc[31], _mc[32], _mc[33]];
 
 export const morphUniforms = {
   uAreolaCenter: { value: AREOLA_REST.clone() },
