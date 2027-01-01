@@ -4,24 +4,25 @@
 
 # Booboink — Universal 3D Physics App
 
-**[Deutsch](README.md)** · **[English](README.en.md)**
+**[Deutsch](README.md)** · **[English](README.en.md)** · **[Live Demo (booboink.micv389.de)](https://booboink.micv389.de)**
 
 ### One Universal App for Every Platform: Web Server · Docker / ZimaOS · Windows · macOS · Ubuntu / Linux · Android
-#### 3D Physics Engine, Native Motion Sensor, Auto Season Calendar, 29 Costumes, 20 Cuts, 22 Patterns, 9 Visual Modes & Auto GitHub Updates
+#### 3D Physics Engine, Native Motion Sensor, Auto Season Calendar, 22 Animated Scenes, 29 Costumes, 20 Cuts, 26 Patterns, 120 BPM Dance Mode, PNG Screenshots, 24h Country Race & 1-Click Updates
 
 [![Release](https://img.shields.io/github/v/release/micv389/Booboink-app?include_prereleases&style=flat-square&color=d61a52&label=Release)](https://github.com/micv389/Booboink-app/releases)
 [![Downloads](https://img.shields.io/github/downloads/micv389/Booboink-app/total?style=flat-square&color=8b5cf6&label=Downloads)](https://github.com/micv389/Booboink-app/releases)
 [![License](https://img.shields.io/github/license/micv389/Booboink-app?style=flat-square&color=10b981&label=License)](LICENSE)
 [![Platforms](https://img.shields.io/badge/Platforms-Web%20Server%20%7C%20Docker%20%7C%20Win%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-0ea5e9?style=flat-square)](#installation--setup)
 [![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ed?style=flat-square&logo=docker&logoColor=white)](#2-docker--zimaos--casaos)
-[![Android](https://img.shields.io/badge/Android-8.0%2B%20APK-3ddc84?style=flat-square&logo=android&logoColor=white)](#6-android-app-apk--100-standalone)
+[![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%20%E2%80%A2%20Target%2035)-3ddc84?style=flat-square&logo=android&logoColor=white)](#6-android-app-apk--100-standalone)
 [![Languages](https://img.shields.io/badge/Languages-Deutsch%20%7C%20English-6366f1?style=flat-square)](README.md)
 
 <br>
 
-[![Download](https://img.shields.io/badge/Download-Releases%20%26%20All%20Platforms-d61a52?style=for-the-badge&logo=github&logoColor=white)](https://github.com/micv389/Booboink-app/releases)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-booboink.micv389.de-10b981?style=for-the-badge)](https://booboink.micv389.de)
+[![Download](https://img.shields.io/badge/Download-Releases%20%26%20All%20Platforms-d61a52?style=for-the-badge&logo=github&logoColor=white)](https://github.com/micv389/Booboink-app/releases/latest)
 
-**Booboink (Universal Edition)** is a 100% offline, cross-platform evolution of the open-source adult 3D physics toy [Booboink](https://github.com/SlimeCodex/Booboink) (MIT): featuring a clean mobile & desktop interface, adjustable translucent settings sheet behind the corner gear button, native Android accelerometer bridge, automatic seasonal & holiday outfits, 29 international holiday & seasonal costumes, 20 clothing cuts, 22 procedural patterns, 7 realistic skin tones, 4 physics profiles, persistent local counters, and automatic GitHub release checks with Android push notifications.
+**Booboink (Universal Edition)** is a 100% offline, cross-platform evolution of the open-source adult 3D physics toy [Booboink](https://github.com/SlimeCodex/Booboink) (MIT): featuring a 4-tab glassmorphic UI with custom chip pickers, a docked right-hand desktop sidebar for large monitors, 22 animated backdrops, automatic seasonal & holiday styling, 29 costumes, 20 cuts, 26 procedural fabric patterns, 8 finishes, 7 skin tones with Wet Look & Oil Glow, 120 BPM Dance Mode with offline Web Audio synth groove, PNG screenshot export with glass watermark, 5 quality tiers, 24h Country Race, and 1-click self-updates.
 
 ![Booboink Desktop & Android Preview](assets/preview-booboink-en.png)
 
@@ -31,29 +32,41 @@
 
 ## Key Features
 
-- **Clean UI & Adjustable Translucent Settings:** Minimal main viewport with persistent `Boinks` / `Jiggles` counters, corner gear button, and quick `Boobies` / `Booty` toggle. Adjust the settings sheet opacity smoothly from `0%` (crystal clear) to `100%` (solid) to preview every change live.
-- **Native Motion Sensor & 4 Physics Profiles:** Shake, tilt, or drag with mouse or multi-touch. On Android, `MainActivity.java` streams native `SensorManager` (`TYPE_ACCELEROMETER`) readings immediately on launch with zero tap required. Choose between **Firm**, **Natural**, **Soft**, and **Bounce** physics.
-- **Automatic Season & International Holiday Calendar (`seasons.js`):** Starts automatically dressed for the current season or international holiday with natural buffer windows: **Christmas & Advent**, **New Year's Eve**, **Winter**, **Lunar New Year** (movable), **Carnival** (movable), **Valentine's Day**, **St. Patrick's Day**, **Easter** (movable + 3D Bunny Tail), **Sakura / Cherry Blossom** (Japan), **Spring**, **May Day**, **Cinco de Mayo** (Mexico), **Midsommar** (Scandinavia), **Pride**, **4th of July** (USA), **Bastille Day** (France), **Summer**, **Oktoberfest**, **Halloween**, **Día de los Muertos** (Mexico), **Diwali** (India, movable), **Autumn**, and **Thanksgiving** (USA, movable).
-- **29 Costumes & Themes:** All 4 seasons, 19 international holidays & festivals, plus 6 bonus styles (Standard, Sailor, Cowgirl, Safari, Cyber Neon, Leather / Latex).
-- **20 Clothing Cuts, 22 Procedural Patterns, 7 Finishes & 12 Colors:** Independent front & rear cuts (Bikini, Micro, Bandeau, Underboob, Cutout, X-Tape, Pasties, Cheeky, Tanga, String, G-String, Strappy, Heart Cutout, None), 12 crisp shader patterns (Solid, Leopard, Zebra, Cow, Gingham, Stripes, Polka Dots, Hearts, Cobweb, Camo, Rainbow, Snake), and 7 finishes (Fabric, Velvet, Satin, Lace, Fishnet, Latex, Glitter).
-- **7 Skin Tones & 9 Visual Modes:** Porcelain, Fair, Natural, Olive, Caramel, Brown, and Deep skin tones with matched shading, plus direct access to Studio, Thermal, Mesh, X-ray, Liquid Metal, Soap Bubble, Jelly, Stress Map, and Touch Heat shaders.
-- **1-Click Self-Updater (with Version Guard) & Push Notifications (All Platforms):** Checks GitHub Releases every 6 hours and on demand under *Gear → System & GitHub-Updates*, supports optional private-repo tokens (`BOOBOINK_GITHUB_TOKEN`), sends native Android push notifications, and updates directly in 1 click (Docker/Python, Windows `.exe`, Linux/macOS binary, and native Android in-app APK installer via `FileProvider`).
+- **Modern 4-Tab Glass UI & Desktop Studio Sidebar:**
+  - Clean main viewport with counter card, directly tappable **Calendar Auto badge**, floating **Hop / Shake / Dance** action buttons on the right edge, and split bottom dock.
+  - Custom **glassmorphic inline chip pickers** (with color/pattern preview dots) replace native fullscreen dropdowns; panel transparency adjusts smoothly from `0%` to `100%`.
+  - **Large Monitor & Desktop Mode (`>= 1024px`):** Full-height right-docked Settings sidebar beside the live interactive 3D stage, proportional scaling up to 4K, and keyboard shortcuts (`S` Settings, `Esc` Close, `Space` Hop).
+- **22 Animated Backdrops & 3D Seasonal Effects:**
+  - **12 seasonal backdrops** (*Fireworks, Christmas, Northern Lights, Valentine, Spring, Sakura, Autumn Forest, Halloween, Lanterns, Festival, Oktoberfest, Emerald*) plus **10 classic scenes** (*Studio, Beach, Sunset, Pool, Neon City, Red Club, Night Bridge, Bedroom, Nebula, Resort*) — all smoothly animated via offscreen caching (toggleable).
+  - **7 jiggle-reactive 3D foreground particle effects** (*Gold Sparkles, Confetti, Hearts, Blossom Petals, Autumn Leaves, Clovers, Bats*) plus **3D Snow**, **3D Bunny Tail (Easter)**, and animated **3D Devil Tail (Halloween)**.
+- **Automatic Season & International Holiday Calendar (`seasons.js`):**
+  - Automatically matches costume, animated scene, and particle effect to the current season or international holiday (including movable holidays such as *Lunar New Year, Carnival, Easter, Diwali, Thanksgiving*).
+- **29 Costumes, 20 Cuts, 26 Procedural Patterns, 8 Finishes & 12 Colors (+ Contrast Trim):**
+  - **8 Quick Looks**, **10 Front Cuts** & **10 Rear Cuts**, **26 shader-rendered patterns**, and **8 finishes (+ Auto)**: Fabric, Velvet, Satin, Lace, Fishnet, Latex, Glitter, and Holo with contrast trim color and fabric shine controls.
+- **Realistic Skin, 3D Size Morphing & Details:**
+  - **7 skin tones** with adjustable **pores, freckles, and moles**, distinct **Wet Look** (crystal-clear gliding water beads) and **Oil Glow** (warm golden satin sheen), plus seamless 3D size morphing (`35%–175%` front, `50%–165%` rear).
+- **Native Motion Sensor, 120 BPM Dance Melody & 9 Visual Filters:**
+  - 4 physics styles (**Firm, Natural, Soft, Bounce**), elastic grab-hold-release + 2-finger poke, **Breathing**, **Idle Shimmy**, and **120 BPM Dance Mode** with an offline Web Audio Nu-Disco/Pop groove.
+  - **9 Shader Modes** (*Studio, Thermal, Mesh, X-ray, Liquid Metal, Soap Bubble, Jelly, Stress Map, Touch Heat*) and **5 color-consistent Quality Tiers** (*Auto, Low, Medium, High, Ultra*).
+- **PNG Screenshots, Offline/Online Modes & Website Download Hub:**
+  - 1-click **PNG screenshots** (backdrop + centered 3D render + optional top & bottom glass watermark) saved via browser download or Android MediaStore gallery (`Pictures/Booboink`).
+  - **100% local in Offline mode** (zero ads, accounts, or tracking) or optional **Online mode** with global counters & 24h Country Race (`site/race.php`), plus a built-in multi-platform **`Apps`** download hub on public web hosts.
 
 ---
 
 ## Platforms & Release Downloads
 
-All prebuilt binaries, APK, and bundles are attached automatically to every [**GitHub Release**](https://github.com/micv389/Booboink-app/releases):
+All prebuilt binaries, APK, and bundles are attached automatically to every [**GitHub Release**](https://github.com/micv389/Booboink-app/releases/latest):
 
 | Platform | Release Asset | Description |
 | :--- | :--- | :--- |
-| **Web Server / Static Host** | `Booboink-v*-Webserver.zip` | Ready-to-upload static bundle (`index.html`, `.htaccess`, `js/`, `vendor/`, `.glb`) — unzip to any web folder & play |
+| **Web Server / Static Host** | `Booboink-v*-Webserver.zip` | Ready-to-upload bundle (`index.html`, `race.php`, `.htaccess`, `js/`, `vendor/`, `.glb`) with built-in multi-platform download hub |
 | **Docker / ZimaOS / CasaOS** | `ghcr.io/micv389/booboink-app:latest` & `*-Docker.zip` | Multi-arch image (`amd64` + `arm64`) & Compose files |
-| **Windows (64-bit)** | `Booboink-v*-Windows-x64.exe` | Standalone `.exe` — double-click to launch (no Python required) |
+| **Windows (64-bit)** | `Booboink-v*-Windows-x64.exe` | Standalone `.exe` — 100% offline, double-click to launch (no Python required) |
 | **Ubuntu / Linux (64-bit)** | `Booboink-v*-Linux-x64.tar.gz` | Precompiled ELF binary + launcher script (no Python required) |
 | **macOS (Apple Silicon)** | `Booboink-v*-macOS-arm64.zip` | Precompiled binary + `.command` launcher |
 | **Hybrid PC (Any OS)** | `Booboink-v*-Hybrid-PC.zip` | `booboink.py` + `site/` + `start-windows.bat`, `start-linux.sh`, `start-macos.command` |
-| **Android (8.0+)** | `Booboink-v*-Android.apk` | 100% standalone offline app (`de.micv.booboink`) with native sensor & push updates |
+| **Android (8.0+ / Target API 35)** | `Booboink-v*-Android.apk` | 100% standalone offline app (`de.micv.booboink`) with native sensor, gallery export & push updates |
 
 ---
 
@@ -61,9 +74,9 @@ All prebuilt binaries, APK, and bundles are attached automatically to every [**G
 
 ### 1. Web Server / Static Hosting (Apache, Nginx, Shared Hosting, GitHub Pages)
 
-1. Download `Booboink-v*-Webserver.zip` from [**GitHub Releases**](https://github.com/micv389/Booboink-app/releases) (or upload the contents of `site/` directly).
-2. Extract `index.html`, `.htaccess`, `booboink.glb`, `booty.glb`, `js/`, `vendor/`, and icons into any folder on your web server (e.g. `/booboink/`).
-3. Open `https://your-domain.com/booboink/` — works with zero backend (Apache MIME types & compression are preconfigured in `.htaccess`, and HTTPS enables mobile browser motion sensors).
+1. Download `Booboink-v*-Webserver.zip` from [**GitHub Releases**](https://github.com/micv389/Booboink-app/releases/latest) (or upload the contents of `site/` directly).
+2. Extract `index.html`, `race.php`, `.htaccess`, `booboink.glb`, `booty.glb`, `js/`, `vendor/`, and icons into any folder on your web server.
+3. Open `https://your-domain.com/` — works immediately with HTTPS motion sensors and automatically exposes the compact **`Apps`** download hub for visitors.
 
 ### 2. Docker / ZimaOS / CasaOS
 
@@ -105,8 +118,8 @@ Or run `./start-linux.sh` from the Hybrid PC archive with Python 3.
 Extract `Booboink-v*-macOS-arm64.zip` and run `start-macos.command` (first launch: Right-click → **Open**, or `xattr -dr com.apple.quarantine .`). Intel Macs can run `Booboink-v*-Hybrid-PC.zip` with Python 3.
 
 ### 6. Android App (APK — 100% Standalone)
-1. Install `Booboink-v*-Android.apk` from [**GitHub Releases**](https://github.com/micv389/Booboink-app/releases).
-2. **Launches standalone immediately:** All 3D assets and shaders are bundled locally inside the APK with native `SensorManager` motion input and automatic GitHub update push notifications.
+1. Install `Booboink-v*-Android.apk` from [**GitHub Releases**](https://github.com/micv389/Booboink-app/releases/latest) (`minSdk 26` / Android 8.0+, `targetSdk 35` / Android 15).
+2. **Launches standalone immediately:** All 3D assets, shaders, and animated scenes are bundled locally inside the APK with native `SensorManager` motion input, MediaStore gallery screenshot export, and automatic GitHub update push notifications.
 
 ---
 
