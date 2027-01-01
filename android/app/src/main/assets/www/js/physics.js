@@ -1,17 +1,16 @@
-// Booboink Universal Edition · micv389 · v2.3.0 — Fork von SlimeCodex/Booboink (MIT)
-// Enhanced soft-tissue physics: paired damped springs, outfit/bra support, dynamic breast/booty sizing,
-// volume-preserving squash & stretch, secondary ripple, and 2-finger viscoelastic touch indentation.
+// Booboink Universal Edition · micv389 · v2.4.0 — Fork von SlimeCodex/Booboink (MIT)
+// Soft-tissue physics: paired damped springs, outfit/bra support, grab-hold-release elastic tether,
+// anatomical front morph integration, booty bone sizing, volume-preserving squash/stretch, and 2-finger soft-poke.
 import * as THREE from "three";
+import { applyFrontMorph } from "./morph.js";
 
 const OVERTRAVEL = 1.32, DEPTH_GAIN = 0.55, PRESS_IN = 0.010, DAMPING_SPREAD = 0.1;
 const CONTACT_STIFFNESS = 155, CONTACT_SOFT = 0.012, CONTACT_DRAG = 32, CONTACT_MAX = 0.024;
 const SQUASH = 0.85, SUBSTEP_HZ = 240;
-// A boink is the two masses hitting each other: it counts when their overlap passes BOINK_PRESS, and not again
-// until they have parted. It is a hard one when they close faster than BOINK_HARD, in metres per second.
 const BOINK_PRESS = 0.003, BOINK_HARD = 0.7;
 const JIGGLE_SPEED = 0.2, JIGGLE_REST = 0.06, JIGGLE_STILL = 0.2, JIGGLE_GAP = 0.3, JIGGLE_PUSH = 2.5;
-// The follower never pushes back, so secondary motion cannot count as a hit.
 const TIP_DAMPING = 0.22, TIP_TRAVEL = 0.015, TIP_SWING = 4.4;
+const HOLD_STIFFNESS = 290, HOLD_DAMPING = 24;
 
 export const PHYSICS_PROFILES = {
   firm:    { hz: 1.26, damp: 1.34, travel: 0.76, drive: 0.82, follow: 0.80, poke: 0.72 },
@@ -21,46 +20,30 @@ export const PHYSICS_PROFILES = {
 };
 
 const FRONT_SUPPORT = {
-  bikini: 1.0,
-  bandeau: 0.82,
-  sling: 0.76,
-  micro: 0.54,
-  sidecut: 0.50,
-  cutout: 0.48,
-  underboob: 0.38,
-  xtape: 0.14,
-  pasties: 0.08,
-  none: 0.0,
+  bikini: 1.0, bandeau: 0.82, sling: 0.76, micro: 0.54,
+  sidecut: 0.50, cutout: 0.48, underboob: 0.38, xtape: 0.14, pasties: 0.08, none: 0.0,
 };
 
 const REAR_SUPPORT = {
-  bikini: 0.85,
-  cheeky: 0.62,
-  brazilian: 0.52,
-  tanga: 0.34,
-  strappy: 0.30,
-  heartcut: 0.32,
-  keyhole: 0.32,
-  string: 0.14,
-  gstring: 0.10,
-  none: 0.0,
+  bikini: 0.85, cheeky: 0.62, brazilian: 0.52, tanga: 0.34,
+  strappy: 0.30, heartcut: 0.32, keyhole: 0.32, string: 0.14, gstring: 0.10, none: 0.0,
 };
 
 let rig = null, tipW = 0;
+let activeModel = null;
 let activeFigKey = "front";
 let profile = PHYSICS_PROFILES.natural;
+let frontMorphHandler = null;
 
-// Dynamic size state per figure (smoothed toward target for fluid live slider morphing)
 const targetSizes = { front: 1.0, rear: 1.0 };
 const currentSizes = { front: 1.0, rear: 1.0 };
 const targetSupport = { front: 1.0, rear: 0.85 };
 let currentSupport = 1.0;
 
-// Shared GPU uniforms for up to 2 simultaneous viscoelastic finger indentations (model-local space)
 export const pokeUniforms = {
   uPokePos0: { value: new THREE.Vector3() },
   uPokeNorm0: { value: new THREE.Vector3(0, 0, 1) },
-  uPokeParams0: { value: new THREE.Vector3(0, 0.038, 0) }, // x=depth, y=radius, z=bulge
+  uPokeParams0: { value: new THREE.Vector3(0, 0.038, 0) },
   uPokePos1: { value: new THREE.Vector3() },
   uPokeNorm1: { value: new THREE.Vector3(0, 0, 1) },
   uPokeParams1: { value: new THREE.Vector3(0, 0.038, 0) },
@@ -70,6 +53,10 @@ const pokes = [
   { active: false, pos: new THREE.Vector3(), targetPos: new THREE.Vector3(), norm: new THREE.Vector3(0, 0, 1), targetNorm: new THREE.Vector3(0, 0, 1), depth: 0, vel: 0, targetDepth: 0, radius: 0.038 },
   { active: false, pos: new THREE.Vector3(), targetPos: new THREE.Vector3(), norm: new THREE.Vector3(0, 0, 1), targetNorm: new THREE.Vector3(0, 0, 1), depth: 0, vel: 0, targetDepth: 0, radius: 0.038 },
 ];
+
+export function onFrontMorphApplied(fn) {
+  frontMorphHandler = fn;
+}
 
 export function clampFigureSize(figKey, value) {
   const v = Number(value);
@@ -88,7 +75,14 @@ export function setFigureSize(figKey, value, immediate = false) {
   }
   if (key === activeFigKey && rig) {
     updateSpringTuning();
-    if (immediate) pose();
+    if (immediate) {
+      if (activeFigKey === "front" && activeModel) {
+        if (applyFrontMorph(activeModel, clamped)) {
+          frontMorphHandler?.(activeModel, clamped);
+        }
+      }
+      pose();
+    }
   }
 }
 
@@ -115,7 +109,7 @@ export function setPoke(slot, localPos, localNorm, intensity = 1.0) {
   const softMul = profile.poke * (1.16 - 0.24 * currentSupport);
   const sizeDepthScale = activeFigKey === "rear"
     ? THREE.MathUtils.clamp(0.68 + 0.38 * sz, 0.72, 1.38)
-    : THREE.MathUtils.clamp(0.32 + 0.72 * sz, 0.42, 1.48);
+    : THREE.MathUtils.clamp(0.32 + 0.72 * sz, 0.40, 1.48);
   const baseDepth = activeFigKey === "rear" ? 0.0135 : 0.0142;
   const maxDepth = Math.min(0.0195, baseDepth * softMul * sizeDepthScale * THREE.MathUtils.clamp(intensity, 0.2, 1.25));
   const baseRad = activeFigKey === "rear" ? 0.044 : 0.036;
@@ -150,7 +144,6 @@ export function clearPokes() {
   pokeUniforms.uPokeParams1.value.set(0, 0.038, 0);
 }
 
-// Soft inward tap impulse when a finger presses onto a breast/cheek
 export function pokeSpring(spring, worldHitPoint, strength = 1.0) {
   if (!spring) return;
   const sz = getFigureSize(activeFigKey);
@@ -165,18 +158,32 @@ export function pokeSpring(spring, worldHitPoint, strength = 1.0) {
   pushed = true;
 }
 
-function sizeParams(figKey, sz) {
+export function holdSpring(spring, targetDx, targetDy) {
+  if (!spring || !rig) return;
+  const sz = getFigureSize(activeFigKey);
+  const sizeTravel = THREE.MathUtils.clamp(0.32 + 0.68 * sz, 0.32, 1.48);
+  const maxHold = rig.travel * profile.travel * sizeTravel * 0.92;
+  const len = Math.hypot(targetDx, targetDy);
+  const effLen = maxHold * Math.tanh(len / Math.max(0.008, maxHold));
+  const scale = len > 1e-6 ? effLen / len : 0;
+  spring.held = true;
+  spring.holdX = targetDx * scale;
+  spring.holdY = targetDy * scale;
+  pushed = true;
+}
+
+export function releaseHold(spring) {
+  if (!spring) return;
+  spring.held = false;
+  pushed = true;
+}
+
+export function releaseAllHolds() {
+  for (const s of springs) s.held = false;
+}
+
+function rearSizeParams(sz) {
   const d = sz - 1.0;
-  if (figKey === "front") {
-    return {
-      sProj: Math.max(0.32, 1.0 + d * 0.94),
-      sWidth: Math.max(0.76, 1.0 + d * (d < 0 ? 0.32 : 0.44)),
-      sHeight: Math.max(0.66, 1.0 + d * (d < 0 ? 0.46 : 0.62)),
-      shiftZ: d * (d < 0 ? 0.007 : 0.011),
-      shiftX: d * (d < 0 ? 0.002 : 0.025),
-      shiftY: -d * (d < 0 ? 0.006 : 0.011),
-    };
-  }
   return {
     sProj: Math.max(0.50, 1.0 + d * (d < 0 ? 0.88 : 0.85)),
     sWidth: Math.max(0.76, 1.0 + d * (d < 0 ? 0.40 : 0.46)),
@@ -191,7 +198,6 @@ function updateSpringTuning() {
   if (!rig) return;
   const sz = getFigureSize(activeFigKey);
   const sup = currentSupport;
-  // Larger masses swing slightly lower frequency & deeper; full bikini/support adds firmness
   const sizeHz = 1.0 / Math.pow(Math.max(0.35, sz), 0.32);
   const sizeDamp = 1.0 + (1.0 - sz) * 0.22;
   const supHz = 0.87 + 0.17 * sup;
@@ -210,10 +216,7 @@ export function setPhysicsProfile(name) {
 }
 
 const link = new THREE.Vector3();
-
-// Input writes drive, the acceleration on both masses, and calls nudge for a drag.
 export const drive = new THREE.Vector3();
-// The body's own turning, set by shimmy.js: radians per second squared about the upright axis at depth z, in metres.
 export const twist = { z: 0, rate: 0 };
 export const springs = [];
 
@@ -224,7 +227,6 @@ let restGap = 0, press = 0, parted = true, heard = () => {};
 let sinceJiggle = JIGGLE_GAP, pushed = false, felt = () => {};
 const driveAtJiggle = new THREE.Vector3(), shift = new THREE.Vector3();
 
-// fn(hard, speed) receives the closing speed in metres per second.
 export function onBoink(fn) {
   heard = fn;
 }
@@ -232,6 +234,7 @@ export function onBoink(fn) {
 export function attach(model, figureRig, figKey = null) {
   springs.length = 0;
   rig = figureRig;
+  activeModel = model;
   activeFigKey = figKey ?? (figureRig?.bones?.[0]?.startsWith("breast") ? "front" : "rear");
   currentSizes[activeFigKey] = targetSizes[activeFigKey];
   currentSupport = targetSupport[activeFigKey];
@@ -243,6 +246,13 @@ export function attach(model, figureRig, figKey = null) {
   driveAtJiggle.copy(drive);
   model.traverse(ob => { if (ob.isSkinnedMesh) ob.skeleton.pose(); });
   model.updateMatrixWorld(true);
+
+  if (activeFigKey === "front") {
+    if (applyFrontMorph(model, currentSizes.front)) {
+      frontMorphHandler?.(model, currentSizes.front);
+    }
+  }
+
   rig.bones.forEach((name, i) => {
     const bone = model.getObjectByName(name);
     const world = bone.getWorldQuaternion(new THREE.Quaternion());
@@ -264,6 +274,7 @@ export function attach(model, figureRig, figKey = null) {
       toLocal: bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert(),
       centre, shift: new THREE.Vector3(),
       x: new THREE.Vector3(), v: new THREE.Vector3(), heading: new THREE.Vector3(), slow: 0,
+      held: false, holdX: 0, holdY: 0,
       w: 1, zeta: 0.12,
     });
   });
@@ -272,15 +283,13 @@ export function attach(model, figureRig, figKey = null) {
   pose();
 }
 
-// fn() is called once for each jiggle.
 export function onJiggle(fn) {
   felt = fn;
 }
 
-// A finger moving one mass: adds to its velocity, in metres per second.
 export function nudge(spring, vx, vy) {
   const sz = getFigureSize(activeFigKey);
-  const gain = THREE.MathUtils.clamp(0.42 + 0.58 * sz, 0.42, 1.38);
+  const gain = THREE.MathUtils.clamp(0.45 + 0.55 * sz, 0.45, 1.38);
   spring.v.x += vx * gain;
   spring.v.y += vy * gain;
   pushed = true;
@@ -294,12 +303,10 @@ function advancePokes(dt) {
     if (pk.active) {
       pk.pos.lerp(pk.targetPos, 1 - Math.exp(-26 * dt));
       pk.norm.lerp(pk.targetNorm, 1 - Math.exp(-24 * dt)).normalize();
-      // Smooth viscoelastic press-in
       const err = pk.targetDepth - pk.depth;
       pk.vel += (err * softK * 0.85 - pk.vel * dampC * 1.15) * dt;
       pk.depth = THREE.MathUtils.clamp(pk.depth + pk.vel * dt, -0.004, 0.022);
     } else if (Math.abs(pk.depth) > 0.00003 || Math.abs(pk.vel) > 0.0002) {
-      // Elastic soft-tissue rebound back to rest
       const acc = -softK * pk.depth - dampC * pk.vel;
       pk.vel += acc * dt;
       pk.depth = THREE.MathUtils.clamp(pk.depth + pk.vel * dt, -0.0045, 0.022);
@@ -320,16 +327,22 @@ function advancePokes(dt) {
 
 export function advance(dt) {
   if (!springs.length) return;
-  // Smoothly interpolate live size & outfit support
   const tSz = targetSizes[activeFigKey];
   const prevSz = currentSizes[activeFigKey];
-  const nextSz = THREE.MathUtils.damp(prevSz, tSz, 11, dt);
+  const nextSz = THREE.MathUtils.damp(prevSz, tSz, 12, dt);
   const tSup = targetSupport[activeFigKey];
   const nextSup = THREE.MathUtils.damp(currentSupport, tSup, 9, dt);
-  const tuningChanged = Math.abs(nextSz - prevSz) > 1e-4 || Math.abs(nextSup - currentSupport) > 1e-4;
+  const sizeChanged = Math.abs(nextSz - prevSz) > 1e-4;
+  const supChanged = Math.abs(nextSup - currentSupport) > 1e-4;
   currentSizes[activeFigKey] = Math.abs(nextSz - tSz) < 1e-4 ? tSz : nextSz;
   currentSupport = Math.abs(nextSup - tSup) < 1e-4 ? tSup : nextSup;
-  if (tuningChanged) updateSpringTuning();
+
+  if (sizeChanged || supChanged) updateSpringTuning();
+  if (sizeChanged && activeFigKey === "front" && activeModel) {
+    if (applyFrontMorph(activeModel, currentSizes.front)) {
+      frontMorphHandler?.(activeModel, currentSizes.front);
+    }
+  }
 
   const n = Math.max(1, Math.round(dt * SUBSTEP_HZ));
   for (let i = 0; i < n; i++) step(dt / n);
@@ -339,10 +352,16 @@ export function advance(dt) {
 
 function effectiveContactGeometry() {
   const sz = getFigureSize(activeFigKey);
-  const sp = sizeParams(activeFigKey, sz);
+  if (activeFigKey === "front") {
+    const d = sz - 1.0;
+    const effRadius = rig.radius * THREE.MathUtils.clamp(1.0 + d * 0.28, 0.78, 1.24);
+    const effGap = THREE.MathUtils.clamp(rig.gap - d * 0.008, 0.004, 0.028);
+    const effContactMax = CONTACT_MAX * THREE.MathUtils.clamp(0.55 + 0.45 * sz, 0.55, 1.35);
+    return { sp: null, effRestGap: restGap, effRadius, effGap, effContactMax };
+  }
+  const sp = rearSizeParams(sz);
   const effRestGap = restGap + 2 * sp.shiftX;
   const effRadius = rig.radius * sp.sWidth;
-  // Keep inner gap physically consistent across XS .. XXL sizes
   const effGap = Math.max(0.0035, rig.gap + 2 * sp.shiftX - 2 * rig.radius * (sp.sWidth - 1));
   const effContactMax = CONTACT_MAX * THREE.MathUtils.clamp(0.55 + 0.45 * sz, 0.55, 1.35);
   return { sp, effRestGap, effRadius, effGap, effContactMax };
@@ -350,16 +369,17 @@ function effectiveContactGeometry() {
 
 function step(dt) {
   const sz = getFigureSize(activeFigKey);
-  const { sp, effRestGap, effRadius, effGap, effContactMax } = effectiveContactGeometry();
+  const { sp, effRestGap, effGap, effContactMax } = effectiveContactGeometry();
   const sagFactor = (1.0 - currentSupport) * THREE.MathUtils.clamp(0.25 + 0.85 * sz, 0.25, 1.75);
-  const suppSag = (activeFigKey === "front" ? 0.0052 : 0.0030) * sagFactor;
+  const suppSag = (activeFigKey === "front" ? 0.0045 : 0.0030) * sagFactor;
   for (const s of springs) {
-    s.shift.set(s.sideSign * sp.shiftX, sp.shiftY - suppSag, sp.shiftZ);
+    if (sp) s.shift.set(s.sideSign * sp.shiftX, sp.shiftY - suppSag, sp.shiftZ);
+    else s.shift.set(0, -suppSag, 0);
   }
 
   const push = contact(effRestGap, effGap);
   const [a, b] = springs;
-  const coupScale = activeFigKey === "rear" ? (0.85 + 0.25 * currentSupport) : (0.0 + Math.max(0, sz - 1.15) * 4.5);
+  const coupScale = activeFigKey === "rear" ? (0.85 + 0.25 * currentSupport) : (Math.max(0, sz - 1.15) * 4.5);
   const effCoupling = rig.coupling + coupScale;
   link.subVectors(b.x, a.x).multiplyScalar(effCoupling).addScaledVector(b.v, rig.drag).addScaledVector(a.v, -rig.drag);
   if (press === 0) parted = true;
@@ -369,7 +389,7 @@ function step(dt) {
     heard(speed > BOINK_HARD, speed);
   }
 
-  const sizeTravel = THREE.MathUtils.clamp(0.30 + 0.70 * sz, 0.30, 1.48);
+  const sizeTravel = THREE.MathUtils.clamp(0.32 + 0.68 * sz, 0.32, 1.48);
   const supTravel = 1.14 - 0.16 * currentSupport;
   const supDrive = 1.12 - 0.14 * currentSupport;
   const supFollow = 1.18 - 0.22 * currentSupport;
@@ -389,6 +409,12 @@ function step(dt) {
     force.addScaledVector(s.x, -s.w * s.w * stretch).addScaledVector(s.v, -2 * s.zeta * s.w);
     force.addScaledVector(apart, i === 0 ? push : -push);
     force.addScaledVector(link, i === 0 ? 1 : -1);
+
+    if (s.held) {
+      force.x += (s.holdX - s.x.x) * HOLD_STIFFNESS - s.v.x * HOLD_DAMPING;
+      force.y += (s.holdY - s.x.y) * HOLD_STIFFNESS - s.v.y * HOLD_DAMPING;
+    }
+
     lag.sub(force).multiplyScalar(rig.followGain * profile.follow * supFollow);
     lag.addScaledVector(s.y, -tipW * tipW).addScaledVector(s.u, -2 * TIP_DAMPING * tipW);
     s.u.addScaledVector(lag, dt);
@@ -396,7 +422,6 @@ function step(dt) {
     s.v.addScaledVector(force, dt);
     s.x.addScaledVector(s.v, dt);
     s.x.clampLength(0, OVERTRAVEL * maxTravel);
-    // Underlying ribcage / pelvis limits inward compression.
     if (s.x.z < -pressInLimit) {
       s.x.z = -pressInLimit;
       s.v.z = Math.max(s.v.z, 0);
@@ -430,7 +455,6 @@ function jiggle(dt) {
   felt();
 }
 
-// Points apart from the second mass to the first and returns the distance between them.
 function separate() {
   const [a, b] = springs;
   const gap = apart.copy(a.centre).add(a.shift).add(a.x).sub(b.centre).sub(b.shift).sub(b.x).length();
@@ -439,12 +463,10 @@ function separate() {
   return gap;
 }
 
-// How fast the gap between the two grows, along apart: negative while they close.
 function closing() {
   return springs[0].v.dot(apart) - springs[1].v.dot(apart);
 }
 
-// Drag dissipates energy while the two sides compress.
 function contact(effRestGap, effGap) {
   press = 0;
   if (springs.length < 2) return 0;
@@ -453,7 +475,6 @@ function contact(effRestGap, effGap) {
   return (CONTACT_STIFFNESS * press * (1 + (press / CONTACT_SOFT) ** 2) - CONTACT_DRAG * closing()) / 2;
 }
 
-// Behind the soft contact: flesh only gives so much, so the overlap stops at effContactMax and they move together.
 function settle(effRestGap, effGap, effContactMax) {
   if (springs.length < 2) return;
   const [a, b] = springs;
@@ -472,7 +493,7 @@ function pose() {
   const sz = getFigureSize(activeFigKey);
   const { sp, effRadius, effContactMax } = effectiveContactGeometry();
   const sagFactor = (1.0 - currentSupport) * THREE.MathUtils.clamp(0.25 + 0.85 * sz, 0.25, 1.75);
-  const suppSag = (activeFigKey === "front" ? 0.0052 : 0.0030) * sagFactor;
+  const suppSag = (activeFigKey === "front" ? 0.0045 : 0.0030) * sagFactor;
   const softStretchGain = (1.18 - 0.28 * currentSupport) * THREE.MathUtils.clamp(0.35 + 0.65 * sz, 0.35, 1.35);
 
   const narrow = 1 - SQUASH * Math.min(press, effContactMax) / Math.max(0.03, effRadius);
@@ -480,17 +501,20 @@ function pose() {
   const swingScale = THREE.MathUtils.clamp(0.65 + 0.35 * sz, 0.65, 1.22);
 
   for (const s of springs) {
-    sizeShift.set(s.sideSign * sp.shiftX, sp.shiftY - suppSag, sp.shiftZ);
+    if (sp) sizeShift.set(s.sideSign * sp.shiftX, sp.shiftY - suppSag, sp.shiftZ);
+    else sizeShift.set(0, -suppSag, 0);
     s.shift.copy(sizeShift);
     offset.copy(s.x).multiplyScalar(rig.slide).add(sizeShift).applyQuaternion(s.toLocal);
     s.bone.position.copy(s.restP).add(offset);
     lean(s.bone, s.x, rig.swing * swingScale, s.toLocal, s.restQ);
 
-    // Subtle volume-preserving vertical squash & stretch on dynamic bounces
     const vStretch = THREE.MathUtils.clamp((s.x.y * 1.15 - s.v.y * 0.020) * softStretchGain, -0.055, 0.055);
-    const wSX = sp.sWidth * (1 - vStretch * 0.45);
-    const wSY = sp.sHeight * (1 + vStretch);
-    const wSZ = sp.sProj * (1 - vStretch * 0.35);
+    const baseSX = sp ? sp.sWidth : 1.0;
+    const baseSY = sp ? sp.sHeight : 1.0;
+    const baseSZ = sp ? sp.sProj : 1.0;
+    const wSX = baseSX * (1 - vStretch * 0.45);
+    const wSY = baseSY * (1 + vStretch);
+    const wSZ = baseSZ * (1 - vStretch * 0.35);
 
     const sx = s.axSq[0][0] * wSX + s.axSq[0][1] * wSY + s.axSq[0][2] * wSZ;
     const sy = s.axSq[1][0] * wSX + s.axSq[1][1] * wSY + s.axSq[1][2] * wSZ;
@@ -506,7 +530,6 @@ function pose() {
   }
 }
 
-// Turns a bone the way it has moved: by gain radians per metre of travel, about the axes of the picture.
 function lean(bone, travel, gain, toLocal, restQ) {
   swing.setFromEuler(euler.set(-travel.y * gain, travel.x * gain, 0));
   bone.quaternion.copy(toLocal).multiply(swing).multiply(back.copy(toLocal).invert()).multiply(restQ);
