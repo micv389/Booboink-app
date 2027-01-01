@@ -150,8 +150,8 @@ jobs:
 
   build-macos:
     needs: resolve-version
-    runs-on: macos-latest
-    timeout-minutes: 15
+    runs-on: macos-15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -269,6 +269,7 @@ jobs:
       - name: Build (and push on Release Tag) Multi-Arch Docker Image
         uses: docker/build-push-action@v6
         with:
+          provenance: false
           context: .
           platforms: linux/amd64,linux/arm64
           push: ${{ startsWith(github.ref, 'refs/tags/v') || github.event.inputs.push_docker == 'true' || github.event.inputs.attach_release == 'true' }}
@@ -279,7 +280,7 @@ jobs:
   publish-release:
     needs: [resolve-version, build-windows, build-linux, build-macos, build-android, build-docker]
     if: >-
-      (success() || failure()) &&
+      always() &&
       (startsWith(github.ref, 'refs/tags/v') || github.event.inputs.attach_release == 'true') &&
       needs.resolve-version.result == 'success' &&
       (
