@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.1 — Fork von SlimeCodex/Booboink (MIT)
 // Persistent app settings stored in localStorage (with session-isolated hidden mode on hosted webservers).
 const STORAGE_KEY = "booboink_settings_v12";
 
@@ -86,6 +86,7 @@ export const DEFAULTS = {
   sensitivity: 1.0,
   showCounters: true,
   showFps: true,
+  watermark: true,
   panelOpacity: 0.35,
   onlineMode: HOSTED_WEB,
   onlineServer: DEFAULT_ONLINE_SERVER,
@@ -136,6 +137,7 @@ if (settings.theme === "party") settings.theme = "newyear";
 if (!("autoSeason" in stored)) settings.autoSeason = true;
 if (!("breathing" in stored)) settings.breathing = true;
 if (!("bgAnim" in stored)) settings.bgAnim = true;
+if (!("watermark" in stored)) settings.watermark = true;
 if (settings.sheer && settings.finish === "auto") {
   settings.finish = "lace";
 }
