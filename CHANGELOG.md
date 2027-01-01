@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.9.3 (01.01.2027)
+
+### Deutsch
+- **Kompakter Multi-Plattform-Download-Hub auf der Website (`updater.js`, `index.html`, `i18n.js`, `input.js`):**
+  - Neuer kompakter **`Apps`**-Button in der oberen rechten Leiste (ausschließlich auf der gehosteten Website sichtbar, wo der Online-/Offline-Switch ausgeblendet ist) sowie ein schlanker, ausblendbarer Hinweis für Mobil- & PC-Apps.
+  - Öffnet eine übersichtliche, 2-spaltige Glas-Übersicht (auch dauerhaft im *System*-Tab) mit **1-Klick-Direktdownloads** zu den aktuellen Dateien für **Android (`.apk`)**, **Windows (`.exe`)**, **macOS (`.zip`)**, **Linux (`.tar.gz`)**, **Hybrid PC (`.zip`)**, **Docker (`.zip`)** und **Webserver (`.zip`)** samt Live-Dateigröße aus dem neuesten GitHub-Release, Hervorhebung des eigenen Geräts (*Dein Gerät*) und iOS-PWA-Hinweis.
+
+### English
+- **Compact Multi-Platform Download Hub on Hosted Website (`updater.js`, `index.html`, `i18n.js`, `input.js`):**
+  - Added a sleek **`Apps`** button in the top-right bar (visible exclusively on the hosted web edition) alongside a compact dismissible banner.
+  - Opens a tidy 2-column glass hub (also embedded in the *System* tab) with **1-click direct file downloads** for **Android (`.apk`)**, **Windows (`.exe`)**, **macOS (`.zip`)**, **Linux (`.tar.gz`)**, **Hybrid PC (`.zip`)**, **Docker (`.zip`)**, and **Webserver (`.zip`)** with live file sizes pulled from the latest GitHub Release, automatic highlight for the visitor's platform, and an iOS home-screen tip.
+
 ## v2.9.2 (01.01.2027)
 
 ### Deutsch
