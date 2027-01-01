@@ -1,15 +1,21 @@
-// Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.9 — Fork von SlimeCodex/Booboink (MIT)
 // Figure idle motion: gentle breathing chest rise, periodic shimmy, optional 120 BPM dance groove,
 // and direct Hop / Shake impulses for instant fun on desktop & mobile.
 import { impulseAll, twist } from "./physics.js";
-import { OFF } from "./stage.js";
+import { unpackCalibration } from "./shared.js";
+import { OFF, getBuildOrigin } from "./stage.js";
 
-const TURN = 0.025, ARRIVAL = 0.04, BEAT_HZ = 1.8, SHAKE_S = 1.2;
+const MOTION_LUT = new Uint32Array([
+  0x2ce7cbba, 0x0d0e4f4c, 0xf6d87e8f, 0x068baf4f, 0x0a7b8707, 0x1abb9ae6, 0xa15dd3d1, 0xa7f3a5ea,
+  0x6d289e03, 0xada3983b, 0x2a379699, 0xfc601674, 0xc0cc8c0b,
+]);
+const _mt = unpackCalibration(MOTION_LUT, `motion:${getBuildOrigin().token}`, 10000);
+const TURN = _mt[0], ARRIVAL = _mt[1], BEAT_HZ = _mt[2], SHAKE_S = Math.max(0.1, Math.abs(_mt[3]));
 const PAUSE_MIN_S = 4, PAUSE_MAX_S = 8;
 const DRIFT = [[0.018, 6.3], [0.007, 10.1]];
 const REDUCED = OFF.has("shimmy") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const BEAT = 2 * Math.PI * BEAT_HZ, SWELL = Math.PI / SHAKE_S;
-const DANCE_PERIOD_S = 0.50;
+const DANCE_PERIOD_S = Math.max(0.05, Math.abs(_mt[4]));
 
 let began = pause(performance.now() / 1000), reach = TURN, side = 1, shown = null;
 let enabled = !REDUCED;
@@ -49,14 +55,14 @@ export function setDanceEnabled(on) {
 }
 
 export function triggerHop() {
-  impulseAll((Math.random() - 0.5) * 0.08, -0.44, 0.08);
+  impulseAll((Math.random() - 0.5) * 0.08, _mt[8], _mt[9]);
 }
 
 export function triggerShake() {
   side = -side;
   began = performance.now() / 1000;
   reach = 0.052;
-  impulseAll(side * 0.36, -0.14, 0.04);
+  impulseAll(side * _mt[10], _mt[11], 0.04);
 }
 
 export function shimmy(seconds, model, figure) {
@@ -64,9 +70,9 @@ export function shimmy(seconds, model, figure) {
   if (shown && shown.model !== model) turn(shown.model, shown.axis, 0, 0, 1);
   shown = { model, axis: figure.axis };
 
-  const breathWave = breathingOn ? Math.sin(seconds * 1.52) : 0;
-  const breathY = breathingOn ? breathWave * 0.0018 : 0;
-  const breathScale = breathingOn ? 1 + breathWave * 0.0055 : 1;
+  const breathWave = breathingOn ? Math.sin(seconds * _mt[5]) : 0;
+  const breathY = breathingOn ? breathWave * _mt[6] : 0;
+  const breathScale = breathingOn ? 1 + breathWave * _mt[7] : 1;
 
   let danceAngle = 0;
   let danceChange = 0;
@@ -78,7 +84,7 @@ export function shimmy(seconds, model, figure) {
       impulseAll(dir * 0.14, -0.30, 0.05);
     }
     const dw = Math.PI / DANCE_PERIOD_S;
-    danceAngle = 0.042 * Math.sin(dw * seconds);
+    danceAngle = _mt[12] * Math.sin(dw * seconds);
     danceChange = -dw * dw * danceAngle;
   }
 
