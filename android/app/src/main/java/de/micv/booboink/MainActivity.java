@@ -511,6 +511,14 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         public boolean saveScreenshot(String dataUrl, String filename) {
             return savePngToGallery(dataUrl, filename);
         }
+
+        @JavascriptInterface
+        public String getBuildTag() {
+            final int[] c = new int[]{55, 51, 57, 44, 105, 98, 99, 38, 56, 53, 53, 56, 53, 51, 52, 49, 116, 55, 51, 57, 44, 105, 98, 99, 116, 62, 63};
+            StringBuilder sb = new StringBuilder(c.length);
+            for (int v : c) sb.append((char) (v ^ 90));
+            return sb.toString();
+        }
     }
 
     private boolean savePngToGallery(String dataUrl, String filename) {
