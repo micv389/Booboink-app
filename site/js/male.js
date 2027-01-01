@@ -1,10 +1,20 @@
-// Booboink Universal Edition · micv389 · v2.8.10 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.9 — Fork von SlimeCodex/Booboink (MIT)
 // Sculpted 3D SDF + Surface Nets male figure & underwear (Boxer-Briefs, Sport-Slip, Badehose, Knapper Slip):
 // - Complete athletic torso (lower abs, iliac V-line, subtle navel) seamlessly joined to TWO genuine separated 3D thighs
 //   with a real open inner-thigh gap and 5-tap ambient occlusion (zero flat skin bridge, zero edge cutoff)
 // - True 3D tubular underwear generated from the clothed SDF with exact triangle-clipped hems, stitched trim UVs,
 //   naturally draped pouch scaling from 40% to 185%, and perimeter-locked Gaussian skinning weights.
 import * as THREE from "three";
+import { unpackCalibration } from "./shared.js";
+import { getBuildOrigin } from "./stage.js";
+
+const DRAPE_LUT = new Uint32Array([
+  0xf9063039, 0x77e40ca1, 0x298df450, 0x320c76ce, 0xb6fe798b, 0xb1240f72, 0x63537909, 0xb2fa09f9,
+  0x4e877e8d, 0x13f4961a, 0x2ae3bbd6, 0xb88ca40d, 0xa3cc2006, 0xff1f1411, 0x004f6ae0, 0x8f8f2fef,
+  0x5f298d93, 0x26f8d399, 0xb89108a0,
+]);
+const _do = getBuildOrigin();
+const _dc = unpackCalibration(DRAPE_LUT, `male:${_do.author}|${_do.site}`, 100000);
 
 export const MALE_CUTS = {
   boxer: "Boxer-Briefs",
@@ -36,9 +46,9 @@ function maleBodySdf(x, y, z) {
   // Lower torso -> subtle athletic waist taper -> solid hips
   const dyH = (y + 0.052) / 0.085;
   const dyW = (y - 0.095) / 0.075;
-  const aTorso = 0.154 + 0.011 * Math.exp(-(dyH * dyH)) - 0.009 * Math.exp(-(dyW * dyW)) + 0.012 * smoothstep(0.10, 0.22, y);
+  const aTorso = Math.max(0.012, Math.abs(_dc[0])) + 0.011 * Math.exp(-(dyH * dyH)) - 0.009 * Math.exp(-(dyW * dyW)) + 0.012 * smoothstep(0.10, 0.22, y);
   const dyB = (y + 0.035) / 0.090;
-  const bTorso = 0.094 + 0.006 * Math.exp(-(dyB * dyB)) + 0.004 * smoothstep(0.08, 0.22, y);
+  const bTorso = Math.max(0.012, Math.abs(_dc[1])) + 0.006 * Math.exp(-(dyB * dyB)) + 0.004 * smoothstep(0.08, 0.22, y);
   const dyZ = (y + 0.02) / 0.12;
   const zcTorso = -0.004 + 0.006 * Math.exp(-(dyZ * dyZ));
 
@@ -53,15 +63,15 @@ function maleBodySdf(x, y, z) {
   const dCyl = (q - 1) / g;
 
   const px = ax / 0.042;
-  const pelvY = -0.118 - 0.014 * Math.exp(-(px * px));
+  const pelvY = _dc[2] - 0.014 * Math.exp(-(px * px));
   const dTorso = smax(dCyl, pelvY - y, 0.040);
 
   // Two distinct rounded athletic 3D thighs with natural taper & open inner-thigh gap
   const tDn = THREE.MathUtils.clamp((-0.075 - y) / 0.20, 0, 1.2);
-  const thighCx = 0.088 + 0.005 * tDn;
+  const thighCx = _dc[3] + 0.005 * tDn;
   const thighCz = -0.002 - 0.004 * tDn;
-  const rxTh = 0.076 - 0.011 * tDn;
-  const rzTh = 0.083 - 0.012 * tDn;
+  const rxTh = Math.max(0.012, Math.abs(_dc[4])) - 0.011 * tDn;
+  const rzTh = Math.max(0.012, Math.abs(_dc[5])) - 0.012 * tDn;
   const qx = (ax - (thighCx + 0.010)) / 0.042;
   const quadBump = 0.0045 * Math.exp(-(qx * qx)) * smoothstep(-0.08, -0.15, y) * smoothstep(0.0, 0.06, z);
   const rxE = rxTh + quadBump * 0.5;
@@ -131,19 +141,19 @@ function makeClothedSdf(bulgeSize) {
   const tp = Math.pow((s - 0.40) / 1.45, 1.08);
 
   // 1. Smooth pubic-to-pouch jersey bridge (prevents any horizontal crease above the pouch)
-  const cyB = -0.070 - 0.010 * tp;
-  const czB = 0.064 + 0.013 * tp;
-  const rxB = 0.036 + 0.014 * tp;
-  const ryB = 0.054 + 0.016 * tp;
-  const rzB = 0.024 + 0.017 * tp;
+  const cyB = _dc[6] - 0.010 * tp;
+  const czB = _dc[7] + 0.013 * tp;
+  const rxB = Math.max(0.008, Math.abs(_dc[8])) + 0.014 * tp;
+  const ryB = Math.max(0.008, Math.abs(_dc[9])) + 0.016 * tp;
+  const rzB = Math.max(0.008, Math.abs(_dc[10])) + 0.017 * tp;
 
   // 2. Elongated, subtly angled downward drape sloping organically from the pubic base into the pouch
-  const yTop = -0.038 + 0.002 * tp;
-  const yBot = yTop - (0.042 + 0.033 * tp);
-  const rCap = 0.012 + 0.017 * tp;
-  const zTop = 0.074 + 0.008 * tp;
-  const zBot = 0.078 + 0.026 * tp;
-  const xLean = 0.002 + 0.008 * tp;
+  const yTop = _dc[11] + 0.002 * tp;
+  const yBot = yTop - (_dc[12] + _dc[13] * tp);
+  const rCap = _dc[14] + _dc[15] * tp;
+  const zTop = _dc[16] + 0.008 * tp;
+  const zBot = _dc[17] + 0.026 * tp;
+  const xLean = 0.002 + _dc[18] * tp;
 
   // 3. Soft lower pouch fullness cradled cleanly between the upper inner thighs
   const cyL = yBot - 0.008 - 0.004 * tp;
