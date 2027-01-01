@@ -1,4 +1,5 @@
-// Booboink Universal Edition · micv389 · v2.4.0 — Fork von SlimeCodex/Booboink (MIT)
+import { getLocale, onLangChange, t } from "./i18n.js";
+// Booboink Universal Edition · micv389 · v2.6.0 — Fork von SlimeCodex/Booboink (MIT)
 // Dual-mode counters: personal offline counters persist forever in localStorage; online mode displays global totals.
 const STORAGE_KEY = "booboink_counts_v1";
 const POP_MS = 200;
@@ -65,7 +66,7 @@ function render(name) {
   const el = tags[name];
   if (!el) return;
   const val = displayed(name);
-  el.firstElementChild.textContent = val.toLocaleString("de-DE");
+  el.firstElementChild.textContent = val.toLocaleString(getLocale());
 }
 
 function renderAll() {
@@ -74,7 +75,7 @@ function renderAll() {
   if (badge) {
     badge.hidden = !onlineMode;
     if (onlineMode) {
-      badge.textContent = onlineConnected ? "ONLINE · GLOBAL" : "VERBINDE…";
+      badge.textContent = onlineConnected ? t("onlineGlobal") : t("connecting");
       badge.classList.toggle("connected", onlineConnected);
     }
   }
@@ -109,6 +110,7 @@ export function setOnlineDisplayMode(enabled) {
     onlineConnected = false;
   }
   renderAll();
+onLangChange(() => { renderAll(); notify(); });
   notify();
 }
 
