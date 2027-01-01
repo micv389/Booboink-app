@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.5.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.6.0 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: manages figures (Boobies, Booty + secret Male gag), tidy dropdown settings, reset confirmation,
 // online 24h country race, dynamic sizing, 3D anatomy, and quick HUD controls.
 import * as THREE from "three";
@@ -7,6 +7,7 @@ import { attachAnatomy, pulseNipples, refreshAnatomy, syncFrontAnatomyAnchors, u
 import { advanceCloth, fitCloth } from "./cloth.js";
 import { addBoink, addJiggle, onCountsChange, resetCounts, setCountersVisible } from "./totals.js";
 import { FIGURES } from "./figures.js";
+import { figureLabel, getLang, getLocale, notifyLangChange, onLangChange, optionLabel, t } from "./i18n.js";
 import { countFrame, loadFailed, setFpsVisible, showLoading } from "./hud.js";
 import { dragging, resetGrip, setInputModel, setSensitivity } from "./input.js";
 import { COLORS, FINISHES, PATTERNS, SKIN_TONES, THEMES, isSheerFinish, materialFor } from "./look.js";
@@ -231,13 +232,16 @@ async function load(next) {
 
 function syncBottomFigureButtons() {
   const k = activeKey();
-  const nextFemale = k === "front" ? FIGURES.rear : FIGURES.front;
+  const nextFemaleKey = k === "front" ? "rear" : "front";
+  const nextFemale = FIGURES[nextFemaleKey];
   turn.querySelector("path").setAttribute("d", nextFemale.icon);
-  turn.lastElementChild.textContent = nextFemale.name;
+  turn.lastElementChild.textContent = figureLabel(nextFemaleKey);
   if (turnMale) {
     turnMale.hidden = !(settings.secretUnlocked && settings.maleMode);
     turnMale.classList.toggle("is-active", k === "male");
+    if (turnMale.lastElementChild) turnMale.lastElementChild.textContent = figureLabel("male");
   }
+  document.title = `Booboink: ${figureLabel(k)}`;
 }
 
 async function show(next) {
@@ -274,7 +278,7 @@ async function show(next) {
     modes?.enableLooks(active, figure);
     attachAnatomy(active, figKey, settings);
     syncSceneDecorations();
-    document.title = `Booboink: ${figure.name}`;
+    document.title = `Booboink: ${figureLabel(figKey)}`;
     syncBottomFigureButtons();
     showLoading(1);
   } catch (error) {
@@ -434,7 +438,7 @@ function applyPanelOpacity(val) {
   if (opacitySlider) opacitySlider.value = String(Math.round(op * 100));
   if (opacityValue) {
     const pct = Math.round(op * 100);
-    opacityValue.textContent = pct === 0 ? "Transparent" : pct === 100 ? "Deckend" : `${pct}%`;
+    opacityValue.textContent = pct === 0 ? t("opTransparent") : pct === 100 ? t("opSolid") : `${pct}%`;
   }
 }
 
@@ -488,9 +492,10 @@ function syncSeasonBannerUI() {
   if (toggleAutoSeason) toggleAutoSeason.checked = Boolean(settings.autoSeason);
   if (autoSeasonBadge) {
     const ev = activeSeasonEvent;
+    const evLabel = optionLabel("theme", ev.theme, ev.label);
     autoSeasonBadge.textContent = settings.autoSeason
-      ? `Aktiv: ${ev.label} (${ev.range})`
-      : `Manuell · Heute wäre: ${ev.label}`;
+      ? t("seasonActive", evLabel, ev.range)
+      : t("seasonManual", evLabel);
   }
 }
 
@@ -737,13 +742,12 @@ for (const btn of bulgeSizePresets) {
 }
 
 // 6. Breast / Nipple Anatomy Customization
-const SIZE_LABELS = { small: "Klein", medium: "Mittel", large: "Groß", flat: "Flach", short: "Kurz", long: "Lang" };
 function syncAnatomyButtons() {
   for (const b of areolaButtons) b.classList.toggle("active", b.dataset.areola === settings.areolaSize);
   for (const b of nipSizeButtons) b.classList.toggle("active", b.dataset.nipSize === settings.nippleSize);
   for (const b of nipLenButtons) b.classList.toggle("active", b.dataset.nipLen === settings.nippleLength);
   if (anatomySummary) {
-    anatomySummary.textContent = `${SIZE_LABELS[settings.areolaSize] ?? "Mittel"} · ${SIZE_LABELS[settings.nippleSize] ?? "Mittel"} · ${SIZE_LABELS[settings.nippleLength] ?? "Mittel"}`;
+    anatomySummary.textContent = `${t("sz_" + settings.areolaSize)} · ${t("sz_" + settings.nippleSize)} · ${t("sz_" + settings.nippleLength)}`;
   }
 }
 for (const b of areolaButtons) {
@@ -832,7 +836,7 @@ function syncSoundUI(on) {
   if (quickSoundBtn) {
     quickSoundBtn.classList.toggle("is-muted", !on);
     quickSoundBtn.setAttribute("aria-pressed", String(Boolean(on)));
-    quickSoundBtn.title = on ? "Ton ausschalten" : "Ton einschalten";
+    quickSoundBtn.title = on ? t("soundOnTitle") : t("soundOffTitle");
   }
   if (quickSoundIcoOn) quickSoundIcoOn.hidden = !on;
   if (quickSoundIcoOff) quickSoundIcoOff.hidden = Boolean(on);
@@ -917,19 +921,29 @@ function syncSecretModeUI() {
 }
 
 optMaleMode?.addEventListener("change", () => {
-  settings.maleMode = Boolean(optMaleMode.checked) && Boolean(settings.secretUnlocked);
+  if (!optMaleMode.checked) {
+    // Disabling Mann-Modus completely hides & re-locks it — must be unlocked again via 7x tap!
+    settings.maleMode = false;
+    settings.secretUnlocked = false;
+    secretTaps = 0;
+    if (secretTapHint) { secretTapHint.hidden = true; secretTapHint.textContent = ""; }
+    saveSettings();
+    syncSecretModeUI();
+    if (activeKey() === "male") {
+      show(lastFemaleFigure).then(arrive);
+    }
+    return;
+  }
+  settings.maleMode = Boolean(settings.secretUnlocked);
   saveSettings();
   syncSecretModeUI();
-  if (!settings.maleMode && activeKey() === "male") {
-    show(lastFemaleFigure).then(arrive);
-  }
 });
 
 infoCreditHead?.addEventListener("click", () => {
   if (settings.secretUnlocked) {
     if (secretTapHint) {
       secretTapHint.hidden = false;
-      secretTapHint.textContent = "Geheimer Modus ist unter „Optionen“ freigeschaltet.";
+      secretTapHint.textContent = t("secretAlready");
     }
     return;
   }
@@ -943,14 +957,14 @@ infoCreditHead?.addEventListener("click", () => {
   const rem = 7 - secretTaps;
   if (rem > 0 && rem <= 4 && secretTapHint) {
     secretTapHint.hidden = false;
-    secretTapHint.textContent = `Noch ${rem}× tippen…`;
+    secretTapHint.textContent = t("secretCountdown", rem);
   } else if (rem <= 0) {
     settings.secretUnlocked = true;
     saveSettings();
     syncSecretModeUI();
     if (secretTapHint) {
       secretTapHint.hidden = false;
-      secretTapHint.textContent = "Geheimer Schalter „Mann-Modus (Gag)“ unter „Optionen“ freigeschaltet!";
+      secretTapHint.textContent = t("secretUnlockedMsg");
     }
     if (settings.vibrate) navigator.vibrate?.([20, 40, 20]);
   }
@@ -975,7 +989,7 @@ function syncOnlineControls(connState = null, msg = "") {
     onlineToggleBtn.classList.toggle("is-error", on && connState === "error");
   }
   if (onlineToggleLabel) {
-    onlineToggleLabel.textContent = on ? (connState === "error" ? "Offline!" : "Online") : "Offline";
+    onlineToggleLabel.textContent = on ? (connState === "error" ? t("offlineErr") : t("online")) : t("offline");
   }
   if (onlineStatusTxt && msg) {
     onlineStatusTxt.textContent = msg;
@@ -1027,7 +1041,8 @@ btnResetOnlineServer?.addEventListener("click", () => {
 // 12. Local Counters Summary & Safe 2-Step Reset Confirmation
 onCountsChange((localB, localJ) => {
   if (countsSummary) {
-    countsSummary.textContent = `Lokal gespeichert: ${localB.toLocaleString("de-DE")} Boinks · ${localJ.toLocaleString("de-DE")} Jiggles`;
+    const loc = getLocale();
+    countsSummary.textContent = t("countsLocalSummary", localB.toLocaleString(loc), localJ.toLocaleString(loc));
   }
 });
 
@@ -1043,7 +1058,76 @@ resetConfirmBtn?.addEventListener("click", () => {
   hideResetConfirm();
 });
 
+
+// 13. Bilingual DE / EN Switch (Main Bottom-Left Pill + Settings Segmented Control)
+const langToggleBtn = document.getElementById("lang-toggle-btn");
+const langPillDe = document.getElementById("lang-pill-de");
+const langPillEn = document.getElementById("lang-pill-en");
+const langButtons = [...document.querySelectorAll("[data-lang]")];
+
+function relabelDropdownOptions() {
+  if (selTheme) {
+    for (const opt of selTheme.options) opt.textContent = optionLabel("theme", opt.value, opt.textContent);
+  }
+  if (selBoobsCut) {
+    for (const opt of selBoobsCut.options) opt.textContent = optionLabel("boobsCut", opt.value, opt.textContent);
+  }
+  if (selBootyCut) {
+    for (const opt of selBootyCut.options) opt.textContent = optionLabel("bootyCut", opt.value, opt.textContent);
+  }
+  if (selMaleCut) {
+    for (const opt of selMaleCut.options) opt.textContent = optionLabel("maleCut", opt.value, opt.textContent);
+  }
+  if (selPattern) {
+    for (const opt of selPattern.options) opt.textContent = optionLabel("pattern", opt.value, opt.textContent);
+  }
+  if (selFinish) {
+    for (const opt of selFinish.options) opt.textContent = optionLabel("finish", opt.value, opt.textContent);
+  }
+  for (const b of skinButtons) {
+    const lbl = optionLabel("skinTone", b.dataset.skin, b.title);
+    b.title = lbl;
+    b.setAttribute("aria-label", lbl);
+  }
+  for (const b of swatchButtons) {
+    const lbl = optionLabel("color", b.dataset.color, b.title);
+    b.title = lbl;
+    b.setAttribute("aria-label", lbl);
+  }
+}
+
+function syncLangUI() {
+  const lang = getLang();
+  langPillDe?.classList.toggle("active", lang === "de");
+  langPillEn?.classList.toggle("active", lang === "en");
+  for (const b of langButtons) b.classList.toggle("active", b.dataset.lang === lang);
+  relabelDropdownOptions();
+  buildLookSelect();
+  syncSeasonBannerUI();
+  syncAnatomyButtons();
+  applyPanelOpacity(settings.panelOpacity);
+  syncSoundUI(settings.sound);
+  syncOnlineControls();
+  syncBottomFigureButtons();
+}
+
+function applyLanguage(nextLang) {
+  settings.lang = nextLang === "en" ? "en" : "de";
+  saveSettings();
+  notifyLangChange();
+}
+
+onLangChange(syncLangUI);
+
+langToggleBtn?.addEventListener("click", () => {
+  applyLanguage(getLang() === "de" ? "en" : "de");
+});
+for (const b of langButtons) {
+  b.addEventListener("click", () => applyLanguage(b.dataset.lang));
+}
+
 // Initial UI Sync
+
 syncSkinSwatches();
 syncSeasonBannerUI();
 syncAllDropdowns();
@@ -1054,6 +1138,7 @@ syncAnatomyButtons();
 syncSensButtons();
 syncZoomUI(getZoom());
 syncSecretModeUI();
+notifyLangChange();
 syncOnlineControls();
 configureOnlineRace({ active: settings.onlineMode, url: settings.onlineServer });
 initUpdater();
