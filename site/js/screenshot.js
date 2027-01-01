@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.4 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.5 — Fork von SlimeCodex/Booboink (MIT)
 // Instant composite PNG screenshot capture (Background + Live 3D WebGL frame + optional balanced
 // top & bottom glassmorphic watermarks) with direct download on Web/Desktop and MediaStore export on Android.
 import { getBackgroundCanvas, paintBackdrop } from "./backgrounds.js";
@@ -94,10 +94,10 @@ function getLiveVersionTag() {
   } catch {
     // ignore
   }
-  return "v2.9.4";
+  return "v2.9.5";
 }
 
-function drawWatermark(ctx, w, h, { appVersion = "v2.9.4", themeLabel = "", bgLabel = "" } = {}) {
+function drawWatermark(ctx, w, h, { appVersion = "v2.9.5", themeLabel = "", bgLabel = "" } = {}) {
   const minD = Math.min(w, h);
   const u = Math.max(12, minD * 0.024);
   const portrait = w < h * 0.92;
