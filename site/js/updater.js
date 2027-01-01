@@ -1,8 +1,8 @@
 import { onLangChange, t } from "./i18n.js";
 import { HOSTED_WEB } from "./settings.js";
-// Booboink Universal Edition · micv389 · v2.8.10 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.0 — Fork von SlimeCodex/Booboink (MIT)
 // Universal GitHub Update Checker & Notification UI (works on Desktop/Docker via /api/update and natively on Android WebView).
-const DEFAULT_VERSION = "2.8.10";
+const DEFAULT_VERSION = "2.9.0";
 const UPDATE_REPO = "micv389/Booboink-app";
 const CACHE_KEY = "booboink_update_cache_v1";
 const DISMISS_KEY = "booboink_update_dismissed_v1";
@@ -288,10 +288,7 @@ export function initUpdater() {
   const checkBtn = document.getElementById("btn-check-update");
   const dlBtn = document.getElementById("btn-download-update");
   const releaseBtn = document.getElementById("btn-open-releases");
-  const tokenDetails = document.getElementById("update-token-details");
-  const tokenInput = document.getElementById("update-token-input");
-  const tokenSaveBtn = document.getElementById("btn-save-token");
-  const tokenClearBtn = document.getElementById("btn-clear-token");
+
 
   let latestState = null;
 
@@ -517,49 +514,7 @@ export function initUpdater() {
     if (toast) toast.hidden = true;
   });
 
-  if (tokenInput) {
-    const existing = readLocalToken();
-    if (existing) tokenInput.placeholder = t("updTokenSavedChange");
-  }
 
-  async function saveToken(tok) {
-    saveLocalToken(tok);
-    if (!getBridge() && serverApiAvailable !== false) {
-      try {
-        const resp = await fetch("/api/update", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "set_token", token: tok }),
-        });
-        if (resp.ok) {
-          const st = await resp.json();
-          renderState(st, true);
-          return;
-        }
-      } catch {
-        // fallback to client check
-      }
-    }
-    await runCheck(true);
-  }
-
-  tokenSaveBtn?.addEventListener("click", () => {
-    const val = (tokenInput?.value || "").trim();
-    if (tokenInput) {
-      tokenInput.value = "";
-      tokenInput.placeholder = val ? t("updTokenSaved") : t("updTokenPlaceholder");
-    }
-    if (tokenDetails) tokenDetails.open = false;
-    saveToken(val);
-  });
-
-  tokenClearBtn?.addEventListener("click", () => {
-    if (tokenInput) {
-      tokenInput.value = "";
-      tokenInput.placeholder = "ghp_... (nur bei privatem Repo)";
-    }
-    saveToken("");
-  });
 
   // Gentle automatic check shortly after launch + every 6 hours while open
   setTimeout(() => runCheck(false), 2600);
