@@ -1,5 +1,20 @@
 # Verlauf / Changelog
 
+## v2.7.1 (01.01.2027)
+
+### Deutsch
+- **Webserver-Caching & Modul-Loader gehärtet (`index.html`, `.htaccess`, `physics.js`):**
+  - Alle 33 JavaScript-Module sind jetzt vollständig mit Versionierungs-Parametern (`?v=21`) in der `importmap` hinterlegt und `.htaccess` setzt `Cache-Control: no-cache, must-revalidate` für `.js`-Dateien — verhindert veraltete Browser-Cache-Stände nach Webserver-Updates.
+- **Sitzungsbasierte Web-Optionen & 3D-/Physik-Feinschliff (`settings.js`, `physics.js`, `input.js`, `figures.js`):**
+  - Erweiterte Web-Optionen laufen auf öffentlichen Webservern jetzt strikt pro Browser-Sitzung (`sessionStorage`) und werden beim Schließen des Tabs automatisch zurückgesetzt.
+  - Verbesserte geschlossene 3D-Geometrie und Stoff-Draperie ohne Lücken bei starkem Ziehen, optimierte Pendel-Physik und genaueres Soft-Poke-Raycasting.
+
+### English
+- **Hardened Webserver Caching & Module Loading (`index.html`, `.htaccess`, `physics.js`):**
+  - Added all 33 JS modules with cache-busting query versions (`?v=21`) to the import map and switched `.htaccess` JS headers to `no-cache, must-revalidate` so updates take effect immediately without stale browser caches.
+- **Session-Scoped Web State & 3D/Physics Polish (`settings.js`, `physics.js`, `input.js`, `figures.js`):**
+  - Session-isolated state via `sessionStorage` on public web hosts plus improved closed 3D mesh draping, tear-free perimeter weight locking, refined pendulum physics, and accurate soft-poke raycasting.
+
 ## v2.7.0 (01.01.2027)
 
 ### Deutsch
