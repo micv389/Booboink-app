@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.2 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.9 — Fork von SlimeCodex/Booboink (MIT)
 // The stage: renderer, lights, camera framing, and selectable 5-tier performance/quality scaling.
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -154,21 +154,37 @@ export const view = { centre: TARGET, half: new THREE.Vector2() };
 export const fade = { value: new THREE.Vector4() };
 export const fadeStrength = { value: 1.0 };
 let zoom = 1, zoomGoal = 1, frameScale = 1;
+let stageShiftPx = 0, stageShiftGoal = 0;
 
 function frame() {
-  const h = innerHeight, wide = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), t = wide / zoom;
-  camera.aspect = innerWidth / h;
-  const d = Math.max((fit.height * frameScale) / 2 / wide, (fit.width * frameScale) / 2 / (wide * camera.aspect));
+  const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
+  const wide = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), t = wide / zoom;
+  const fullAspect = w / h;
+  const effWidth = Math.max(320, w - Math.abs(stageShiftPx) * 2);
+  const effAspect = effWidth / h;
+  // Slightly tighter vertical framing on wide desktop monitors so the 3D model fills large screens impressively
+  const desktopFill = (w >= 1024 && effAspect > 1.22) ? 0.90 : 1.0;
+  camera.aspect = fullAspect;
+  const d = Math.max(
+    (fit.height * frameScale * desktopFill) / 2 / wide,
+    (fit.width * frameScale) / 2 / (wide * effAspect)
+  );
   camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(t));
   camera.position.set(TARGET.x, TARGET.y + CAMERA_RAISE, TARGET.z + d);
   camera.lookAt(TARGET);
+  if (Math.abs(stageShiftPx) > 0.25) {
+    camera.setViewOffset(w, h, stageShiftPx, 0, w, h);
+  } else {
+    camera.clearViewOffset();
+  }
   camera.updateProjectionMatrix();
-  view.half.set(d * wide * camera.aspect, d * wide);
+  view.half.set(d * wide * fullAspect, d * wide);
   metresPerPixel = 2 * d * t / h;
-  const reach = renderer.getPixelRatio() / metresPerPixel;
+  const dpr = renderer.getPixelRatio();
+  const reach = dpr / metresPerPixel;
   const fadeW = FADE_W * Math.max(1, frameScale * 1.06) * reach;
   const fadeH = fadeHeight * 0.95 * reach;
-  fade.value.set(innerWidth * renderer.getPixelRatio() / 2, h * renderer.getPixelRatio() / 2, fadeW, fadeH);
+  fade.value.set((w * 0.5 - stageShiftPx) * dpr, (h * 0.5) * dpr, fadeW, fadeH);
 }
 
 function resize() {
@@ -201,10 +217,43 @@ export function zoomBy(factor) {
   zoomGoal = THREE.MathUtils.clamp(zoomGoal * factor, 1, ZOOM_MAX);
 }
 
+export function setStageShift(px, immediate = false) {
+  const next = THREE.MathUtils.clamp(Number(px) || 0, 0, Math.max(0, innerWidth * 0.34));
+  stageShiftGoal = next;
+  if (immediate) {
+    stageShiftPx = next;
+    frame();
+  }
+}
+
+export function withCenteredStage(fn) {
+  const prevShift = stageShiftPx;
+  if (Math.abs(prevShift) > 0.25) {
+    stageShiftPx = 0;
+    frame();
+  }
+  try {
+    return fn();
+  } finally {
+    if (Math.abs(prevShift) > 0.25) {
+      stageShiftPx = prevShift;
+      frame();
+    }
+  }
+}
+
 export function easeZoom(dt) {
-  if (Math.abs(zoomGoal - zoom) <= ZOOM_DONE) return;
-  zoom += (zoomGoal - zoom) * Math.min(1, dt * ZOOM_EASE);
-  frame();
+  let dirty = false;
+  if (Math.abs(zoomGoal - zoom) > ZOOM_DONE) {
+    zoom += (zoomGoal - zoom) * Math.min(1, dt * ZOOM_EASE);
+    dirty = true;
+  }
+  if (Math.abs(stageShiftGoal - stageShiftPx) > 0.25) {
+    stageShiftPx += (stageShiftGoal - stageShiftPx) * Math.min(1, dt * 11);
+    if (Math.abs(stageShiftGoal - stageShiftPx) <= 0.25) stageShiftPx = stageShiftGoal;
+    dirty = true;
+  }
+  if (dirty) frame();
 }
 
 export function setZoom(level) {
