@@ -1,5 +1,19 @@
 # Verlauf / Changelog
 
+## v2.9.6 (02.01.2027)
+
+### Deutsch
+- **READMEs komplett aktualisiert (`README.md`, `README.en.md`):**
+  - Alle Funktionsangaben, Zähler und Badges auf den Stand von `v2.9.x` gebracht (22 animierte Hintergründe, 29 Kostüme, 20 Schnitte, 26 Muster, 8 Finishes, 7 3D-Saison-Partikeleffekte + Teufelsschwanz, 120-BPM-Tanz-Melodie, Wet Look / Oil Glow, PNG-Screenshots mit Wasserzeichen, Desktop-Seitenleiste, 24h-Länder-Rennen, Website-Download-Hub, Live-Demo-Link sowie transparentes Android-Badge `8.0+ (API 26 · Target 35)`) und veraltete Hinweise entfernt.
+- **Neue 3D-Vorschaubilder & Banner (`assets/banner-booboink*.png`, `assets/preview-booboink*.png`):**
+  - Komplett neu gestaltete deutsche und englische Banner sowie Desktop-+Android-Vorschaubilder mit direkt aus den echten `.glb`-Modellen gerenderten 3D-Ansichten, angedockter Desktop-Seitenleiste, Glas-Auswahlmenüs, 24h-Rennleiste und aktuellem HUD.
+
+### English
+- **Fully Updated Documentation (`README.md`, `README.en.md`):**
+  - Updated all feature counts, sections, and badges to `v2.9.x` (22 animated backdrops, 29 costumes, 20 cuts, 26 patterns, 8 finishes, 7 3D seasonal effects + Devil Tail, 120 BPM dance melody, Wet Look / Oil Glow, watermarked PNG screenshots, desktop sidebar, 24h Country Race, Website Download Hub, live demo badge, and clear `Android 8.0+ (API 26 · Target 35)` badge) and removed obsolete references.
+- **Brand-New Real 3D Showcase Banners & Previews (`assets/banner-booboink*.png`, `assets/preview-booboink*.png`):**
+  - Replaced all four DE/EN hero banners and Desktop + Android preview graphics with fresh showcase renders featuring the actual `.glb` 3D models, docked desktop sidebar, glass chip pickers, 24h race bar, and current HUD.
+
 ## v2.9.5 (01.01.2027)
 
 ### Deutsch
