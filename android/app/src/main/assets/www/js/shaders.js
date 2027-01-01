@@ -14,14 +14,40 @@ export const vertexShader = `
 ${VARYINGS}
 uniform float uLift;
 uniform int uMode;
+uniform vec3 uPokePos0, uPokeNorm0, uPokeParams0;
+uniform vec3 uPokePos1, uPokeNorm1, uPokeParams1;
 attribute vec4 color, slopeX, slopeY;
 #include <skinning_pars_vertex>
+void applySoftPoke(inout vec3 pos, inout vec3 nrm, vec3 pPos, vec3 pNorm, vec3 pPar) {
+  float D = pPar.x;
+  if (abs(D) < 0.00004) return;
+  float R = max(pPar.y, 0.012);
+  float B = pPar.z;
+  vec3 dVec = pos - pPos;
+  float projN = dot(dVec, pNorm);
+  float frontMask = smoothstep(-0.065, -0.004, projN);
+  if (frontMask <= 0.0001) return;
+  vec3 tVec = dVec - projN * pNorm;
+  float invR2 = 1.0 / (R * R);
+  float u = dot(tVec, tVec) * invR2;
+  if (u > 11.0) return;
+  float g1 = exp(-u);
+  float g2 = exp(-u * 0.34);
+  float disp = clamp((-D * g1 + B * (g2 - g1)) * frontMask, -0.022, 0.010);
+  pos += pNorm * disp;
+  vec3 grad = ((2.0 * (D + B) * g1 - 0.68 * B * g2) * invR2 * frontMask) * tVec;
+  nrm = normalize(nrm - grad * 0.82);
+}
 void main() {
   #include <beginnormal_vertex>
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <begin_vertex>
   #include <skinning_vertex>
+  if (abs(uPokeParams0.x) > 0.00004 || abs(uPokeParams1.x) > 0.00004) {
+    applySoftPoke(transformed, objectNormal, uPokePos0, uPokeNorm0, uPokeParams0);
+    applySoftPoke(transformed, objectNormal, uPokePos1, uPokeNorm1, uPokeParams1);
+  }
   vStrain = 0.0;
   if (uMode == STRESS) {
     ${areaChange}
