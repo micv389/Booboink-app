@@ -1,23 +1,40 @@
-// Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT)
-// What moves the springs: the motion sensor (native Android bridge or WebView devicemotion) and fingers dragging.
+// Booboink Universal Edition · micv389 · v2.3.0 — Fork von SlimeCodex/Booboink (MIT)
+// Motion sensor (native Android bridge or devicemotion), smooth spring dragging, and 2-finger 3D soft-poke denting.
 import * as THREE from "three";
-import { drive, nudge, springs } from "./physics.js";
+import { clearPokes, drive, getFigureSize, nudge, pokeSpring, releasePoke, setPoke, springs } from "./physics.js";
 import { GRAVITY } from "./shared.js";
 import { camera, metresPerPixel, view } from "./stage.js";
 
 const SHAKE_GAIN = 1.5, TILT_GAIN = 0.35, GRAVITY_BLEND = 0.04;
 const DRAG_GAIN = 6.0, DRAG_MEMORY_MS = 1000;
 let grip = { reach: 0, top: Infinity };
+let activeModel = null, activeBody = null;
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
 
 export const sensor = { raw: 0, good: 0, permission: "ready", felt: new THREE.Vector3() };
 
 const felt = sensor.felt, gravity = new THREE.Vector3(), point = new THREE.Vector3();
+const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const hitLocal = new THREE.Vector3(), hitNorm = new THREE.Vector3();
+const invModelMat = new THREE.Matrix4(), normalMat3 = new THREE.Matrix3();
 let nativeActive = false;
 let sensitivity = 1.0;
 
 export function setSensitivity(mult) {
   sensitivity = THREE.MathUtils.clamp(Number(mult) || 1.0, 0.3, 2.5);
+}
+
+export function setInputModel(model) {
+  activeModel = model;
+  activeBody = model?.getObjectByName("body") ?? null;
+  // Ensure generous bounds so raycasting hits even at XXL (175%) dynamic bone scale
+  if (activeBody) {
+    if (!activeBody.boundingSphere) activeBody.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0.08), 0.50);
+    else activeBody.boundingSphere.radius = Math.max(activeBody.boundingSphere.radius, 0.50);
+    if (!activeBody.boundingBox) activeBody.boundingBox = new THREE.Box3(new THREE.Vector3(-0.45, -0.45, -0.25), new THREE.Vector3(0.45, 0.45, 0.45));
+    else activeBody.boundingBox.expandByScalar(0.25);
+  }
+  clearPokes();
 }
 
 const pull = new URLSearchParams(location.search).get("pull");
@@ -65,10 +82,14 @@ addEventListener("click", (e) => {
 });
 
 const held = new Map();
+const slotOwner = [null, null];
 let draggedAt = -Infinity, sweep;
 
 export function resetGrip(figureGrip) {
   held.clear();
+  slotOwner[0] = null;
+  slotOwner[1] = null;
+  clearPokes();
   draggedAt = -Infinity;
   grip = figureGrip;
 }
@@ -88,7 +109,9 @@ export function dragging() {
 
 function springAt(x, y) {
   if ((innerHeight / 2 - y) * metresPerPixel + view.centre.y >= grip.top) return null;
-  let best = null, reach = grip.reach / metresPerPixel;
+  const sz = getFigureSize();
+  const reachMult = THREE.MathUtils.clamp(0.78 + 0.30 * sz, 0.80, 1.35);
+  let best = null, reach = (grip.reach * reachMult) / metresPerPixel;
   for (const s of springs) {
     s.bone.getWorldPosition(point).project(camera);
     const d = Math.hypot((point.x * 0.5 + 0.5) * innerWidth - x, (0.5 - point.y * 0.5) * innerHeight - y);
@@ -97,18 +120,85 @@ function springAt(x, y) {
   return best;
 }
 
+function raycastBody(clientX, clientY) {
+  if (!activeModel || !activeBody) return null;
+  ndc.set((clientX / innerWidth) * 2 - 1, -(clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObject(activeBody, false);
+  if (!hits.length) return null;
+  const hit = hits[0];
+  invModelMat.copy(activeModel.matrixWorld).invert();
+  hitLocal.copy(hit.point).applyMatrix4(invModelMat);
+  if (hit.face?.normal) {
+    normalMat3.getNormalMatrix(activeBody.matrixWorld);
+    hitNorm.copy(hit.face.normal).applyMatrix3(normalMat3).normalize();
+    normalMat3.getNormalMatrix(invModelMat);
+    hitNorm.applyMatrix3(normalMat3).normalize();
+  } else {
+    hitNorm.set(0, 0, 1);
+  }
+  return { localPos: hitLocal, localNorm: hitNorm, worldPoint: hit.point };
+}
+
+function allocSlot(pointerId) {
+  for (let i = 0; i < 2; i++) {
+    if (slotOwner[i] === null) {
+      slotOwner[i] = pointerId;
+      return i;
+    }
+  }
+  return -1;
+}
+
+function freeSlot(pointerId) {
+  for (let i = 0; i < 2; i++) {
+    if (slotOwner[i] === pointerId) {
+      slotOwner[i] = null;
+      releasePoke(i);
+    }
+  }
+}
+
 addEventListener("pointerdown", (e) => {
   if (e.target.closest?.("button, a, input, label, dialog, #settings-sheet, #settings-backdrop, #gear-btn, #bottom-bar, #counters, #update-toast, summary")) return;
-  held.set(e.pointerId, { spring: springAt(e.clientX, e.clientY), x: e.clientX, y: e.clientY });
+  const spring = springAt(e.clientX, e.clientY);
+  const slot = allocSlot(e.pointerId);
+  const hit = raycastBody(e.clientX, e.clientY);
+  if (slot >= 0 && hit) {
+    setPoke(slot, hit.localPos, hit.localNorm, 1.0);
+  }
+  if (spring && hit) {
+    pokeSpring(spring, hit.worldPoint, 1.0);
+  }
+  held.set(e.pointerId, { spring, slot, x: e.clientX, y: e.clientY });
 });
-for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => held.delete(e.pointerId));
+
+for (const type of ["pointerup", "pointercancel"]) {
+  addEventListener(type, (e) => {
+    held.delete(e.pointerId);
+    freeSlot(e.pointerId);
+  });
+}
+
 addEventListener("pointermove", (e) => {
   const finger = held.get(e.pointerId);
   if (!finger) return;
+  const dx = e.clientX - finger.x;
+  const dy = e.clientY - finger.y;
   if (finger.spring) {
     draggedAt = performance.now();
     const gain = metresPerPixel * DRAG_GAIN;
-    nudge(finger.spring, (e.clientX - finger.x) * gain, (finger.y - e.clientY) * gain);
+    nudge(finger.spring, dx * gain, -dy * gain);
+  }
+  if (finger.slot >= 0) {
+    const hit = raycastBody(e.clientX, e.clientY);
+    if (hit) {
+      const speedPx = Math.hypot(dx, dy);
+      const intensity = THREE.MathUtils.clamp(1.0 - speedPx * 0.014, 0.55, 1.0);
+      setPoke(finger.slot, hit.localPos, hit.localNorm, intensity);
+    } else {
+      releasePoke(finger.slot);
+    }
   }
   sweep?.(e.pointerId, finger.x, finger.y, e.clientX, e.clientY);
   finger.x = e.clientX;
