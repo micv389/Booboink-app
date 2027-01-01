@@ -2,6 +2,7 @@
 // Skin and fabric materials: realistic skin tones, 12 holiday costumes, 12 procedural patterns, 7 finishes, 16 clothing cuts.
 import * as THREE from "three";
 import { nearer, seeded } from "./shared.js";
+import { morphUniforms } from "./morph.js";
 import { pokeUniforms } from "./physics.js";
 import { OFF, fade } from "./stage.js";
 
@@ -1135,12 +1136,16 @@ float skinOcc = 1.0;
 #if defined( USE_COLOR_ALPHA ) || defined( USE_COLOR )
   // vColor.r = body AO * bikini contact shadow; vColor.g = exact pure body AO (zero bikini shadow)
   skinOcc = mix(vColor.r, vColor.g, uClearShade);
+  if (uFigureType > 0.5 && uAoLift > 0.001) {
+    float foldMask = smoothstep(-0.082, -0.056, vRest.y) * (1.0 - smoothstep(-0.025, 0.018, vRest.y));
+    skinOcc = mix(skinOcc, 1.0, uAoLift * (0.45 + 0.55 * foldMask));
+  }
   diffuseColor.rgb *= pow(vec3(max(skinOcc, 0.001)), vec3(0.82, 1.13, 1.25));
 #endif
 float areolaMask = 0.0;
 float montgomery = 0.0;
 if (uFigureType > 0.5) {
-  vec3 ap = vec3(abs(vRest.x), vRest.y, vRest.z) - vec3(0.0892, -0.0182, 0.1445);
+  vec3 ap = vec3(abs(vRest.x), vRest.y, vRest.z) - uAreolaCenter;
   float rAp = length(ap);
   float wobble = (lattice(vRest * 78.0).r - 0.5) * 0.0030 + (lattice(vRest * 185.0).g - 0.5) * 0.0013;
   float rEff = rAp + wobble;
@@ -1378,6 +1383,8 @@ export function materialFor(mesh, opts = {}) {
       uAreolaColor: { value: new THREE.Color(toneCfg.areola) },
       uNippleColor: { value: new THREE.Color(toneCfg.nipple) },
       uIntimateColor: { value: new THREE.Color(toneCfg.intimate) },
+      uAreolaCenter: morphUniforms.uAreolaCenter,
+      uAoLift: morphUniforms.uAoLift,
     };
     return finished(
       base(skinMatCfg, {}),
@@ -1385,7 +1392,7 @@ export function materialFor(mesh, opts = {}) {
         color: SKIN_COLOR,
         roughness: SKIN_ROUGHNESS,
         normal: SKIN_PORES,
-        cacheTag: `skin_v12_${figureKey}`,
+        cacheTag: `skin_v14_${figureKey}`,
       },
       extraUniforms
     );
