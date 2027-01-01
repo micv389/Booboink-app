@@ -1,5 +1,18 @@
 # Verlauf / Changelog
 
+## v2.7.2 (01.01.2027)
+
+### Deutsch
+- **Echte volumetrische 3D-Brustgrößen-Skalierung (`morph.js`, `look.js`, `stage.js`, `physics.js`, `main.js`):**
+  - **Komplett neu berechnet über das echte 3D-Brustwand-SDF:** Ersetzt die alte Z-Achsen-Verzerrung durch eine echte, gleichmäßige 3D-Volumenskalierung in **Breite (inkl. seitlicher Rundung/Sideboob), Höhe und Tiefe gleichzeitig**.
+  - **Natürlich bei Groß (`105 % – 175 %`):** Statt spitzer Kegel nach vorne wächst die gesamte Brust voll, rund und proportional nach außen, unten und vorne — inkl. sanfter Kamera-/Vignetten-Anpassung (`stage.js`), damit auch große Größen vollständig im Bild bleiben.
+  - **Natürlich bei Klein (`35 % – 95 %`):** Statt flachgedrückter Formen mit Dellen an der Außenseite schrumpfen Brust, Bikini-Cups und Träger gleichmäßig in allen 3 Dimensionen zu einer runden, straffen kleinen Form; der eingebrannte Falten- und Dekolleté-Schatten wird weich aufgehellt (`look.js`).
+
+### English
+- **True 3D Volumetric Breast Size Morphing (`morph.js`, `look.js`, `stage.js`, `physics.js`, `main.js`):**
+  - Replaced the previous Z-axis projection warp with a true isotropic 3D volumetric scale based on the exact 3D ribcage wall SDF from `body.py` — scaling width (including outer fullness), height, and depth proportionally together.
+  - Large sizes (`105% – 175%`) grow round and full without pointy cones, with automatic gentle camera/vignette framing (`stage.js`); small sizes (`35% – 95%`) shrink proportionally without flat areas, side dents, or phantom crease shadows (`look.js`).
+
 ## v2.7.1 (01.01.2027)
 
 ### Deutsch
