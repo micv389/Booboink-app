@@ -1137,8 +1137,11 @@ float skinOcc = 1.0;
   // vColor.r = body AO * bikini contact shadow; vColor.g = exact pure body AO (zero bikini shadow)
   skinOcc = mix(vColor.r, vColor.g, uClearShade);
   if (uFigureType > 0.5 && uFigureType < 1.5 && uAoLift > 0.001) {
-    float foldMask = smoothstep(-0.082, -0.056, vRest.y) * (1.0 - smoothstep(-0.025, 0.018, vRest.y));
-    skinOcc = mix(skinOcc, 1.0, uAoLift * (0.45 + 0.55 * foldMask));
+    float foldMask = smoothstep(-0.085, -0.054, vRest.y) * (1.0 - smoothstep(-0.022, 0.022, vRest.y));
+    float cleaveMask = (1.0 - smoothstep(0.010, 0.052, abs(vRest.x)))
+                     * smoothstep(-0.072, -0.012, vRest.y) * (1.0 - smoothstep(0.032, 0.085, vRest.y));
+    float liftZone = clamp(0.38 + 0.62 * max(foldMask, cleaveMask), 0.0, 1.0);
+    skinOcc = mix(skinOcc, 1.0, uAoLift * liftZone);
   }
   diffuseColor.rgb *= pow(vec3(max(skinOcc, 0.001)), vec3(0.82, 1.13, 1.25));
 #endif
@@ -1392,7 +1395,7 @@ export function materialFor(mesh, opts = {}) {
         color: SKIN_COLOR,
         roughness: SKIN_ROUGHNESS,
         normal: SKIN_PORES,
-        cacheTag: `skin_v15_${figureKey}`,
+        cacheTag: `skin_v16_${figureKey}`,
       },
       extraUniforms
     );
