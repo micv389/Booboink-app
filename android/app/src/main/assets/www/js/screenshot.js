@@ -1,6 +1,6 @@
-// Booboink Universal Edition · micv389 · v2.9.1 — Fork von SlimeCodex/Booboink (MIT)
-// Instant composite PNG screenshot capture (Background + Live 3D WebGL frame + optional glassmorphic
-// creator & site watermark bar) with direct download on Web/Desktop and native MediaStore export on Android.
+// Booboink Universal Edition · micv389 · v2.9.2 — Fork von SlimeCodex/Booboink (MIT)
+// Instant composite PNG screenshot capture (Background + Live 3D WebGL frame + optional balanced
+// top & bottom glassmorphic watermarks) with direct download on Web/Desktop and MediaStore export on Android.
 import { getBackgroundCanvas, paintBackdrop } from "./backgrounds.js";
 import { t } from "./i18n.js";
 import { withCenteredStage } from "./stage.js";
@@ -37,6 +37,12 @@ function buildFilename(figKey) {
   return `booboink-${figKey || "studio"}-${stamp}.png`;
 }
 
+function formatDateTag() {
+  const d = new Date();
+  const p2 = (n) => String(n).padStart(2, "0");
+  return `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()}`;
+}
+
 function roundedRectPath(ctx, x, y, rw, rh, r) {
   const rr = Math.min(r, rw * 0.5, rh * 0.5);
   ctx.beginPath();
@@ -65,7 +71,6 @@ function drawAppBadge(ctx, x, y, size) {
   ctx.lineWidth = Math.max(1, size * 0.032);
   ctx.stroke();
 
-  // Crisp Booboink stylized wave/w emblem centered in badge
   const cx = x + size * 0.5;
   const cy = y + size * 0.52;
   const s = size * 0.25;
@@ -89,18 +94,108 @@ function getLiveVersionTag() {
   } catch {
     // ignore
   }
-  return "v2.9.1";
+  return "v2.9.2";
 }
 
-function drawWatermark(ctx, w, h, { appVersion = "v2.9.1", themeLabel = "", bgLabel = "" } = {}) {
+function drawWatermark(ctx, w, h, { appVersion = "v2.9.2", themeLabel = "", bgLabel = "" } = {}) {
   const minD = Math.min(w, h);
   const u = Math.max(12, minD * 0.024);
   const portrait = w < h * 0.92;
   const fontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
   ctx.save();
+  ctx.textBaseline = "middle";
 
-  // 1. Subtle lower edge vignette so the glass watermark stays legible on bright scenes (Beach, Pool, Spring)
+  // Build scene/season label for the top header pill
+  const tagParts = [];
+  if (themeLabel && themeLabel !== "Standard") tagParts.push(themeLabel);
+  if (bgLabel && bgLabel !== "Studio" && !tagParts.includes(bgLabel)) tagParts.push(bgLabel);
+  const sceneTag = tagParts.length ? tagParts.join(" · ") : "3D Studio";
+  const dateTag = formatDateTag();
+
+  // ============================================================
+  // A. TOP HEADER PILL (fills empty upper canvas cleanly & frames the 3D shot!)
+  // ============================================================
+  const topVigH = Math.max(u * 5.2, h * 0.11);
+  const topVig = ctx.createLinearGradient(0, 0, 0, topVigH);
+  topVig.addColorStop(0, "rgba(10, 4, 10, 0.44)");
+  topVig.addColorStop(0.55, "rgba(10, 4, 10, 0.18)");
+  topVig.addColorStop(1, "rgba(10, 4, 10, 0)");
+  ctx.fillStyle = topVig;
+  ctx.fillRect(0, 0, w, topVigH);
+
+  const topMargin = Math.round(u * (portrait ? 1.15 : 0.95));
+  const topFontPx = Math.round(u * (portrait ? 0.68 : 0.72));
+  const dateFontPx = Math.round(u * (portrait ? 0.58 : 0.62));
+  ctx.font = `700 ${topFontPx}px ${fontStack}`;
+  const mainHeaderTxt = `BOOBOINK  ·  ${sceneTag.toUpperCase()}`;
+  const mainHeaderW = ctx.measureText(mainHeaderTxt).width;
+  ctx.font = `600 ${dateFontPx}px ${fontStack}`;
+  const dateW = ctx.measureText(dateTag).width;
+
+  const dotR = Math.round(u * 0.24);
+  const topPadX = Math.round(u * 0.92);
+  const topGap = Math.round(u * 0.58);
+  const divGap = Math.round(u * 0.62);
+  const maxTopW = w - Math.round(u * 1.9);
+  const showDate = (topPadX * 2 + dotR * 2 + topGap + mainHeaderW + divGap * 2 + dateW) <= maxTopW;
+  const topPillW = Math.min(
+    maxTopW,
+    Math.round(topPadX * 2 + dotR * 2 + topGap + mainHeaderW + (showDate ? (divGap * 2 + dateW) : 0))
+  );
+  const topPillH = Math.round(u * (portrait ? 2.15 : 2.05));
+  const topPillX = Math.round((w - topPillW) * 0.5);
+  const topPillY = topMargin;
+  const topCy = Math.round(topPillY + topPillH * 0.5);
+
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.36)";
+  ctx.shadowBlur = Math.round(u * 0.75);
+  ctx.shadowOffsetY = Math.round(u * 0.20);
+  roundedRectPath(ctx, topPillX, topPillY, topPillW, topPillH, topPillH * 0.5);
+  ctx.fillStyle = "rgba(24, 10, 20, 0.66)";
+  ctx.fill();
+  ctx.restore();
+
+  roundedRectPath(ctx, topPillX, topPillY, topPillW, topPillH, topPillH * 0.5);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+  ctx.lineWidth = Math.max(1, u * 0.045);
+  ctx.stroke();
+
+  // Subtle glowing accent dot on the left of the top pill
+  const dotCx = topPillX + topPadX + dotR;
+  ctx.save();
+  ctx.shadowColor = "rgba(244, 63, 110, 0.85)";
+  ctx.shadowBlur = Math.round(u * 0.45);
+  ctx.fillStyle = "#ff4d7e";
+  ctx.beginPath();
+  ctx.arc(dotCx, topCy, dotR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  const headerTxtX = dotCx + dotR + topGap;
+  ctx.font = `700 ${topFontPx}px ${fontStack}`;
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#f9effc";
+  ctx.fillText(mainHeaderTxt, headerTxtX, topCy + Math.round(u * 0.02));
+
+  if (showDate) {
+    const divX = Math.round(headerTxtX + mainHeaderW + divGap);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.lineWidth = Math.max(1, u * 0.045);
+    ctx.beginPath();
+    ctx.moveTo(divX, topPillY + Math.round(topPillH * 0.26));
+    ctx.lineTo(divX, topPillY + Math.round(topPillH * 0.74));
+    ctx.stroke();
+
+    ctx.font = `600 ${dateFontPx}px ${fontStack}`;
+    ctx.fillStyle = "rgba(222, 202, 234, 0.82)";
+    ctx.fillText(dateTag, divX + divGap, topCy + Math.round(u * 0.02));
+  }
+
+  // ============================================================
+  // B. BOTTOM CREATOR & WEBSITE GLASS PLAQUE
+  // ============================================================
   const vigH = Math.max(u * 7.2, h * 0.16);
   const vig = ctx.createLinearGradient(0, h - vigH, 0, h);
   vig.addColorStop(0, "rgba(10, 4, 10, 0)");
@@ -109,7 +204,6 @@ function drawWatermark(ctx, w, h, { appVersion = "v2.9.1", themeLabel = "", bgLa
   ctx.fillStyle = vig;
   ctx.fillRect(0, h - vigH, w, vigH);
 
-  // 2. Centered sleek glassmorphic bottom bar
   const marginX = Math.round(u * 0.95);
   const marginB = Math.round(u * 0.95);
   const barW = portrait
@@ -120,7 +214,6 @@ function drawWatermark(ctx, w, h, { appVersion = "v2.9.1", themeLabel = "", bgLa
   const barY = Math.round(h - marginB - barH);
   const radius = Math.round(u * 0.95);
 
-  // Soft shadow behind plaque
   ctx.save();
   ctx.shadowColor = "rgba(0, 0, 0, 0.42)";
   ctx.shadowBlur = Math.round(u * 0.9);
@@ -133,7 +226,6 @@ function drawWatermark(ctx, w, h, { appVersion = "v2.9.1", themeLabel = "", bgLa
   ctx.fill();
   ctx.restore();
 
-  // Glass border + subtle upper rose highlight line
   roundedRectPath(ctx, barX, barY, barW, barH, radius);
   ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
   ctx.lineWidth = Math.max(1, u * 0.05);
@@ -150,7 +242,6 @@ function drawWatermark(ctx, w, h, { appVersion = "v2.9.1", themeLabel = "", bgLa
   ctx.lineTo(barX + barW - radius, barY + Math.max(1, u * 0.04));
   ctx.stroke();
 
-  // 3. Icon & Text Geometry
   const padX = Math.round(u * 0.82);
   const iconS = Math.round(u * (portrait ? 2.15 : 2.08));
   const iconX = barX + padX;
@@ -163,15 +254,6 @@ function drawWatermark(ctx, w, h, { appVersion = "v2.9.1", themeLabel = "", bgLa
   const botRowY = Math.round(barY + barH * 0.72);
   const availW = Math.max(80, rightX - leftX);
 
-  ctx.textBaseline = "middle";
-
-  // Build subtle context tag (e.g. "Silvester · Feuerwerk") if distinct from defaults
-  const tagParts = [];
-  if (themeLabel && themeLabel !== "Standard") tagParts.push(themeLabel);
-  if (bgLabel && bgLabel !== "Studio" && !tagParts.includes(bgLabel)) tagParts.push(bgLabel);
-  const sceneTag = tagParts.join(" · ");
-
-  // --- Top Row: Left = "Booboink" + version pill (+ optional scene tag on desktop); Right = "booboink.micv389.de" ---
   const siteUrl = "booboink.micv389.de";
   const siteFontPx = Math.round(u * (portrait ? 0.78 : 0.86));
   ctx.font = `700 ${siteFontPx}px ${fontStack}`;
@@ -189,7 +271,6 @@ function drawWatermark(ctx, w, h, { appVersion = "v2.9.1", themeLabel = "", bgLa
   const brandW = ctx.measureText(brandTxt).width;
   ctx.fillText(brandTxt, leftX, topRowY);
 
-  // Version pill right beside "Booboink"
   const pillFontPx = Math.round(u * 0.56);
   ctx.font = `700 ${pillFontPx}px ${fontStack}`;
   const verW = ctx.measureText(appVersion).width;
@@ -210,29 +291,16 @@ function drawWatermark(ctx, w, h, { appVersion = "v2.9.1", themeLabel = "", bgLa
     ctx.fillStyle = "#ffe6ef";
     ctx.textAlign = "center";
     ctx.fillText(appVersion, pillX + pillW * 0.5, topRowY + Math.round(u * 0.02));
-
-    // On wide desktop bars, also place subtle scene/season pill next to version if space allows
-    if (!portrait && sceneTag) {
-      const tagX = pillX + pillW + Math.round(u * 0.45);
-      ctx.font = `600 ${Math.round(u * 0.60)}px ${fontStack}`;
-      const tagW = ctx.measureText(sceneTag).width;
-      if (tagX + tagW + minGap < rightX - siteW) {
-        ctx.textAlign = "left";
-        ctx.fillStyle = "rgba(225, 206, 236, 0.78)";
-        ctx.fillText(`·  ${sceneTag}`, tagX, topRowY);
-      }
-    }
   }
 
-  // --- Bottom Row: Left = Creator & Socials; Right = GitHub Repo (desktop) or Scene Tag (portrait) ---
   const subFontPx = Math.round(u * (portrait ? 0.58 : 0.62));
   ctx.font = `500 ${subFontPx}px ${fontStack}`;
   const fullCreator = "by micv389 · github.com/micv389 · x.com/micv389";
   const medCreator = "by micv389 · @micv389";
   const shortCreator = "by micv389";
 
-  const rightSub = portrait ? sceneTag : "github.com/micv389/Booboink-app";
-  const rightSubW = rightSub ? ctx.measureText(rightSub).width : 0;
+  const rightSub = portrait ? "Universal Edition" : "github.com/micv389/Booboink-app";
+  const rightSubW = ctx.measureText(rightSub).width;
 
   let chosenLeft = fullCreator;
   if (ctx.measureText(chosenLeft).width > availW) chosenLeft = medCreator;
@@ -243,7 +311,7 @@ function drawWatermark(ctx, w, h, { appVersion = "v2.9.1", themeLabel = "", bgLa
   ctx.fillStyle = "rgba(218, 198, 230, 0.86)";
   ctx.fillText(chosenLeft, leftX, botRowY);
 
-  if (rightSub && leftSubW + minGap + rightSubW <= availW) {
+  if (leftSubW + minGap + rightSubW <= availW) {
     ctx.textAlign = "right";
     ctx.fillStyle = "rgba(204, 182, 220, 0.68)";
     ctx.fillText(rightSub, rightX, botRowY);
