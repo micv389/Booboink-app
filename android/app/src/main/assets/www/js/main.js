@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.1 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.2 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -478,6 +478,7 @@ function hideResetConfirm() {
 }
 
 function setSheetOpen(open) {
+  document.body.classList.toggle("settings-open", open);
   sheet.classList.toggle("open", open);
   backdrop.classList.toggle("open", open);
   gearBtn.classList.toggle("open", open);
@@ -669,12 +670,17 @@ function syncSeasonBannerUI() {
       : t("seasonManual", evLabel);
   }
   if (seasonRibbon && seasonRibbonText) {
-    const showRibbon = Boolean(settings.autoSeason && ev && ev.theme && ev.theme !== "standard");
-    seasonRibbon.hidden = !showRibbon;
-    if (showRibbon) {
-      seasonRibbonText.textContent = evLabel;
+    const autoOn = Boolean(settings.autoSeason);
+    seasonRibbon.hidden = false;
+    seasonRibbon.classList.toggle("is-manual", !autoOn);
+    seasonRibbon.setAttribute("aria-pressed", String(autoOn));
+    if (autoOn) {
+      seasonRibbonText.textContent = t("seasonPillAuto", evLabel);
       const bg = SEASON_RIBBON_BG[ev.theme] || "linear-gradient(135deg, rgba(196, 35, 70, 0.90), rgba(148, 24, 54, 0.90))";
       seasonRibbon.style.setProperty("--ribbon-bg", bg);
+    } else {
+      seasonRibbonText.textContent = t("seasonPillOff");
+      seasonRibbon.style.removeProperty("--ribbon-bg");
     }
   }
 }
@@ -688,22 +694,23 @@ function syncAllDropdowns() {
   if (selFinish) selFinish.value = settings.finish;
 }
 
-if (toggleAutoSeason) {
-  toggleAutoSeason.addEventListener("change", () => {
-    settings.autoSeason = toggleAutoSeason.checked;
-    if (settings.autoSeason) {
-      applyAutoSeasonIfEnabled(false);
-      if (toggleSnow) toggleSnow.checked = settings.snow;
-      if (toggleBunnyTail) toggleBunnyTail.checked = settings.bunnyTail;
-      syncAllDropdowns();
-      syncColorSwatches();
-      syncPresetCards();
-      applyAllAppearance();
-    }
-    saveSettings();
-    syncSeasonBannerUI();
-  });
+function setAutoSeasonEnabled(nextOn) {
+  settings.autoSeason = Boolean(nextOn);
+  if (settings.autoSeason) {
+    applyAutoSeasonIfEnabled(false);
+    if (toggleSnow) toggleSnow.checked = settings.snow;
+    if (toggleBunnyTail) toggleBunnyTail.checked = settings.bunnyTail;
+    syncAllDropdowns();
+    syncColorSwatches();
+    syncPresetCards();
+    applyAllAppearance();
+  }
+  saveSettings();
+  syncSeasonBannerUI();
 }
+
+toggleAutoSeason?.addEventListener("change", () => setAutoSeasonEnabled(toggleAutoSeason.checked));
+seasonRibbon?.addEventListener("click", () => setAutoSeasonEnabled(!settings.autoSeason));
 
 function checkSeasonTick() {
   const prev = activeSeasonEvent?.id;
@@ -931,14 +938,28 @@ if (optBreathing) {
     setBreathingEnabled(settings.breathing);
   });
 }
-if (optDance) {
-  optDance.checked = Boolean(settings.danceMode);
-  optDance.addEventListener("change", () => {
-    settings.danceMode = optDance.checked;
-    saveSettings();
-    setDanceEnabled(settings.danceMode);
-  });
+const btnDanceQuick = document.getElementById("btn-dance-quick");
+function syncDanceUI() {
+  const on = Boolean(settings.danceMode);
+  if (optDance) optDance.checked = on;
+  if (btnDanceQuick) {
+    btnDanceQuick.classList.toggle("is-active", on);
+    btnDanceQuick.setAttribute("aria-pressed", String(on));
+  }
 }
+syncDanceUI();
+optDance?.addEventListener("change", () => {
+  settings.danceMode = optDance.checked;
+  saveSettings();
+  setDanceEnabled(settings.danceMode);
+  syncDanceUI();
+});
+btnDanceQuick?.addEventListener("click", () => {
+  settings.danceMode = !settings.danceMode;
+  saveSettings();
+  setDanceEnabled(settings.danceMode);
+  syncDanceUI();
+});
 btnHop?.addEventListener("click", () => triggerHop());
 btnShake?.addEventListener("click", () => triggerShake());
 
