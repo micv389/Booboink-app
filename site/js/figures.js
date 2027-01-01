@@ -60,8 +60,8 @@ export const FIGURES = {
     axis: -0.05,
     rig: {
       bones: ["bulge_shaft", "bulge_sac"], tips: ["tip_shaft", "tip_sac"],
-      hz: 1.88, damping: 0.145, spread: -0.16, travel: 0.023, gap: 0.014, radius: 0.048,
-      swing: 1.75, slide: 0.72, followHz: 2.85, followGain: 0.56, coupling: 34, drag: 3.4, driveGain: 0.92, stop: 0.35,
+      hz: 1.92, damping: 0.16, spread: -0.14, travel: 0.018, gap: 0.014, radius: 0.052,
+      swing: 0.88, slide: 0.88, followHz: 2.90, followGain: 0.48, coupling: 42, drag: 4.2, driveGain: 0.90, stop: 0.40,
     },
     grip: { reach: 0.115, top: 0.035 },
     heat: 0.42, film: 390, anatomy: "hips",
