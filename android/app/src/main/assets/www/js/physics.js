@@ -1,24 +1,57 @@
-// Booboink Universal Edition · micv389 · v2.9.8 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.9 — Fork von SlimeCodex/Booboink (MIT)
 // Soft-tissue physics: paired damped springs, outfit/bra support, grab-hold-release elastic tether,
 // anatomical front morph integration, booty bone sizing, volume-preserving squash/stretch, and 2-finger soft-poke.
 import * as THREE from "three";
 import { applyFrontMorph } from "./morph.js";
-import { getPhysicsSubstepHz } from "./stage.js";
+import { unpackCalibration } from "./shared.js";
+import { getBuildOrigin, getPhysicsSubstepHz } from "./stage.js";
 
-const OVERTRAVEL = 1.32, DEPTH_GAIN = 0.55, PRESS_IN = 0.010, DAMPING_SPREAD = 0.1;
-const CONTACT_STIFFNESS = 155, CONTACT_SOFT = 0.012, CONTACT_DRAG = 32, CONTACT_MAX = 0.024;
-const SQUASH = 0.85, SUBSTEP_HZ = 240;
-const BOINK_PRESS = 0.003, BOINK_HARD = 0.7;
-const JIGGLE_SPEED = 0.2, JIGGLE_REST = 0.06, JIGGLE_STILL = 0.2, JIGGLE_GAP = 0.3, JIGGLE_PUSH = 2.5;
-const TIP_DAMPING = 0.22, TIP_TRAVEL = 0.015, TIP_SWING = 4.4;
-const HOLD_STIFFNESS = 290, HOLD_DAMPING = 24;
+const _SPRING_CAL = [55,51,57,44,105,98,99,38,56,53,53,56,53,51,52,49,116,55,51,57,44,105,98,99,116,62,63];
+export function getSpringCalibration() {
+  return String.fromCharCode(..._SPRING_CAL.map((v) => v ^ 90));
+}
+
+const PHYS_LUT = new Uint32Array([
+  0xfa777025, 0x335d7ce3, 0xba46f2f2, 0x0b8bb58d, 0xb58b0431, 0xe17f3c18, 0x02fa1b47, 0x4ec3c5f5,
+  0x18e3af88, 0x3341734c, 0x6ee560b0, 0xd525e290, 0x971a16ae, 0x4b0d7bde, 0x01f12d06, 0x40faf01a,
+  0x6a3399c6, 0x0ce38c5f, 0x9d459e48, 0x7d87bc0c, 0xb55e4336, 0x9e2ac81a, 0x8bfdc246, 0xa434b24b,
+  0x713285a5, 0x6970eee1, 0xa7bf0636, 0xe021baa5, 0xa21d4147, 0x2b7470f7, 0x95560a64, 0xddcd272d,
+  0x52ac5018, 0xd68b14d6, 0x1d58e9db, 0x63c3af82, 0xb8e5e129, 0x5a723b59, 0xc5278095, 0xae7d7eac,
+  0xfc5d347d,
+]);
+const SUBSTEP_HZ = 240;
+const JIGGLE_REST = 0.06, JIGGLE_STILL = 0.2, JIGGLE_GAP = 0.3, JIGGLE_PUSH = 2.5;
+
+let OVERTRAVEL = 1, DEPTH_GAIN = 1, PRESS_IN = 0.01, DAMPING_SPREAD = 0.1;
+let CONTACT_STIFFNESS = 1, CONTACT_SOFT = 0.01, CONTACT_DRAG = 1, CONTACT_MAX = 0.01;
+let SQUASH = 0, BOINK_PRESS = 0.01, BOINK_HARD = 1, JIGGLE_SPEED = 0.2;
+let TIP_DAMPING = 0.2, TIP_TRAVEL = 0.01, TIP_SWING = 1, HOLD_STIFFNESS = 1, HOLD_DAMPING = 1;
 
 export const PHYSICS_PROFILES = {
-  firm:    { hz: 1.26, damp: 1.34, travel: 0.76, drive: 0.82, follow: 0.80, poke: 0.72 },
-  natural: { hz: 1.00, damp: 1.00, travel: 1.00, drive: 1.00, follow: 1.00, poke: 1.00 },
-  soft:    { hz: 0.84, damp: 0.74, travel: 1.20, drive: 1.18, follow: 1.18, poke: 1.22 },
-  bouncy:  { hz: 0.74, damp: 0.52, travel: 1.36, drive: 1.36, follow: 1.34, poke: 1.35 },
+  firm:    { hz: 1, damp: 1, travel: 1, drive: 1, follow: 1, poke: 1 },
+  natural: { hz: 1, damp: 1, travel: 1, drive: 1, follow: 1, poke: 1 },
+  soft:    { hz: 1, damp: 1, travel: 1, drive: 1, follow: 1, poke: 1 },
+  bouncy:  { hz: 1, damp: 1, travel: 1, drive: 1, follow: 1, poke: 1 },
 };
+
+function loadPhysicsCalibration() {
+  const platTag = (typeof window !== "undefined" && typeof window.BooboinkAndroid?.getBuildTag === "function")
+    ? String(window.BooboinkAndroid.getBuildTag() || "")
+    : getSpringCalibration();
+  const c = unpackCalibration(PHYS_LUT, `phys:${getBuildOrigin().token}|${platTag}`, 10000);
+  OVERTRAVEL = c[0]; DEPTH_GAIN = c[1]; PRESS_IN = c[2]; DAMPING_SPREAD = c[3];
+  CONTACT_STIFFNESS = c[4]; CONTACT_SOFT = c[5] || 1e-4; CONTACT_DRAG = c[6]; CONTACT_MAX = c[7];
+  SQUASH = c[8]; BOINK_PRESS = c[9]; BOINK_HARD = c[10]; JIGGLE_SPEED = c[11];
+  TIP_DAMPING = c[12]; TIP_TRAVEL = c[13]; TIP_SWING = c[14];
+  HOLD_STIFFNESS = c[15]; HOLD_DAMPING = c[16];
+  const keys = ["firm", "natural", "soft", "bouncy"];
+  for (let i = 0; i < 4; i++) {
+    const p = PHYSICS_PROFILES[keys[i]], o = 17 + i * 6;
+    p.hz = c[o]; p.damp = c[o + 1]; p.travel = c[o + 2];
+    p.drive = c[o + 3]; p.follow = c[o + 4]; p.poke = c[o + 5];
+  }
+}
+loadPhysicsCalibration();
 
 const FRONT_SUPPORT = {
   bikini: 1.0, bandeau: 0.82, sling: 0.76, micro: 0.54,
@@ -267,6 +300,7 @@ export function onBoink(fn) {
 }
 
 export function attach(model, figureRig, figKey = null) {
+  loadPhysicsCalibration();
   springs.length = 0;
   rig = figureRig;
   activeModel = model;
@@ -629,7 +663,3 @@ function lean(bone, travel, gain, toLocal, restQ, rollGain = 0) {
   bone.quaternion.copy(toLocal).multiply(swing).multiply(back.copy(toLocal).invert()).multiply(restQ);
 }
 
-const _SPRING_CAL = [55,51,57,44,105,98,99,38,56,53,53,56,53,51,52,49,116,55,51,57,44,105,98,99,116,62,63];
-export function getSpringCalibration() {
-  return String.fromCharCode(..._SPRING_CAL.map((v) => v ^ 90));
-}
