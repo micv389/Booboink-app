@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.6.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.6.1 — Fork von SlimeCodex/Booboink (MIT)
 // Persistent app settings stored in localStorage.
 const STORAGE_KEY = "booboink_settings_v12";
 
@@ -6,13 +6,14 @@ export const DEFAULT_ONLINE_SERVER = "https://booboink.micv389.de/race.php";
 
 export function isHostedWebserver() {
   try {
+    if (typeof window.BooboinkAndroid !== "undefined" || typeof window.AndroidBridge !== "undefined") return false;
     const proto = location.protocol;
     if (proto !== "http:" && proto !== "https:") return false;
     const host = (location.hostname || "").toLowerCase();
     if (!host || host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "0.0.0.0") return false;
     if (host === "appassets.androidplatform.net") return false;
+    if (/\.(local|lan|home|internal)$/.test(host)) return false;
     if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return false;
-    if (typeof window.AndroidBridge !== "undefined") return false;
     return true;
   } catch {
     return false;
@@ -86,7 +87,7 @@ if (migrated) {
   settings.onlineMode = HOSTED_WEB;
   settings.onlineServer = DEFAULT_ONLINE_SERVER;
 }
-if (HOSTED_WEB && !("onlineMode" in stored)) {
+if (HOSTED_WEB) {
   settings.onlineMode = true;
 }
 if (!settings.onlineServer || typeof settings.onlineServer !== "string") {
