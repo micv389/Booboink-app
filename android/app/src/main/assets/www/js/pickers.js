@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.4 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.0 — Fork von SlimeCodex/Booboink (MIT)
 // Custom glassmorphic inline pill-chip pickers replacing native fullscreen OS <select> modals:
 // - Stays compact inside the Settings sheet (full-width glass tray expanding smoothly under each row)
 // - Live 1-tap switching so you can cycle through cuts, patterns, themes & filters while watching the 3D view
@@ -89,11 +89,23 @@ const LOOK_DOTS = {
   "8": "linear-gradient(135deg, #38bdf8, #f43f5e)",
 };
 
+const FX_DOTS = {
+  none:     "linear-gradient(135deg, rgba(255,255,255,0.28), rgba(255,255,255,0.08))",
+  sparkles: "radial-gradient(circle, #ffffff 0 28%, #fbbf24 35%, #92400e 85%)",
+  confetti: "conic-gradient(#f43f5e, #fbbf24, #34d399, #38bdf8, #c084fc, #f43f5e)",
+  hearts:   "radial-gradient(circle, #ff85b3 0 38%, #e11d48 45%)",
+  petals:   "radial-gradient(circle, #fff0f6 0 38%, #f472b6 55%)",
+  leaves:   "linear-gradient(135deg, #fbbf24, #ea580c, #b91c1c)",
+  clovers:  "radial-gradient(circle, #4ade80 0 42%, #15803d 50%)",
+  bats:     "linear-gradient(135deg, #1e1b4b, #7e22ce 55%, #f97316)",
+};
+
 const DOT_MAPS = {
   "sel-theme": THEME_DOTS,
   "sel-pattern": PATTERN_DOTS,
   "sel-finish": FINISH_DOTS,
   "sel-look": LOOK_DOTS,
+  "sel-season-fx": FX_DOTS,
 };
 
 const instances = new Map();
@@ -206,7 +218,7 @@ function enhanceOne(selectEl) {
     chipGrid.innerHTML = "";
     const opts = [...selectEl.options];
     const curVal = selectEl.value;
-    const longLabels = selectEl.id === "sel-theme" || selectEl.id === "sel-pattern" || selectEl.id === "sel-look" || selectEl.id === "sel-male-cut";
+    const longLabels = selectEl.id === "sel-theme" || selectEl.id === "sel-pattern" || selectEl.id === "sel-look" || selectEl.id === "sel-male-cut" || selectEl.id === "sel-season-fx";
     chipGrid.classList.toggle("is-two-col", longLabels);
     chipGrid.classList.toggle("is-three-col", !longLabels);
 
