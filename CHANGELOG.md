@@ -1,5 +1,36 @@
 # Verlauf / Changelog
 
+## v2.9.0 (01.01.2027)
+
+### Deutsch
+- **12 neue Saison-Hintergründe & Live-Animation für alle 22 Szenen (`backgrounds.js`, `look.js`, `main.js`):**
+  - Neue atmosphärische Hintergründe passend zum Jahreskalender: *Feuerwerk* (Silvester / 4th of July / Bastille Day), *Weihnachten*, *Nordlichter* (Winter), *Valentinstag*, *Frühling*, *Sakura*, *Herbstwald*, *Halloween*, *Lichterfest* (Lunar New Year / Diwali), *Festival* (Karneval / Pride / Flower Power), *Wiesn* (Oktoberfest) und *Smaragd* (St. Patrick's Day).
+  - Bei aktiver **Kalender-Automatik** wechseln Hintergrund und passender Saison-Effekt ab sofort automatisch mit der Saison.
+  - **Sanfte Live-Animation:** Alle Szenen-Hintergründe sind jetzt per Offscreen-Basis-Cache flüssig und stromsparend animiert (Feuerwerks-Bursts, fließende Nordlichter, schwebende Herzen/Laternen/Blüten/Blätter, schwenkende Spotlights, Wasser-Kaustiken, funkelnde Sterne — optional unter *Szene → Animierte Hintergründe* schaltbar).
+- **120-BPM-Tanz-Melodie (`sound.js`, `main.js`):**
+  - Aktiviert man den **Tanz-Modus (120 BPM)** bei eingeschaltetem Ton, spielt ein 100 % lokal über Web Audio generierter Nu-Disco-/Pop-Groove (Kick, Clap, Hi-Hat, Oktav-Bassline & Synth-Melodie) exakt im 120-BPM-Takt mit und pausiert sauber beim Stummschalten oder im Hintergrund.
+- **Neue 3D-Saison-Effekte & Zubehör (`effects.js`, `anatomy.js`, `pickers.js`):**
+  - **7 neue 3D-Partikeleffekte** im Vordergrund (*Gold-Funken, Konfetti, Herzen, Blütenblätter, Herbstlaub, Kleeblätter, Fledermäuse*), die sanft auf Schütteln & Wackeln reagieren und sich automatisch an die Grafikstufe anpassen.
+  - **Neues 3D-Zubehör:** Animierter, glänzender **3D-Teufelsschwanz** (automatisch zu Halloween, jederzeit im Tab *Szene* schaltbar).
+- **Hautfarb-Fix bei Grafikstufe „Niedrig“ (`stage.js`, `i18n.js`):**
+  - Behält die vorgebackene PBR-Studio-Umgebung (`RoomEnvironment`) jetzt auch auf *Niedrig* bei — dadurch bleibt die Hautfarbe auf allen 5 Qualitätsstufen zu 100 % identisch (kein dunkles/rotstichiges Umspringen mehr).
+- **Aufgeräumter System-Tab (`index.html`, `updater.js`):**
+  - Entfernt das unnötige *Privat-Repo Token*-Feld aus den Einstellungen (Repo ist öffentlich).
+  - Der Bereich **Online & 24h-Länder-Rennen / Server** ist jetzt kompakt einklappbar inkl. Live-Status in der Kopfzeile.
+
+### English
+- **12 New Seasonal Backdrops & Live Animation Across All 22 Scenes (`backgrounds.js`, `look.js`, `main.js`):**
+  - Added 12 seasonal backdrops (*Fireworks, Christmas, Northern Lights, Valentine, Spring, Sakura, Autumn Forest, Halloween, Lanterns, Festival, Oktoberfest, Emerald*) automatically synced whenever Calendar Auto is active.
+  - Added smooth, battery-friendly offscreen-cached 2D animation to every scenic backdrop (firework bursts, flowing aurora, rising hearts/lanterns, drifting petals/leaves, sweeping spotlights, aquatic caustics, twinkling stars; toggleable under *Scene*).
+- **Synchronized 120 BPM Dance Mode Melody (`sound.js`, `main.js`):**
+  - Enabling **Dance Mode (120 BPM)** with sound active now plays an offline Web Audio Nu-Disco/Pop synth groove locked to the 120 BPM beat (auto-mutes with sound toggle or backgrounded tab).
+- **New 3D Seasonal Effects & Accessories (`effects.js`, `anatomy.js`, `pickers.js`):**
+  - Added **7 jiggle-reactive 3D foreground particle effects** (*Gold Sparkles, Confetti, Hearts, Blossom Petals, Autumn Leaves, Clovers, Bats*) plus an animated glossy **3D Devil Tail** accessory for Halloween.
+- **Fixed Skin Color Shift on "Low" Graphics Quality (`stage.js`, `i18n.js`):**
+  - Kept the pre-baked PBR `RoomEnvironment` active on *Low* quality so skin tone and fabric highlights stay 100% color-consistent across all 5 quality levels.
+- **Cleaner System Tab (`index.html`, `updater.js`):**
+  - Removed the obsolete *Private Repo Token* field and made the **Online & 24h Country Race / Server** section cleanly collapsible with a live status summary.
+
 ## v2.8.10 (01.01.2027)
 
 ### Deutsch
