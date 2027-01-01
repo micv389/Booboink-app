@@ -1,8 +1,9 @@
-// Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.9 — Fork von SlimeCodex/Booboink (MIT)
 // Instant composite PNG screenshot capture (Background + Live 3D WebGL frame) with direct download
 // on Web/Desktop and native MediaStore gallery export on Android WebView.
 import { getBackgroundCanvas, paintBackdrop } from "./backgrounds.js";
 import { t } from "./i18n.js";
+import { withCenteredStage } from "./stage.js";
 
 let toastTimer = null;
 
@@ -39,7 +40,7 @@ function buildFilename(figKey) {
 export async function captureScreenshot({ renderer, scene, camera, backgroundKey = "studio", figureKey = "front" }) {
   try {
     triggerShutterFlash();
-    renderer.render(scene, camera);
+    withCenteredStage(() => renderer.render(scene, camera));
     const glCanvas = renderer.domElement;
     const w = glCanvas.width || innerWidth;
     const h = glCanvas.height || innerHeight;
