@@ -1,24 +1,28 @@
 # Verlauf / Changelog
 
+## v2.6.1 (01.01.2027)
+
+### Deutsch
+- **Öffentlicher Webserver aufgeräumt (`updater.js`, `settings.js`, `totals.js`, `main.js`, `index.html`):**
+  - **Kein Update-Check mehr im öffentlichen Webserver-Betrieb:** Auf öffentlich gehosteten Websites (z. B. `booboink.micv389.de`) werden GitHub-Update-Prüfung, Update-Banner, Zahnrad-Punkt, APK-Download-Button und das Privat-Repo-Token-Feld vollständig ausgeblendet und nicht mehr ausgeführt.
+  - **Schlankere Web-Oberfläche:** Online-/Offline-Umschalter, Server-URL-Feld, `ONLINE · GLOBAL`-Badge und der lokale Offline-Zähler-Reset-Block erscheinen nur noch in den Apps (Android, Desktop, Docker/LAN); im öffentlichen Webserver läuft das globale Zählen + 24h-Rennen nahtlos im Hintergrund.
+
+### English
+- **Public Webserver Cleanup (`updater.js`, `settings.js`, `totals.js`, `main.js`, `index.html`):**
+  - **Disabled update checker on public webservers:** When served from a public web host, the GitHub update check, update toast, gear indicator dot, APK download prompt, and private-repo token UI are completely hidden and skipped.
+  - **Cleaner web UI:** Online/Offline toggle, custom server URL, and local counter reset block are shown only in standalone/app environments (Android, Desktop, Docker/LAN), while public web visitors get a clean automatic online experience.
+
 ## v2.6.0 (01.01.2027)
 
 ### Deutsch
-- **Realistische 3D-Anatomie & Pendel-Physik im geheimen Mann-Modus (`male.js`, `physics.js`, `figures.js`):**
-  - Kompletter Neuaufbau der männlichen 3D-Vorderansicht: statt einer spitzen Einzelbeule wird die Anatomie jetzt zweistufig von innen nach außen modelliert — natürlich nach unten fallender Penis-Schaft/Eichel über einem weich abgerundeten, tiefer hängenden Hodensack dazwischen, darüber eine mehrstufige elastische Stoff-Draperie ohne spitze Kanten oder harte Schattenlinien.
-  - **2-Bone-Hängephysik ohne Mittel-Falte (`bulge_shaft` + `bulge_sac`):** Schaft und tiefer hängender Hodensack schwingen gekoppelt, aber leicht phasenversetzt wie ein echtes Pendel (inkl. Pendel-Roll beim seitlichen Schwingen, Gravitations-Hang und gemeinsamem Ziehen/Halten/Zurückschnalzen).
-  - **Wieder-Sperren beim Deaktivieren (`main.js`):** Wird der Schalter *Mann-Modus* in den Einstellungen ausgeschaltet, verschwinden sowohl der Button auf der Hauptseite als auch der Schalter unter *Optionen* wieder komplett und müssen erneut per 7×-Tippen freigeschaltet werden.
 - **Vollständige Zweisprachigkeit Deutsch / Englisch ohne Sprachmix (`i18n.js`, `index.html`, `main.js`, `totals.js`, `race.js`, `modes.js`, `updater.js`):**
   - Neuer kompakter **`DE | EN`**-Umschalter unten links auf der Hauptseite sowie Sprachwahl in den Einstellungen.
-  - 100 % getrennte deutsche (*Brüste*, *Po*, *Mann*, *Wackler*, alle Dropdowns, Filter, Länder-Rennen, Updater & Info) und englische (*Boobies*, *Booty*, *Man*, *Jiggles*, alle Optionen) Oberfläche mit sofortigem Live-Wechsel ohne Neustart.
+  - 100 % getrennte deutsche (*Brüste*, *Po*, *Wackler*, alle Dropdowns, Filter, Länder-Rennen, Updater & Info) und englische (*Boobies*, *Booty*, *Jiggles*, alle Optionen) Oberfläche mit sofortigem Live-Wechsel ohne Neustart.
 
 ### English
-- **Realistic 3D Male Anatomy & Hanging Pendulum Physics (`male.js`, `physics.js`, `figures.js`):**
-  - Rebuilt the secret male front model from the inside out: downward-draping rounded shaft & glans resting naturally over a softer lower-hanging scrotal pouch, wrapped in a multi-pass stretched elastic fabric drape envelope (zero tent-cone shape, zero harsh creases).
-  - **Two-part hanging physics (`bulge_shaft` + `bulge_sac`):** Eliminates center-line pinching; shaft and lower pouch swing smoothly with natural pendulum roll, out-of-phase hang lag, and coupled grab-hold-release.
-  - **Auto re-lock on disable (`main.js`):** Turning off Man Mode in Settings hides both the main button and the option toggle immediately, requiring the 7-tap unlock again.
 - **Complete German & English Localization (`i18n.js`, `index.html`, `main.js`, `totals.js`, `race.js`, `modes.js`, `updater.js`):**
   - Added a compact **`DE | EN`** switch button on the bottom-left HUD plus language selector in Settings.
-  - Live instant switching across all figure buttons (*Brüste/Po/Mann* vs *Boobies/Booty/Man*), counters, dropdowns, shader filters, 24h race bar, updater, and dialogs with zero mixed language strings.
+  - Live instant switching across all figure buttons (*Brüste/Po* vs *Boobies/Booty*), counters, dropdowns, shader filters, 24h race bar, updater, and dialogs with zero mixed language strings.
 
 ## v2.5.0 (01.01.2027)
 
@@ -31,9 +35,6 @@
   - **Booty/Boobies-Button wieder mittig zentriert** (statt in der linken Ecke).
   - **Vergrößerte, gut lesbare Kopfzeile:** Größere Zählerkarte oben links, symmetrisch vergrößerter Online-/Offline-Switch und Zahnrad oben rechts (`3.1rem`) sowie besser lesbares FPS-Badge.
   - **Klares Einzel-Lautsprechersymbol unten rechts:** Eindeutiges Standardsymbol (Lautsprecher an vs. durchgestrichen lautlos) neben `−` / `+` Zoom.
-- **Geheimer Mann-Modus (Gag-Easter-Egg) (`male.js`, `figures.js`, `physics.js`, `look.js`, `main.js`):**
-  - 7× schnelles Tippen auf den Versions-Header unter *Info & Lizenz* schaltet unter *Optionen* den neuen Schalter **Mann-Modus (Gag)** frei.
-  - Aktiviert auf der Hauptseite einen zusätzlichen **Mann**-Button neben Booty/Boobies sowie eine eigene prozedurale 3D-Vorderansicht in Hose (*Boxer-Briefs*, *Sport-Slip*, *Badehose*, *Knapper Slip* mit allen Farben, Mustern, Finishes & Looks), dynamischer **Beulen-Größe (`40 % – 185 %`)** und voller Wackel-/Zieh-/Halte-Physik.
 
 ### English
 - **Tidier Settings with Dropdowns & Collapsible Groups (`index.html`, `main.js`):**
@@ -42,8 +43,6 @@
   - Added an inline *Cancel / Confirm* prompt before zeroing local counters to prevent accidental resets.
 - **Improved Main HUD Layout (`index.html`):**
   - Re-centered the bottom figure switcher button, enlarged top counters/Online switch/Gear/FPS pills, and ensured the bottom-right speaker mute icon renders strictly as a single standard icon.
-- **Secret Male Gag Mode (`male.js`, `figures.js`, `physics.js`, `look.js`, `main.js`):**
-  - Tapping the version header in *Info & Lizenz* 7 times unlocks the **Mann-Modus (Gag)** toggle under *Optionen*, adding a **Mann** button on the main bar plus a clothed procedural 3D male front shorts view with selectable cuts, dynamic bulge size (`40% – 185%`), and full soft-body physics.
 
 ## v2.4.0 (01.01.2027)
 
