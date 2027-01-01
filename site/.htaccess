@@ -17,10 +17,10 @@ Options -Indexes
 </IfModule>
 
 <IfModule mod_headers.c>
-  <FilesMatch "\.(html)$">
-    Header set Cache-Control "no-cache"
+  <FilesMatch "\.(html|js|mjs)$">
+    Header set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
-  <FilesMatch "\.(glb|js|svg|png)$">
+  <FilesMatch "\.(glb|svg|png)$">
     Header set Cache-Control "public, max-age=86400"
   </FilesMatch>
 </IfModule>
