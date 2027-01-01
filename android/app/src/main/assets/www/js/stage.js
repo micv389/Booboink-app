@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.2 — Fork von SlimeCodex/Booboink (MIT)
 // The stage: renderer, lights, camera framing, and selectable 5-tier performance/quality scaling.
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -15,7 +15,7 @@ const KEY = { color: OUTFIT.key, intensity: 3.0, from: [-1.3, 1.15, 0.98] };
 const FILL = { color: 0xdee8ff, intensity: 0.38, from: [0.9, 0.28, 1.0] };
 const RIM = { color: OUTFIT.rim, intensity: 2.05, from: [1.15, 0.5, -1.05] };
 const AMBIENT = { sky: 0xfff4ec, ground: 0xb4767c, intensity: 0.46 };
-const SHADOW = { size: 1024, bias: -0.0004, normalBias: 0.0017, intensity: 0.67, radius: 4, reach: 0.25, near: 0.5, far: 3 };
+const SHADOW = { size: 1024, bias: -0.0004, normalBias: 0.0017, intensity: 0.67, radius: 4, reach: 0.32, near: 0.5, far: 3 };
 const ROOM = { blur: 0.04, intensity: 0.24 };
 
 export const QUALITY_TIERS = [
@@ -166,8 +166,9 @@ function frame() {
   view.half.set(d * wide * camera.aspect, d * wide);
   metresPerPixel = 2 * d * t / h;
   const reach = renderer.getPixelRatio() / metresPerPixel;
-  fade.value.set(innerWidth * renderer.getPixelRatio() / 2, h * renderer.getPixelRatio() / 2, FADE_W * frameScale * reach,
-                 fadeHeight * frameScale * reach);
+  const fadeW = FADE_W * Math.max(1, frameScale * 1.06) * reach;
+  const fadeH = fadeHeight * 0.95 * reach;
+  fade.value.set(innerWidth * renderer.getPixelRatio() / 2, h * renderer.getPixelRatio() / 2, fadeW, fadeH);
 }
 
 function resize() {
