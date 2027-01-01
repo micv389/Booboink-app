@@ -1,9 +1,10 @@
-// Booboink Universal Edition · micv389 · v2.4.0 — Fork von SlimeCodex/Booboink (MIT)
-// Seamless anatomical 3D breast size morph (35%..175%) across body, cups, bands & ties simultaneously.
-// Uses the exact ribcage wall profile from model/booboink/body.py so small sizes flatten cleanly onto the chest
-// without separating from the bikini cups, and large sizes expand smoothly without midline self-intersection.
+// Booboink Universal Edition · micv389 · v2.7.2 — Fork von SlimeCodex/Booboink (MIT)
+// True 3D volumetric breast resizing (35%..175%) applied identically across body, cups, bands & ties.
+// Uses the exact 3D chest-wall SDF & anatomical breast influence field from model/booboink/body.py so
+// width (incl. sideboob), height, and depth scale proportionally in 3D without cones, dents, or cup separation.
 import * as THREE from "three";
 
+// Exact chest wall sections from model/booboink/body.py: [height(y), halfWidth(a), halfDepth(b), yCenter(yc)]
 const CHEST = [
   [-0.19, 0.120, 0.086, -0.006],
   [-0.12, 0.126, 0.090, -0.002],
@@ -28,6 +29,19 @@ for (let z = -0.19; z <= 0.210001; z += 0.02) {
   VU_YC.push(c0[3] + (c1[3] - c0[3]) * f);
 }
 
+// Precomputed anatomical breast axes from model/booboink/body.py (in Three.js coords: +X left, +Y up, +Z front)
+const YAW = (8.0 * Math.PI) / 180;
+const CYAW = Math.cos(YAW), SYAW = Math.sin(YAW);
+function makeBreastFrame(side) {
+  const fwd = new THREE.Vector3(side * SYAW * 0.078, -0.017, CYAW * 0.078).normalize();
+  const out = new THREE.Vector3(side * CYAW, 0, -SYAW);
+  const up = new THREE.Vector3().crossVectors(out, fwd).multiplyScalar(side);
+  if (up.y < 0) up.negate();
+  return { cx: side * 0.082, cy: 0.0, cz: 0.06689, fwd, out, up };
+}
+const FRAME_L = makeBreastFrame(1);
+const FRAME_R = makeBreastFrame(-1);
+
 const AREOLA_REST = new THREE.Vector3(0.0892, -0.0182, 0.1445);
 
 export const morphUniforms = {
@@ -40,7 +54,13 @@ function smoothstep(e0, e1, x) {
   return t * t * (3 - 2 * t);
 }
 
-function chestWallZ(x, y) {
+function smax(a, b, k) {
+  const h = THREE.MathUtils.clamp(0.5 + 0.5 * (b - a) / k, 0, 1);
+  return a + (b - a) * h + k * h * (1 - h);
+}
+
+// Exact 3D Euclidean signed distance to the superellipse ribcage wall (matches body.py wall())
+function chestWallSdf(x, y, z) {
   let ws = 0, a = 0, b = 0, yc = 0;
   for (let i = 0; i < ZU.length; i++) {
     const dy = (y - ZU[i]) / 0.03;
@@ -53,41 +73,120 @@ function chestWallZ(x, y) {
   a /= ws;
   b /= ws;
   yc /= ws;
-  const u = Math.min(Math.abs(x) / a, 0.9995);
-  return -yc + b * Math.pow(Math.max(0, 1 - Math.pow(u, 2.4)), 1 / 2.4);
+  const n = 2.4;
+  const u = Math.abs(x) / a;
+  const v = Math.abs((-z) - yc) / b;
+  const q = Math.max(Math.pow(Math.pow(u, n) + Math.pow(v, n), 1 / n), 1e-3);
+  const gu = Math.pow(u, n - 1) / a;
+  const gv = Math.pow(v, n - 1) / b;
+  const g = Math.pow(q, 1 - n) * Math.hypot(gu, gv) + 1e-9;
+  return Math.max((q - 1) / g, -0.08);
 }
 
-function computeFactors(x, y, z) {
+function chestWallGrad(x, y, z, out) {
+  const eps = 5e-4;
+  const gx = chestWallSdf(x + eps, y, z) - chestWallSdf(x - eps, y, z);
+  const gy = chestWallSdf(x, y + eps, z) - chestWallSdf(x, y - eps, z);
+  const gz = chestWallSdf(x, y, z + eps) - chestWallSdf(x, y, z - eps);
+  const len = Math.hypot(gx, gy, gz) + 1e-12;
+  out[0] = gx / len;
+  out[1] = gy / len;
+  out[2] = gz / len;
+}
+
+// Exact anatomical breast influence weight from body.py jiggle_weight()
+function breastWeight(x, y, z, fr) {
+  const dx = x - fr.cx, dy = y - fr.cy, dz = z - fr.cz;
+  const qr = dx * fr.out.x + dy * fr.out.y + dz * fr.out.z;
+  const qf = dx * fr.fwd.x + dy * fr.fwd.y + dz * fr.fwd.z;
+  const qu = dx * fr.up.x + dy * fr.up.y + dz * fr.up.z;
+  const across = qr / 0.078;
+  const along = qu / (qu > 0 ? 0.075 : 0.064);
+  const rho = Math.hypot(across, along);
+  const wide = smoothstep(-0.8, -0.2, along / Math.max(rho, 1e-9));
+  const none = 1.05 + (1.45 - 1.05) * wide;
+  return smoothstep(none, 0.75, rho) * smoothstep(-0.07, -0.02, qf);
+}
+
+function computeInfluence(x, y, z) {
+  const dWall = Math.max(0, chestWallSdf(x, y, z));
+  if (dWall <= 1e-6) return { w: 0, wWall: 0 };
+  const wAnat = breastWeight(x, y, z, x >= 0 ? FRAME_L : FRAME_R);
+  const wWall = smoothstep(0.0, 0.022, dWall);
+  const w = wWall * smoothstep(0.0, 0.55, wAnat);
+  return { w, wWall };
+}
+
+const _gradTmp = new Float64Array(3);
+
+function evalMorphPoint(x, y, z, w, wWall, sz, outArr, o3) {
+  const d = sz - 1.0;
   const ax = Math.abs(x);
   const side = x >= 0 ? 1 : -1;
-  const rx = (ax - 0.082) / 0.076;
-  const ry = y >= -0.008 ? (y + 0.008) / 0.095 : (y + 0.008) / 0.062;
-  const r = Math.hypot(rx, ry);
-  const moundMask = (1 - smoothstep(0.65, 1.25, r)) * smoothstep(0.002, 0.018, ax);
-  const zw = chestWallZ(x, y);
-  const flankFade = 1 - smoothstep(0.118, 0.152, ax);
-  const dz = Math.max(0, z - zw) * moundMask * (0.35 + 0.65 * flankFade);
-  const t = smoothstep(0.002, 0.056, dz);
-  return { ax, side, dz, t };
+
+  let kx, ky, kz, cx, cy, cz, shiftX, shiftY, shiftZ;
+  if (d > 0) {
+    // True 3D volumetric expansion: width (incl. sideboob), height, and depth grow together!
+    kx = 1.0 + d * 0.45;
+    ky = 1.0 + d * 0.50;
+    kz = 1.0 + d * 0.48;
+    cx = side * 0.079;
+    cy = 0.002;
+    cz = 0.066;
+    shiftX = side * (d * 0.011);
+    shiftY = -d * 0.011;
+    shiftZ = d * 0.003;
+  } else {
+    // True 3D volumetric contraction: width, height, and depth shrink smoothly together into a round petite dome!
+    kx = 1.0 + d * 0.55;
+    ky = 1.0 + d * 0.55;
+    kz = 1.0 + d * 0.65;
+    cx = side * 0.079;
+    cy = 0.006;
+    cz = 0.075;
+    shiftX = side * (d * 0.003);
+    shiftY = (-d) * 0.006;
+    shiftZ = 0.0;
+  }
+
+  const dx = (x - cx) * (kx - 1.0) + shiftX;
+  const dy = (y - cy) * (ky - 1.0) + shiftY;
+  const dz = (z - cz) * (kz - 1.0) + shiftZ;
+
+  let nx = x + w * dx;
+  if (d > 0 && ax > 0.002) {
+    const axRaw = side * nx;
+    nx = side * smax(axRaw, 0.0022, 0.014);
+  }
+  let ny = y + w * dy;
+  let nz = z + w * dz;
+
+  // Smooth non-penetration safety against the exact 3D ribcage wall when shrinking
+  if (d < 0 && wWall > 1e-4) {
+    const dNew = chestWallSdf(nx, ny, nz);
+    const pen = Math.max(0, 0.0012 * wWall - dNew) * wWall;
+    if (pen > 1e-6) {
+      chestWallGrad(nx, ny, nz, _gradTmp);
+      nx += _gradTmp[0] * pen;
+      ny += _gradTmp[1] * pen;
+      nz += _gradTmp[2] * pen;
+    }
+  }
+
+  outArr[o3] = nx;
+  outArr[o3 + 1] = ny;
+  outArr[o3 + 2] = nz;
 }
+
+const _ptTmp = new Float64Array(3);
 
 export function morphFrontPoint(pt, sz, out = new THREE.Vector3()) {
   const d = sz - 1.0;
   if (Math.abs(d) < 1e-4) return out.copy(pt);
-  const { x, y, z } = pt;
-  const { ax, side, dz, t } = computeFactors(x, y, z);
-  if (dz <= 1e-6) return out.set(x, y, z);
-  if (d < 0) {
-    const shrinkK = -d * 1.10;
-    const dx = d * 0.10 * (ax - 0.076) * t * side;
-    const dy = -d * 0.010 * Math.pow(t, 1.35);
-    return out.set(x + dx, y + dy, z - dz * shrinkK);
-  }
-  const growK = d * 0.96;
-  const radX = (ax - 0.078) * (d * 0.24 * t) + (d * 0.012 * t);
-  const axNew = ax > 0.002 ? Math.max(0.002, ax + radX) : ax;
-  const dy = (y + 0.006) * (d * 0.20 * t) - d * 0.014 * Math.pow(t, 1.2);
-  return out.set(side * axNew, y + dy, z + dz * growK);
+  const { w, wWall } = computeInfluence(pt.x, pt.y, pt.z);
+  if (w <= 1e-6) return out.copy(pt);
+  evalMorphPoint(pt.x, pt.y, pt.z, w, wWall, sz, _ptTmp, 0);
+  return out.set(_ptTmp[0], _ptTmp[1], _ptTmp[2]);
 }
 
 const cache = new WeakMap();
@@ -107,18 +206,16 @@ export function prepareFrontMorph(model) {
     const count = pos.count;
     const basePos = new Float32Array(pos.array);
     const baseNorm = norm ? new Float32Array(norm.array) : null;
-    const dzArr = new Float32Array(count);
-    const tArr = new Float32Array(count);
+    const wArr = new Float32Array(count);
+    const wWallArr = new Float32Array(count);
     const activeIdx = [];
 
     for (let i = 0; i < count; i++) {
-      const x = basePos[i * 3];
-      const y = basePos[i * 3 + 1];
-      const z = basePos[i * 3 + 2];
-      const { dz, t } = computeFactors(x, y, z);
-      dzArr[i] = dz;
-      tArr[i] = t;
-      if (dz > 1e-6) activeIdx.push(i);
+      const i3 = i * 3;
+      const { w, wWall } = computeInfluence(basePos[i3], basePos[i3 + 1], basePos[i3 + 2]);
+      wArr[i] = w;
+      wWallArr[i] = wWall;
+      if (w > 1e-5) activeIdx.push(i);
     }
 
     entries.push({
@@ -127,8 +224,8 @@ export function prepareFrontMorph(model) {
       geo,
       basePos,
       baseNorm,
-      dzArr,
-      tArr,
+      wArr,
+      wWallArr,
       activeIdx: new Uint32Array(activeIdx),
     });
   }
@@ -145,8 +242,7 @@ export function applyFrontMorph(model, sz) {
   if (Math.abs(clamped - state.appliedSize) < 0.0005) return false;
   state.appliedSize = clamped;
 
-  const d = clamped - 1.0;
-  const isRest = Math.abs(d) < 0.0008;
+  const isRest = Math.abs(clamped - 1.0) < 0.0008;
 
   for (const e of state.entries) {
     const posAttr = e.geo.attributes.position;
@@ -164,45 +260,13 @@ export function applyFrontMorph(model, sz) {
     arr.set(e.basePos);
     const act = e.activeIdx;
     const base = e.basePos;
-    const dzA = e.dzArr;
-    const tA = e.tArr;
+    const wA = e.wArr;
+    const wWA = e.wWallArr;
 
-    if (d < 0) {
-      const shrinkK = -d * 1.10;
-      const liftK = -d * 0.010;
-      const narrowK = d * 0.10;
-      for (let k = 0; k < act.length; k++) {
-        const i = act[k];
-        const i3 = i * 3;
-        const x = base[i3], y = base[i3 + 1], z = base[i3 + 2];
-        const ax = Math.abs(x);
-        const side = x >= 0 ? 1 : -1;
-        const dz = dzA[i];
-        const t = tA[i];
-        arr[i3] = x + narrowK * (ax - 0.076) * t * side;
-        arr[i3 + 1] = y + liftK * Math.pow(t, 1.35);
-        arr[i3 + 2] = z - dz * shrinkK;
-      }
-    } else {
-      const growK = d * 0.96;
-      const radK = d * 0.24;
-      const outShiftK = d * 0.012;
-      const yGrowK = d * 0.20;
-      const dropK = d * 0.014;
-      for (let k = 0; k < act.length; k++) {
-        const i = act[k];
-        const i3 = i * 3;
-        const x = base[i3], y = base[i3 + 1], z = base[i3 + 2];
-        const ax = Math.abs(x);
-        const side = x >= 0 ? 1 : -1;
-        const dz = dzA[i];
-        const t = tA[i];
-        const radX = (ax - 0.078) * (radK * t) + outShiftK * t;
-        const axNew = ax > 0.002 ? Math.max(0.002, ax + radX) : ax;
-        arr[i3] = side * axNew;
-        arr[i3 + 1] = y + (y + 0.006) * (yGrowK * t) - dropK * Math.pow(t, 1.2);
-        arr[i3 + 2] = z + dz * growK;
-      }
+    for (let k = 0; k < act.length; k++) {
+      const i = act[k];
+      const i3 = i * 3;
+      evalMorphPoint(base[i3], base[i3 + 1], base[i3 + 2], wA[i], wWA[i], clamped, arr, i3);
     }
 
     posAttr.needsUpdate = true;
@@ -211,7 +275,7 @@ export function applyFrontMorph(model, sz) {
 
   morphFrontPoint(AREOLA_REST, clamped, morphUniforms.uAreolaCenter.value);
   morphUniforms.uAoLift.value = clamped < 1.0
-    ? THREE.MathUtils.clamp((1.0 - clamped) * 0.86, 0, 0.56)
+    ? THREE.MathUtils.clamp((1.0 - clamped) * 0.92, 0, 0.62)
     : 0.0;
   return true;
 }
