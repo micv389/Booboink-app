@@ -12,6 +12,8 @@ export const DEFAULTS = {
   pattern: "stars",        // 18 procedural patterns
   finish: "auto",          // auto | fabric | velvet | satin | lace | fishnet | latex | glitter
   physicsProfile: "natural", // firm | natural | soft | bouncy
+  breastSize: 1.0,         // 0.35 (35%) .. 1.75 (175%)
+  bootySize: 1.0,          // 0.50 (50%) .. 1.65 (165%)
   areolaSize: "medium",    // small | medium | large
   nippleSize: "medium",    // small | medium | large
   nippleLength: "medium",  // flat | short | medium | long
@@ -47,6 +49,8 @@ settings.sound = false;
 if (settings.sheer && settings.finish === "auto") {
   settings.finish = "lace";
 }
+settings.breastSize = Math.min(1.75, Math.max(0.35, Number(settings.breastSize) || 1.0));
+settings.bootySize = Math.min(1.65, Math.max(0.50, Number(settings.bootySize) || 1.0));
 
 export function saveSettings() {
   try {
