@@ -52,6 +52,24 @@ export const FIGURES = {
     bell: { mesh: "bands", tail: 4 },
     cloth: true,
   },
+  male: {
+    procedural: "male",
+    name: "Mann",
+    icon: "M10 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM13.5 5.5L20 2m0 0h-4.5M20 2v4.5",
+    frame: { width: 0.375, height: 0.285, fade: 0.175, centre: -0.020 },
+    axis: -0.05,
+    rig: {
+      bones: ["bulge_L", "bulge_R"], tips: ["bulge_tip_L", "bulge_tip_R"],
+      hz: 1.85, damping: 0.13, spread: 0.05, travel: 0.032, gap: 0.006, radius: 0.046,
+      swing: 2.8, slide: 0.85, followHz: 3.1, followGain: 0.65, coupling: 36, drag: 3.4, driveGain: 0.96, stop: 0.25,
+    },
+    grip: { reach: 0.095, top: 0.035 },
+    heat: 0.40, film: 380, anatomy: "hips",
+    snow: ["body", "shorts"],
+    fur: { pieces: ["shorts"], waist: true },
+    bell: null,
+    cloth: false,
+  },
 };
 
 // festive adds the fur trim, the bell, the snow and the update label. key and rim are the colours of two lights.
