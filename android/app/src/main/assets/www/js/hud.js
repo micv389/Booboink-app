@@ -1,11 +1,12 @@
-// Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT)
-// Clean mobile HUD: loading bar, auto-hiding hint, optional FPS badge.
+// Booboink Universal Edition · micv389 · v2.7.0 — Fork von SlimeCodex/Booboink (MIT)
+// Clean HUD: loading bar, persistent system-aware hint, and FPS badge.
+import { onLangChange, t } from "./i18n.js";
 import { sensor } from "./input.js";
 import { settings } from "./settings.js";
 import { LITE, OFF, lowerQuality, quality, qualityPinned, renderer, zoomBy } from "./stage.js";
 import { words } from "./words.js";
 
-const WHEEL_GAIN = 0.001, HINT_AUTO_HIDE_MS = 3200;
+const WHEEL_GAIN = 0.001;
 const SLOW_FPS = 20, CRAWL_FPS = 8, SLOW_SECONDS = 3, SETTLE_MS = 3000, RELOAD_AFTER_MS = 1500;
 const DEBUG = location.search.includes("debug");
 
@@ -13,15 +14,37 @@ const hint = document.getElementById("hint"), fps = document.getElementById("fps
 const loading = document.getElementById("loading");
 
 let frames = 0, seenEvents = 0, judgeFrom = Infinity, slowFor = 0, lost = 0;
-let hintTimer = null;
+let interacted = false;
+
+export function detectHintKey() {
+  const ua = navigator.userAgent || "";
+  const isAndroidApp = typeof window.BooboinkAndroid !== "undefined";
+  const isPhone = isAndroidApp || /iPhone|iPod|Android.*Mobile/i.test(ua);
+  if (isPhone) return "hint";
+  const isTablet = /iPad|Android/i.test(ua) || (navigator.maxTouchPoints > 1 && /Mac/i.test(ua));
+  if (isTablet) return "hintTablet";
+  const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  return coarse ? "hint" : "hintDesktop";
+}
+
+export function updateHintText() {
+  if (!hint || DEBUG) return;
+  hint.textContent = t(detectHintKey());
+  hint.style.opacity = interacted ? "0.58" : "0.80";
+}
+
+onLangChange(updateHintText);
+updateHintText();
 
 export function setFpsVisible(visible) {
   if (fps) fps.hidden = !(DEBUG || visible);
 }
 setFpsVisible(settings.showFps);
 
-function hideHint() {
-  if (!DEBUG && hint) hint.style.opacity = 0;
+function softenHint() {
+  if (DEBUG || !hint || interacted) return;
+  interacted = true;
+  hint.style.opacity = "0.58";
 }
 
 export function countFrame() {
@@ -32,29 +55,26 @@ export function showLoading(fraction) {
   loading.firstElementChild.style.width = `${Math.min(fraction, 1) * 100}%`;
   loading.classList.toggle("done", fraction >= 1);
   if (fraction >= 1) {
-    if (hint && hint.textContent === words.notLoaded) hint.style.opacity = 0;
+    if (!DEBUG && hint) updateHintText();
     if (judgeFrom === Infinity) judgeFrom = performance.now() + SETTLE_MS;
-    if (!DEBUG && !hintTimer) {
-      hintTimer = setTimeout(hideHint, HINT_AUTO_HIDE_MS);
-    }
   }
 }
 
 export function loadFailed() {
   loading.classList.add("done");
   if (hint) {
-    hint.style.opacity = 1;
+    hint.style.opacity = "1";
     hint.textContent = words.notLoaded;
   }
 }
 
 addEventListener("wheel", (e) => zoomBy(Math.exp(-e.deltaY * WHEEL_GAIN)), { passive: true });
-addEventListener("pointerdown", () => hideHint());
+addEventListener("pointerdown", () => softenHint(), { passive: true });
 
 function goLite(why) {
   if (qualityPinned) return false;
   if (hint) {
-    hint.style.opacity = 1;
+    hint.style.opacity = "1";
     hint.textContent = why;
   }
   const lighter = new URLSearchParams(location.search);
@@ -67,7 +87,7 @@ renderer.domElement.addEventListener("webglcontextlost", () => {
   lost++;
   if (goLite(words.stopped)) return;
   if (hint) {
-    hint.style.opacity = 1;
+    hint.style.opacity = "1";
     hint.textContent = words.stoppedReload;
   }
 });
@@ -78,7 +98,7 @@ if (gl.isContextLost()) {
   lost++;
   loading.hidden = true;
   if (hint) {
-    hint.style.opacity = 1;
+    hint.style.opacity = "1";
     hint.textContent = words.notStarted;
   }
 }
@@ -99,7 +119,7 @@ setInterval(() => {
   }
   if (DEBUG && hint) {
     const canvas = renderer.domElement, drawn = renderer.info.render;
-    hint.style.opacity = 1;
+    hint.style.opacity = "1";
     hint.textContent = `https ${isSecureContext} | permission ${sensor.permission} | events ${sensor.raw} raw, `
       + `${rate}/s good | x ${felt.x.toFixed(1)} y ${felt.y.toFixed(1)} z ${felt.z.toFixed(1)} | quality ${quality}`
       + `${LITE ? " lite" : qualityPinned ? " held" : ""} | ${canvas.width}x${canvas.height} | `
