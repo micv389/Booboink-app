@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.2 — Fork von SlimeCodex/Booboink (MIT)
 // Motion sensor, hybrid elastic grab-hold-release + lively fast-swipe dragging, and 2-finger 3D soft-poke denting.
 import * as THREE from "three";
 import {
@@ -10,7 +10,7 @@ import { camera, metresPerPixel, view } from "./stage.js";
 
 const SHAKE_GAIN = 1.5, TILT_GAIN = 0.35, GRAVITY_BLEND = 0.04;
 const DRAG_GAIN = 5.4, DRAG_MEMORY_MS = 1000;
-const UI_IGNORE = "button, a, input, select, label, dialog, summary, #settings-sheet, #settings-backdrop, #gear-btn, #btn-screenshot, #snap-toast, #top-right-bar, #online-toggle-btn, #bottom-dock, #bottom-bar, #social-controls, #quick-controls, #counters, #season-ribbon, #race-bar, #race-tooltip, #update-toast";
+const UI_IGNORE = "button, a, input, select, label, dialog, summary, #settings-sheet, #settings-backdrop, #gear-btn, #btn-screenshot, #snap-toast, #season-ribbon, #stage-actions, #top-right-bar, #online-toggle-btn, #bottom-dock, #bottom-bar, #social-controls, #quick-controls, #counters, #season-ribbon, #race-bar, #race-tooltip, #update-toast";
 
 let grip = { reach: 0, top: Infinity };
 let activeModel = null, activeBody = null;
