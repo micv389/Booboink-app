@@ -205,29 +205,26 @@ export function releaseAllHolds() {
   for (const s of springs) s.held = false;
 }
 
-function frontGrowParams(sz) {
-  // Exact v2.3.0 GPU bone-scaling for sizes > 100% (round, smooth, crease-free 3D volume!)
-  const d = Math.max(0, sz - 1.0);
-  if (d < 1e-4) return null;
-  return {
-    sProj: 1.0 + d * 0.90,
-    sWidth: 1.0 + d * 0.44,
-    sHeight: 1.0 + d * 0.60,
-    shiftZ: d * 0.010,
-    shiftX: d * 0.025,
-    shiftY: -d * 0.011,
-  };
-}
-
 function rearSizeParams(sz) {
   const d = sz - 1.0;
+  if (d < 0) {
+    // Dent-free petite booty scaling: gentle uniform scale + inward tuck (eliminates upper-cheek pinch!)
+    return {
+      sProj: Math.max(0.76, 1.0 + d * 0.42),
+      sWidth: Math.max(0.84, 1.0 + d * 0.28),
+      sHeight: Math.max(0.86, 1.0 + d * 0.24),
+      shiftZ: d * 0.018,
+      shiftX: d * 0.004,
+      shiftY: -d * 0.006,
+    };
+  }
   return {
-    sProj: Math.max(0.50, 1.0 + d * (d < 0 ? 0.88 : 0.85)),
-    sWidth: Math.max(0.76, 1.0 + d * (d < 0 ? 0.40 : 0.46)),
-    sHeight: Math.max(0.74, 1.0 + d * (d < 0 ? 0.42 : 0.52)),
+    sProj: 1.0 + d * 0.85,
+    sWidth: 1.0 + d * 0.46,
+    sHeight: 1.0 + d * 0.52,
     shiftZ: d * 0.010,
-    shiftX: d * (d < 0 ? 0.004 : 0.012),
-    shiftY: -d * (d < 0 ? 0.004 : 0.007),
+    shiftX: d * 0.012,
+    shiftY: -d * 0.007,
   };
 }
 
@@ -401,18 +398,11 @@ function effectiveContactGeometry() {
     return { sp: null, effRestGap: restGap, effRadius, effGap, effContactMax };
   }
   if (activeFigKey === "front") {
-    const sp = frontGrowParams(sz);
-    if (sp) {
-      const effRestGap = restGap + 2 * sp.shiftX;
-      const effRadius = rig.radius * sp.sWidth;
-      const effGap = Math.max(0.004, rig.gap + 2 * sp.shiftX - 2 * rig.radius * (sp.sWidth - 1));
-      const effContactMax = CONTACT_MAX * THREE.MathUtils.clamp(0.55 + 0.45 * sz, 0.55, 1.35);
-      return { sp, effRestGap, effRadius, effGap, effContactMax };
-    }
+    // Full 35%..175% front sizing is handled geometrically via body.py SDF in morph.js (bones stay at neutral scale 1.0!)
     const d = sz - 1.0;
-    const effRadius = rig.radius * THREE.MathUtils.clamp(1.0 + d * 0.42, 0.68, 1.0);
-    const effGap = THREE.MathUtils.clamp(rig.gap - d * 0.012, 0.004, 0.032);
-    const effContactMax = CONTACT_MAX * THREE.MathUtils.clamp(0.55 + 0.45 * sz, 0.55, 1.0);
+    const effRadius = rig.radius * THREE.MathUtils.clamp(1.0 + d * 0.34, 0.72, 1.32);
+    const effGap = THREE.MathUtils.clamp(rig.gap - d * 0.010, 0.004, 0.030);
+    const effContactMax = CONTACT_MAX * THREE.MathUtils.clamp(0.55 + 0.45 * sz, 0.55, 1.35);
     return { sp: null, effRestGap: restGap, effRadius, effGap, effContactMax };
   }
   const sp = rearSizeParams(sz);
