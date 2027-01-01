@@ -143,6 +143,18 @@ function show(mode) {
   modeChangeHandler?.(mode, studio);
 }
 
+export function invalidateLookGeometryCache(model) {
+  const entry = views.get(model);
+  if (!entry) return;
+  for (const part of entry.meshes) {
+    if (part.triangles) { part.triangles.dispose?.(); part.triangles = null; }
+    if (part.strain) { part.strain.dispose?.(); part.strain = null; }
+  }
+  if (entry === view && uniforms.uMode.value !== MODE.STUDIO) {
+    show(uniforms.uMode.value);
+  }
+}
+
 export function flash(hard) {
   if (uniforms.uMode.value === MODE.THERMAL) uniforms.uFlash.value = hard ? 1 : SOFT_FLASH;
 }
