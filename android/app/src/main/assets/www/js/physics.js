@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.6.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.7.1 — Fork von SlimeCodex/Booboink (MIT)
 // Soft-tissue physics: paired damped springs, outfit/bra support, grab-hold-release elastic tether,
 // anatomical front morph integration, booty bone sizing, volume-preserving squash/stretch, and 2-finger soft-poke.
 import * as THREE from "three";
@@ -279,11 +279,12 @@ export function attach(model, figureRig, figKey = null) {
 
   rig.bones.forEach((name, i) => {
     const bone = model.getObjectByName(name);
+    const tip = model.getObjectByName(rig.tips[i]);
+    if (!bone || !tip) return;
     const world = bone.getWorldQuaternion(new THREE.Quaternion());
     const along = (axis) => new THREE.Vector3().setComponent(axis, 1).applyQuaternion(world);
     const ax0 = along(0), ax1 = along(1), ax2 = along(2);
     const side = [0, 1, 2].sort((p, q) => Math.abs(along(q).x) - Math.abs(along(p).x))[0];
-    const tip = model.getObjectByName(rig.tips[i]);
     const centre = bone.getWorldPosition(new THREE.Vector3());
     const sideSign = Math.sign(centre.x) || (i === 0 ? 1 : -1);
     springs.push({
@@ -302,7 +303,7 @@ export function attach(model, figureRig, figKey = null) {
       w: 1, zeta: 0.12,
     });
   });
-  restGap = springs[0].centre.distanceTo(springs[1].centre);
+  restGap = springs.length >= 2 ? springs[0].centre.distanceTo(springs[1].centre) : 0.08;
   updateSpringTuning();
   pose();
 }
@@ -405,16 +406,30 @@ function step(dt) {
     else s.shift.set(0, -suppSag, 0);
   }
 
-  const push = contact(effRestGap, effGap);
+  const isMale = activeFigKey === "male";
+  const push = isMale ? 0 : contact(effRestGap, effGap);
   const [a, b] = springs;
-  const coupScale = activeFigKey === "rear" ? (0.85 + 0.25 * currentSupport) : (Math.max(0, sz - 1.15) * 4.5);
+  const coupScale = activeFigKey === "rear" ? (0.85 + 0.25 * currentSupport) : isMale ? (4.0 * currentSupport) : (Math.max(0, sz - 1.15) * 4.5);
   const effCoupling = rig.coupling + coupScale;
   link.subVectors(b.x, a.x).multiplyScalar(effCoupling).addScaledVector(b.v, rig.drag).addScaledVector(a.v, -rig.drag);
-  if (press === 0) parted = true;
-  else if (parted && press > BOINK_PRESS) {
-    parted = false;
-    const speed = Math.max(0, -closing());
-    heard(speed > BOINK_HARD, speed);
+  if (isMale) {
+    press = 0;
+    const thighLimit = (0.0155 + 0.004 * sz) * (1.12 - 0.14 * currentSupport);
+    const swingX = Math.max(Math.abs(a.x.x), Math.abs(b.x.x));
+    const thighOver = Math.max(0, swingX - thighLimit);
+    if (thighOver === 0) parted = true;
+    else if (parted && thighOver > 0.0018) {
+      parted = false;
+      const spd = Math.max(Math.abs(a.v.x), Math.abs(b.v.x));
+      if (spd > 0.14) heard(spd > BOINK_HARD * 0.8, spd);
+    }
+  } else {
+    if (press === 0) parted = true;
+    else if (parted && press > BOINK_PRESS) {
+      parted = false;
+      const speed = Math.max(0, -closing());
+      heard(speed > BOINK_HARD, speed);
+    }
   }
 
   const sizeTravel = THREE.MathUtils.clamp(0.32 + 0.68 * sz, 0.32, 1.48);
@@ -454,8 +469,14 @@ function step(dt) {
       s.x.z = -pressInLimit;
       s.v.z = Math.max(s.v.z, 0);
     }
+    if (isMale) {
+      const maxUp = maxTravel * 0.62;
+      if (s.x.y > maxUp) { s.x.y = maxUp; s.v.y = Math.min(s.v.y, 0); }
+      const maxDown = -maxTravel * 0.78;
+      if (s.x.y < maxDown) { s.x.y = maxDown; s.v.y = Math.max(s.v.y, 0); }
+    }
   });
-  settle(effRestGap, effGap, effContactMax);
+  if (!isMale) settle(effRestGap, effGap, effContactMax);
   jiggle(dt);
 }
 
@@ -541,7 +562,7 @@ function pose() {
     s.shift.copy(sizeShift);
     offset.copy(s.x).multiplyScalar(rig.slide).add(sizeShift).applyQuaternion(s.toLocal);
     s.bone.position.copy(s.restP).add(offset);
-    lean(s.bone, s.x, rig.swing * swingScale, s.toLocal, s.restQ, isMale ? (idx === 1 ? 5.6 : 4.2) : 0);
+    lean(s.bone, s.x, rig.swing * swingScale, s.toLocal, s.restQ, isMale ? (idx === 1 ? 2.4 : 1.9) : 0);
 
     const vStretch = THREE.MathUtils.clamp((s.x.y * 1.15 - s.v.y * 0.020) * softStretchGain, -0.055, 0.055);
     const baseSX = sp ? sp.sWidth : 1.0;
@@ -565,7 +586,7 @@ function pose() {
     }
 
     s.tip.position.copy(s.tipP).add(offset.copy(s.y).applyQuaternion(s.tipToLocal));
-    lean(s.tip, s.y, TIP_SWING * (1.12 - 0.16 * currentSupport), s.tipToLocal, s.tipQ, isMale ? 6.5 : 0);
+    lean(s.tip, s.y, (isMale ? 2.1 : TIP_SWING) * (1.12 - 0.16 * currentSupport), s.tipToLocal, s.tipQ, isMale ? 2.2 : 0);
   });
 }
 
