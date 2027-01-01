@@ -1,5 +1,27 @@
 # Verlauf / Changelog
 
+## v2.8.2 (01.01.2027)
+
+### Deutsch
+- **Bikini-Träger, Mittelband, Seitenbänder & Schleifen wiederhergestellt (`look.js`):**
+  - Behobener GLSL-Shader-Fehler in `FX_TRIM_CORD` (nicht deklariertes `fibre` im Kordel-Shader führte zum Ausblenden aller Träger, Bänder und Schleifen) — alle Halterungen oben, in der Mitte, seitlich und am Po sitzen jetzt wieder gestochen scharf inkl. Kontrast-Farbunterstützung.
+- **Saubere Rand-Ausblendung & Schatten-Fix (`look.js`, `stage.js`, `backgrounds.js`, `figures.js`):**
+  - Behebt die harte rechteckige Kante und Rand-Schatten oben/unten/seitlich auf Hintergrund-Szenen sowie bei großen Brustgrößen: Der Rand-Fade blendet jetzt immer vollständig auf `0 %` aus, bleibt strikt innerhalb der Torso-Grenzen (unabhängig vom Kamera-Zoom/Skalierungsfaktor) und erhält größere Brüste komplett scharf.
+  - Vergrößertes Schatten-Frustum (`SHADOW.reach = 0,32`) sowie weichgezeichnete Bokeh-Verläufe für *Sunset* und *Nachtbrücke* ohne harte Balken hinter dem Modell.
+- **Direkt erreichbare Hauptbildschirm-Steuerung & aufgeräumte Bedienung (`index.html`, `main.js`, `i18n.js`):**
+  - **Kalender-Automatik auf der Hauptseite:** Die Saison-Plakette oben links unter dem Zähler ist jetzt direkt antippbar, um die Automatik jederzeit mit einem Tipp ein- oder auszuschalten (und liegt zusätzlich ganz oben im *Outfit*-Tab).
+  - **Hüpfen, Schütteln & Tanz direkt auf der Hauptseite:** Als dezente schwebende Buttons am rechten Bildschirmrand platziert, damit die volle 3D-Animation ohne verdeckendes Menü sichtbar bleibt.
+  - **Physik-Stil & Bewegung** stehen jetzt ganz oben im *Körper*-Tab; beim Öffnen der Einstellungen blenden die unteren HUD-Elemente sauber aus, sodass bei `0 %` Transparenz nichts mehr kollidiert.
+
+### English
+- **Restored All Bikini Straps, Center Tie, Side Bands & Bows (`look.js`):**
+  - Fixed a GLSL compilation error in `FX_TRIM_CORD` (`fibre` undefined in cord shaders) that hid all neck straps, center ties, side bands, and rear bows across the models; contrast trim coloring now works cleanly on every cord.
+- **Seamless Edge Feathering & Shadow Fix (`look.js`, `stage.js`, `backgrounds.js`, `figures.js`):**
+  - Eliminated hard rectangular torso cutout edges and edge shadow artifacts on scenic backgrounds and large sizes by always fading edges cleanly to zero alpha strictly inside the mesh borders, expanding the shadow frustum (`0.32`), and softening *Sunset* and *Night Bridge* backdrops.
+- **Direct Main-Screen Controls & Cleaner Settings Overlay (`index.html`, `main.js`, `i18n.js`):**
+  - Made the top-left seasonal badge directly tappable to toggle Calendar Auto on/off from the main screen (also moved to the top of the *Outfit* tab).
+  - Moved **Hop**, **Shake**, and **Dance (120 BPM)** to subtle floating buttons on the right edge of the main screen so animations play unobstructed; moved **Physics Style** to the top of the *Body* tab and auto-hid lower HUD elements while Settings is open.
+
 ## v2.8.1 (01.01.2027)
 
 ### Deutsch
