@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v2.7.3 (01.01.2027)
+
+### Deutsch
+- **Brustfalten-Anker bei kleinen Größen (`morph.js`):**
+  - Verankert die vertikale 3D-Verkleinerung (`35 % – 95 %`) direkt an der Unterbrustfalte (`cy = -0,042 m`), sodass Bikini-Cups bei sehr kleinen Größen bündig an der Falte sitzen bleiben und kein Hautwulst mehr unter dem Cup hervorschaut — bei 0 invertierten Körper-Dreiecken und weicher, runder Form in allen Ansichten.
+
+### English
+- **Inframammary Crease Anchor for Small Sizes (`morph.js`):**
+  - Anchored vertical contraction (`35% – 95%`) near the inframammary crease (`cy = -0.042 m`) so bikini cups remain flush with the lower fold without leaving exposed skin below the cup rim, preserving smooth round 3D proportions with zero inverted body triangles.
+
 ## v2.7.2 (01.01.2027)
 
 ### Deutsch
