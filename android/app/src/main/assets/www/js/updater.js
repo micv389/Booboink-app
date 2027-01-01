@@ -1,6 +1,6 @@
-// Booboink Universal Edition · micv389 · v2.2.1 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.4.0 — Fork von SlimeCodex/Booboink (MIT)
 // Universal GitHub Update Checker & Notification UI (works on Desktop/Docker via /api/update and natively on Android WebView).
-const DEFAULT_VERSION = "2.2.1";
+const DEFAULT_VERSION = "2.4.0";
 const UPDATE_REPO = "micv389/Booboink-app";
 const CACHE_KEY = "booboink_update_cache_v1";
 const DISMISS_KEY = "booboink_update_dismissed_v1";
