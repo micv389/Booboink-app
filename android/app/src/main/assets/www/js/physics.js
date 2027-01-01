@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.7.1 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.7.2 — Fork von SlimeCodex/Booboink (MIT)
 // Soft-tissue physics: paired damped springs, outfit/bra support, grab-hold-release elastic tether,
 // anatomical front morph integration, booty bone sizing, volume-preserving squash/stretch, and 2-finger soft-poke.
 import * as THREE from "three";
@@ -383,7 +383,7 @@ function effectiveContactGeometry() {
   const sz = getFigureSize(activeFigKey);
   if (activeFigKey === "front" || activeFigKey === "male") {
     const d = sz - 1.0;
-    const effRadius = rig.radius * THREE.MathUtils.clamp(1.0 + d * 0.28, 0.78, 1.24);
+    const effRadius = rig.radius * THREE.MathUtils.clamp(1.0 + d * 0.45, 0.64, 1.36);
     const effGap = THREE.MathUtils.clamp(rig.gap - d * 0.008, 0.004, 0.028);
     const effContactMax = CONTACT_MAX * THREE.MathUtils.clamp(0.55 + 0.45 * sz, 0.55, 1.35);
     return { sp: null, effRestGap: restGap, effRadius, effGap, effContactMax };
