@@ -8,3 +8,7 @@ Booboink Universal Edition steht unter der **MIT-Lizenz** (`LICENSE`) und basier
 - **PyInstaller** (GPL-2.0 with Bootloader Exception) — Bündeln der eigenständigen Windows/macOS/Linux-Binaries (https://github.com/pyinstaller/pyinstaller)
 - **certifi** (MPL-2.0) — Mozilla CA-Zertifikatsbündel für sichere HTTPS-Verbindungen zur GitHub API (https://github.com/certifi/python-certifi)
 - **AndroidX (`appcompat`, `webkit`)** (Apache License 2.0) — Native Android-WebView-Shell (https://developer.android.com/jetpack/androidx)
+
+## Inspiration
+
+- **MIRAVA** (MIT License) — https://github.com/0xMiraqle/MIRAVA (UI- & Feature-Inspiration für Hintergründe, Screenshot-Export, Schnell-Looks, Haut-Details & Aktions-Buttons)
