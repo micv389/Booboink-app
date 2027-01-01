@@ -1,5 +1,26 @@
 # Verlauf / Changelog
 
+## v2.3.0 (01.01.2027)
+
+### Deutsch
+- **Soft-Tissue-Physik-Upgrade & lokale 3D-Touch-Delle für Boobies & Booty (`physics.js`, `input.js`, `look.js`, `shaders.js`, `modes.js`):**
+  - **2-Finger Soft-Poke-Delle:** Antippen und Halten drückt das Gewebe direkt an der 3D-Berührungsstelle elastisch ein (inkl. leichtem Volumen-Randwulst, analytischer 3D-Normalen-Schattierung und federndem Rückprall beim Loslassen) — funktioniert synchron für Haut & Bikini-Stoff sowohl im Studio-Look als auch in allen 8 Effekt-Looks.
+  - **Outfit- & BH-abhängiger Halt:** Volle Bikinis stützen straffer mit weniger Durchhängen; knappe Schnitte, *Pasties* und *Ohne* schwingen freier, weicher und reagieren realistischer auf Schwerkraft und Neigung.
+  - **Volumen-erhaltendes Squash & Stretch:** Verbesserte Gewebe-Elastizität beim Zusammenprall (*Boink*) und sanfte Sekundär-Welle beim Nachschwingen.
+- **Dynamische Brustgröße (`35 % – 175 %`) & Po-Größe (`50 % – 165 %`) (`index.html`, `main.js`, `physics.js`, `anatomy.js`, `settings.js`):**
+  - Neue Live-Schieberegler mit `−` / `+` / `1x`-Reset und Schnell-Presets (`XS` bis `XXL`) direkt in den Einstellungen, dauerhaft gespeichert.
+  - Richtungsabhängige Bone-Skalierung bewegt Haut, alle Kleidungsschnitte, Pelzbesatz und Schnee nahtlos mit — ohne Überlappung an der Mittelachse.
+  - **Größen-gekoppelte Physik & 3D-Nippel-Kompensation:** Größere Größen schwingen spürbar schwerer und kollidieren realistischer; sehr kleine Größen bleiben straff und kontrolliert. Die 3D-Nippel werden vom Bone-Scale entkoppelt und bleiben bei jeder Größe rund und exakt zentriert.
+
+### English
+- **Soft-Tissue Physics Upgrade & Local 3D Soft-Poke Indentation for Boobies & Booty (`physics.js`, `input.js`, `look.js`, `shaders.js`, `modes.js`):**
+  - **2-Finger Viscoelastic Soft-Poke:** Pressing on the surface softly indents both skin and cloth with a volume-preserving rim bulge, analytical 3D normal shading, and elastic rebound across Studio and all 8 shader looks.
+  - **Outfit & Bra Support Physics:** Full bikinis provide firmer support and less sag; minimal cuts and bare mode swing more freely with natural gravity response.
+  - **Volume-Preserving Squash & Stretch:** Enhanced recoil and secondary ripple on bounces and impacts.
+- **Dynamic Breast Size (`35% – 175%`) & Booty Size (`50% – 165%`) (`index.html`, `main.js`, `physics.js`, `anatomy.js`, `settings.js`):**
+  - Added live sliders with `−` / `+` / `1x` reset and `XS`–`XXL` presets in Settings (persisted in `localStorage`).
+  - Physics mass, frequency, travel, and collision gap automatically scale with size, while 3D nipples stay round and flush across the full range.
+
 ## v2.2.1 (31.12.2026)
 
 ### Deutsch
