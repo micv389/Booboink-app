@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.6.1 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.7.0 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: manages figures (Boobies, Booty + secret Male gag), tidy dropdown settings, reset confirmation,
 // online 24h country race, dynamic sizing, 3D anatomy, and quick HUD controls.
 import * as THREE from "three";
@@ -236,11 +236,13 @@ function syncBottomFigureButtons() {
   const nextFemale = FIGURES[nextFemaleKey];
   turn.querySelector("path").setAttribute("d", nextFemale.icon);
   turn.lastElementChild.textContent = figureLabel(nextFemaleKey);
+  const showMale = Boolean(settings.secretUnlocked && settings.maleMode);
   if (turnMale) {
-    turnMale.hidden = !(settings.secretUnlocked && settings.maleMode);
+    turnMale.hidden = !showMale;
     turnMale.classList.toggle("is-active", k === "male");
     if (turnMale.lastElementChild) turnMale.lastElementChild.textContent = figureLabel("male");
   }
+  document.body.classList.toggle("has-male-btn", showMale);
   document.title = `Booboink: ${figureLabel(k)}`;
 }
 
@@ -487,15 +489,42 @@ function syncSkinSwatches() {
 // 1b. Automatic Calendar Season & Holiday Outfit Switch
 const toggleAutoSeason = document.getElementById("opt-auto-season");
 const autoSeasonBadge = document.getElementById("auto-season-badge");
+const seasonRibbon = document.getElementById("season-ribbon");
+const seasonRibbonText = document.getElementById("season-ribbon-text");
+
+const SEASON_RIBBON_BG = {
+  christmas: "linear-gradient(135deg, rgba(196, 30, 58, 0.92), rgba(148, 18, 42, 0.92))",
+  newyear: "linear-gradient(135deg, rgba(186, 134, 24, 0.92), rgba(138, 88, 14, 0.92))",
+  valentine: "linear-gradient(135deg, rgba(214, 46, 110, 0.92), rgba(158, 24, 78, 0.92))",
+  easter: "linear-gradient(135deg, rgba(156, 86, 198, 0.90), rgba(114, 56, 158, 0.90))",
+  halloween: "linear-gradient(135deg, rgba(214, 92, 22, 0.92), rgba(158, 56, 12, 0.92))",
+  stpatrick: "linear-gradient(135deg, rgba(22, 148, 84, 0.92), rgba(14, 106, 60, 0.92))",
+  sakura: "linear-gradient(135deg, rgba(216, 106, 148, 0.90), rgba(176, 72, 112, 0.90))",
+  winter: "linear-gradient(135deg, rgba(46, 128, 196, 0.90), rgba(28, 88, 148, 0.90))",
+  spring: "linear-gradient(135deg, rgba(64, 156, 98, 0.90), rgba(42, 118, 72, 0.90))",
+  summer: "linear-gradient(135deg, rgba(224, 96, 68, 0.92), rgba(176, 64, 44, 0.92))",
+  autumn: "linear-gradient(135deg, rgba(188, 92, 34, 0.90), rgba(142, 62, 22, 0.90))",
+  oktoberfest: "linear-gradient(135deg, rgba(34, 116, 192, 0.92), rgba(22, 82, 148, 0.92))",
+  pride: "linear-gradient(135deg, rgba(196, 56, 132, 0.92), rgba(92, 72, 196, 0.92))",
+};
 
 function syncSeasonBannerUI() {
   if (toggleAutoSeason) toggleAutoSeason.checked = Boolean(settings.autoSeason);
+  const ev = activeSeasonEvent;
+  const evLabel = optionLabel("theme", ev.theme, ev.label);
   if (autoSeasonBadge) {
-    const ev = activeSeasonEvent;
-    const evLabel = optionLabel("theme", ev.theme, ev.label);
     autoSeasonBadge.textContent = settings.autoSeason
       ? t("seasonActive", evLabel, ev.range)
       : t("seasonManual", evLabel);
+  }
+  if (seasonRibbon && seasonRibbonText) {
+    const showRibbon = Boolean(settings.autoSeason && ev && ev.theme && ev.theme !== "standard");
+    seasonRibbon.hidden = !showRibbon;
+    if (showRibbon) {
+      seasonRibbonText.textContent = evLabel;
+      const bg = SEASON_RIBBON_BG[ev.theme] || "linear-gradient(135deg, rgba(196, 35, 70, 0.90), rgba(148, 24, 54, 0.90))";
+      seasonRibbon.style.setProperty("--ribbon-bg", bg);
+    }
   }
 }
 
@@ -890,11 +919,13 @@ for (const b of sensButtons) {
   });
 }
 
+document.body.classList.toggle("counters-hidden", !settings.showCounters);
 toggleCounters.checked = settings.showCounters;
 toggleCounters.addEventListener("change", () => {
   settings.showCounters = toggleCounters.checked;
   saveSettings();
   setCountersVisible(settings.showCounters);
+  document.body.classList.toggle("counters-hidden", !settings.showCounters);
 });
 
 toggleFps.checked = settings.showFps;
@@ -1066,12 +1097,7 @@ resetConfirmBtn?.addEventListener("click", () => {
 });
 
 
-// 13. Bilingual DE / EN Switch (Main Bottom-Left Pill + Settings Segmented Control)
-const langToggleBtn = document.getElementById("lang-toggle-btn");
-const langPillDe = document.getElementById("lang-pill-de");
-const langPillEn = document.getElementById("lang-pill-en");
-const langButtons = [...document.querySelectorAll("[data-lang]")];
-
+// 13. Automatic Language Sync (German for DACH / de-* locales, English globally) & Social Links
 function relabelDropdownOptions() {
   if (selTheme) {
     for (const opt of selTheme.options) opt.textContent = optionLabel("theme", opt.value, opt.textContent);
@@ -1104,10 +1130,6 @@ function relabelDropdownOptions() {
 }
 
 function syncLangUI() {
-  const lang = getLang();
-  langPillDe?.classList.toggle("active", lang === "de");
-  langPillEn?.classList.toggle("active", lang === "en");
-  for (const b of langButtons) b.classList.toggle("active", b.dataset.lang === lang);
   relabelDropdownOptions();
   buildLookSelect();
   syncSeasonBannerUI();
@@ -1118,19 +1140,18 @@ function syncLangUI() {
   syncBottomFigureButtons();
 }
 
-function applyLanguage(nextLang) {
-  settings.lang = nextLang === "en" ? "en" : "de";
-  saveSettings();
-  notifyLangChange();
-}
-
 onLangChange(syncLangUI);
 
-langToggleBtn?.addEventListener("click", () => {
-  applyLanguage(getLang() === "de" ? "en" : "de");
-});
-for (const b of langButtons) {
-  b.addEventListener("click", () => applyLanguage(b.dataset.lang));
+// Ensure X & GitHub buttons open natively in external browser on Android WebView
+for (const sid of ["btn-social-x", "btn-social-gh"]) {
+  const linkEl = document.getElementById(sid);
+  linkEl?.addEventListener("click", (e) => {
+    const bridge = window.BooboinkAndroid;
+    if (bridge?.openExternalUrl) {
+      e.preventDefault();
+      try { bridge.openExternalUrl(linkEl.href); } catch {}
+    }
+  });
 }
 
 // Initial UI Sync
