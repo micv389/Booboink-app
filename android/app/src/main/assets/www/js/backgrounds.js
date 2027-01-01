@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.7 — Fork von SlimeCodex/Booboink (MIT)
 // 22 procedural atmospheric & seasonal backdrops with offscreen static base cache + lightweight live 2D animation,
 // synchronized 3D key/rim lighting, and live miniature preview cards for the Scene tab.
 
@@ -872,6 +872,10 @@ export function tickBackground(dt, lowPower = false) {
 
 export function getBackgroundConfig(key = activeBg) {
   return BACKGROUNDS[key] ?? BACKGROUNDS.studio;
+}
+
+export function paintCurrentBackdrop(canvas, key = activeBg) {
+  paintBackdrop(canvas, key in BACKGROUNDS ? key : activeBg, bgTime);
 }
 
 export function getBackgroundCanvas() {
