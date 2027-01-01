@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.7.2 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.7.3 — Fork von SlimeCodex/Booboink (MIT)
 // True 3D volumetric breast resizing (35%..175%) applied identically across body, cups, bands & ties.
 // Uses the exact 3D chest-wall SDF & anatomical breast influence field from model/booboink/body.py so
 // width (incl. sideboob), height, and depth scale proportionally in 3D without cones, dents, or cup separation.
@@ -137,15 +137,17 @@ function evalMorphPoint(x, y, z, w, wWall, sz, outArr, o3) {
     shiftY = -d * 0.011;
     shiftZ = d * 0.003;
   } else {
-    // True 3D volumetric contraction: width, height, and depth shrink smoothly together into a round petite dome!
-    kx = 1.0 + d * 0.55;
-    ky = 1.0 + d * 0.55;
-    kz = 1.0 + d * 0.65;
+    // Crease-anchored 3D volumetric contraction: anchors vertical scaling near the inframammary fold (cy = -0.042)
+    // so bikini cups stay flush with the breast crease (zero protruding under-cup skin roll!) while width,
+    // upper slope, and projection shrink smoothly in 3D into a round petite shape.
+    kx = 1.0 + d * 0.45;
+    ky = 1.0 + d * 0.34;
+    kz = 1.0 + d * 0.68;
     cx = side * 0.079;
-    cy = 0.006;
-    cz = 0.075;
-    shiftX = side * (d * 0.003);
-    shiftY = (-d) * 0.006;
+    cy = -0.042;
+    cz = 0.076;
+    shiftX = side * (d * 0.002);
+    shiftY = 0.0;
     shiftZ = 0.0;
   }
 
