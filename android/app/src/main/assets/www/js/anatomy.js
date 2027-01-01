@@ -280,7 +280,7 @@ function findBreastAnchor(bodyMesh, sideSign) {
 
   const anchorPos = new THREE.Vector3().fromBufferAttribute(pos, bestIdx);
   const anchorNorm = new THREE.Vector3().fromBufferAttribute(norm, bestIdx).normalize();
-  return { anchorPos, anchorNorm };
+  return { bestIdx, anchorPos, anchorNorm };
 }
 
 function setupFrontAnatomy(model, opts) {
@@ -296,11 +296,11 @@ function setupFrontAnatomy(model, opts) {
   const sides = [];
 
   for (const [sideSign, tipBone] of [[1, tipL], [-1, tipR]]) {
-    const { anchorPos, anchorNorm } = findBreastAnchor(bodyMesh, sideSign);
-    const worldPos = anchorPos.clone().applyMatrix4(bodyMesh.matrixWorld);
-    const worldNormEnd = anchorPos.clone().add(anchorNorm).applyMatrix4(bodyMesh.matrixWorld);
-    const localPos = tipBone.worldToLocal(worldPos.clone());
-    const localNorm = tipBone.worldToLocal(worldNormEnd.clone()).sub(localPos).normalize();
+    const { bestIdx, anchorPos, anchorNorm } = findBreastAnchor(bodyMesh, sideSign);
+    const invTipRest = tipBone.matrixWorld.clone().invert().multiply(bodyMesh.matrixWorld);
+    const invTipNormMat = new THREE.Matrix3().getNormalMatrix(invTipRest);
+    const localPos = anchorPos.clone().applyMatrix4(invTipRest);
+    const localNorm = anchorNorm.clone().applyMatrix3(invTipNormMat).normalize();
 
     const pivot = new THREE.Group();
     pivot.name = sideSign > 0 ? "nipple_L_pivot" : "nipple_R_pivot";
@@ -323,6 +323,10 @@ function setupFrontAnatomy(model, opts) {
 
     sides.push({
       sideSign,
+      bodyMesh,
+      anchorIdx: bestIdx,
+      invTipRest,
+      invTipNormMat,
       tipBone,
       pivot,
       mesh,
@@ -565,6 +569,23 @@ function setupRearAnatomy(model, opts) {
   return state;
 }
 
+export function syncFrontAnatomyAnchors(model) {
+  const state = frontCache.get(model);
+  if (!state) return;
+  const up = new THREE.Vector3(0, 1, 0);
+  const p = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  for (const side of state.sides) {
+    const pos = side.bodyMesh?.geometry?.attributes?.position;
+    const norm = side.bodyMesh?.geometry?.attributes?.normal;
+    if (!pos || !norm) continue;
+    p.fromBufferAttribute(pos, side.anchorIdx).applyMatrix4(side.invTipRest);
+    n.fromBufferAttribute(norm, side.anchorIdx).applyMatrix3(side.invTipNormMat).normalize();
+    side.pivot.position.copy(p);
+    side.pivot.quaternion.setFromUnitVectors(up, n);
+  }
+}
+
 export function attachAnatomy(model, figureKey, opts) {
   currentOpts = opts;
   activeFront = null;
@@ -573,6 +594,7 @@ export function attachAnatomy(model, figureKey, opts) {
 
   if (figureKey === "front") {
     activeFront = setupFrontAnatomy(model, opts);
+    syncFrontAnatomyAnchors(model);
     refreshAnatomy(opts, true);
   } else if (figureKey === "rear") {
     activeRear = setupRearAnatomy(model, opts);
