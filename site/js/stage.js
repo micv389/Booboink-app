@@ -1,9 +1,10 @@
-// The stage: renderer, lights, and a camera that frames the figure and zooms.
+// Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT)
+// The stage: renderer, lights, camera framing, and selectable 5-tier performance/quality scaling.
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { FIGURES, OUTFIT } from "./figures.js";
+import { settings } from "./settings.js";
 
-// The page opens framed on the first figure, before its model is there.
 let fit = Object.values(FIGURES)[0].frame;
 const TARGET = new THREE.Vector3(0, fit.centre, 0.09), CAMERA_RAISE = 0.02, FOV = 18, NEAR = 0.1, FAR = 10;
 export const FADE_W = 0.315;
@@ -14,44 +15,70 @@ const KEY = { color: OUTFIT.key, intensity: 3.0, from: [-1.3, 1.15, 0.98] };
 const FILL = { color: 0xdee8ff, intensity: 0.38, from: [0.9, 0.28, 1.0] };
 const RIM = { color: OUTFIT.rim, intensity: 2.05, from: [1.15, 0.5, -1.05] };
 const AMBIENT = { sky: 0xfff4ec, ground: 0xb4767c, intensity: 0.46 };
-const SHADOW = { size: 1024, bias: -0.0004, normalBias: 0.0017, intensity: 0.67, radius: 4, reach: 0.25, near: 0.5,
-                 far: 3 };
-// The reflected room: how much it is blurred when it is made, and how strongly it lights the scene.
+const SHADOW = { size: 1024, bias: -0.0004, normalBias: 0.0017, intensity: 0.67, radius: 4, reach: 0.25, near: 0.5, far: 3 };
 const ROOM = { blur: 0.04, intensity: 0.24 };
-// How finely and how fully the scene is drawn, best first. A device that cannot keep up moves down the list.
-const QUALITY = [
-  { pixelRatio: 1.5, shadows: true },
-  { pixelRatio: 1, shadows: true },
-  { pixelRatio: 1, shadows: false },
-  { pixelRatio: 0.75, shadows: false },
-];
-const LOWEST_QUALITY = QUALITY.length - 1;
-const params = new URLSearchParams(location.search);
-// ?lite is where a device that cannot keep up ends: the lowest level, and no edge smoothing, which halved the
-// frame time of a 2018 iPad and can only be chosen when the renderer is made. The page reloads itself into it
-// (hud.js). ?quality=2 holds one level: for a look at it, and for screenshots on virtual time, where frames come
-// slowly.
-export const LITE = params.has("lite");
-const asked = LITE ? LOWEST_QUALITY : params.get("quality");
-export const qualityPinned = asked !== null;
-export let quality = qualityPinned ? THREE.MathUtils.clamp(Math.round(Number(asked)) || 0, 0, LOWEST_QUALITY) : 0;
 
-// ?off=cloth skips the rear cloth simulation. Other switches isolate the rendering cost:
-// ?off=aa,env,fade,shader,sheen,snow
-// edge smoothing, the reflected room, the edge fade, skin and cloth detail, sheen and snow.
+export const QUALITY_TIERS = [
+  { key: "ultra",  pixelRatio: 2.0,  shadows: true,  shadowSize: 2048, env: true,  substepHz: 240 },
+  { key: "high",   pixelRatio: 1.5,  shadows: true,  shadowSize: 1024, env: true,  substepHz: 240 },
+  { key: "medium", pixelRatio: 1.0,  shadows: false, shadowSize: 512,  env: true,  substepHz: 150 },
+  { key: "low",    pixelRatio: 0.75, shadows: false, shadowSize: 512,  env: false, substepHz: 120 },
+];
+const TIER_BY_KEY = { ultra: 0, high: 1, medium: 2, low: 3 };
+const LOWEST_QUALITY = QUALITY_TIERS.length - 1;
+
+const params = new URLSearchParams(location.search);
+export const LITE = params.has("lite");
 export const OFF = new Set((params.get("off") ?? "").split(",").filter(Boolean));
 
-export const renderer = new THREE.WebGLRenderer({ antialias: !LITE && !OFF.has("aa"), alpha: true });
+function detectAutoInitialTier() {
+  try {
+    const cores = Number(navigator.hardwareConcurrency || 8);
+    const mem = Number(navigator.deviceMemory || 8);
+    if (cores <= 4 || mem <= 3) return 2;
+  } catch {
+    // ignore
+  }
+  return 1;
+}
+
+const askedParam = LITE ? LOWEST_QUALITY : params.get("quality");
+let userQualityMode = askedParam !== null
+  ? (QUALITY_TIERS[THREE.MathUtils.clamp(Math.round(Number(askedParam)) || 0, 0, LOWEST_QUALITY)]?.key ?? "high")
+  : (settings.qualityMode || "auto");
+
+export let qualityPinned = askedParam !== null || userQualityMode !== "auto";
+export let quality = userQualityMode === "auto"
+  ? detectAutoInitialTier()
+  : (TIER_BY_KEY[userQualityMode] ?? 1);
+
+const wantLowAA = LITE || OFF.has("aa") || userQualityMode === "low";
+export const renderer = new THREE.WebGLRenderer({
+  antialias: !wantLowAA,
+  alpha: true,
+  powerPreference: userQualityMode === "low" ? "low-power" : "high-performance",
+});
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.prepend(renderer.domElement);
 
 export const scene = new THREE.Scene();
-if (!OFF.has("env")) {
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), ROOM.blur).texture;
+let envTexture = null;
+function ensureEnvironment(wantEnv) {
+  if (OFF.has("env") || !wantEnv) {
+    scene.environment = null;
+    return;
+  }
+  if (!envTexture) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    envTexture = pmrem.fromScene(new RoomEnvironment(), ROOM.blur).texture;
+    pmrem.dispose();
+  }
+  scene.environment = envTexture;
+  scene.environmentIntensity = ROOM.intensity;
 }
-scene.environmentIntensity = ROOM.intensity;
+
 export const camera = new THREE.PerspectiveCamera(FOV, 1, NEAR, FAR);
 
 function light({ color, intensity, from }) {
@@ -63,20 +90,49 @@ function light({ color, intensity, from }) {
 }
 const key = light(KEY);
 key.shadow.mapSize.set(SHADOW.size, SHADOW.size);
-Object.assign(key.shadow, { bias: SHADOW.bias, normalBias: SHADOW.normalBias, intensity: SHADOW.intensity,
-                            radius: SHADOW.radius });
-Object.assign(key.shadow.camera, { left: -SHADOW.reach, right: SHADOW.reach, top: SHADOW.reach, bottom: -SHADOW.reach,
-                                   near: SHADOW.near, far: SHADOW.far });
+Object.assign(key.shadow, { bias: SHADOW.bias, normalBias: SHADOW.normalBias, intensity: SHADOW.intensity, radius: SHADOW.radius });
+Object.assign(key.shadow.camera, { left: -SHADOW.reach, right: SHADOW.reach, top: SHADOW.reach, bottom: -SHADOW.reach, near: SHADOW.near, far: SHADOW.far });
 light(FILL);
 const rim = light(RIM);
 scene.add(new THREE.HemisphereLight(AMBIENT.sky, AMBIENT.ground, AMBIENT.intensity));
 
 let thermal = false;
+let currentShadowSize = SHADOW.size;
+
 function applyQuality() {
+  const tier = QUALITY_TIERS[quality] ?? QUALITY_TIERS[1];
   const sample = thermal ? SENSOR_WIDTH / Math.min(innerWidth, innerHeight * fit.width / fit.height) : Infinity;
-  const ratio = Math.min(devicePixelRatio, QUALITY[quality].pixelRatio, sample);
+  const ratio = Math.min(devicePixelRatio || 1, tier.pixelRatio, sample);
   renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio);
-  key.castShadow = QUALITY[quality].shadows;
+  renderer.shadowMap.enabled = tier.shadows;
+  key.castShadow = tier.shadows;
+  if (tier.shadows && currentShadowSize !== tier.shadowSize) {
+    currentShadowSize = tier.shadowSize;
+    key.shadow.mapSize.set(currentShadowSize, currentShadowSize);
+    if (key.shadow.map) {
+      key.shadow.map.dispose();
+      key.shadow.map = null;
+    }
+  }
+  ensureEnvironment(tier.env);
+}
+
+export function setQualityMode(mode) {
+  const valid = ["auto", "low", "medium", "high", "ultra"].includes(mode) ? mode : "auto";
+  userQualityMode = valid;
+  qualityPinned = valid !== "auto";
+  quality = valid === "auto" ? detectAutoInitialTier() : TIER_BY_KEY[valid];
+  applyQuality();
+  frame();
+  return getActiveQualityTier();
+}
+
+export function getActiveQualityTier() {
+  return QUALITY_TIERS[quality] ?? QUALITY_TIERS[1];
+}
+
+export function getPhysicsSubstepHz() {
+  return (QUALITY_TIERS[quality] ?? QUALITY_TIERS[1]).substepHz;
 }
 
 export function thermalCamera(enabled) {
@@ -85,7 +141,6 @@ export function thermalCamera(enabled) {
   resize();
 }
 
-// Moves one level down the list, or straight to the bottom. Reports false when there is nowhere to go.
 export function lowerQuality(toLowest) {
   if (qualityPinned || quality === LOWEST_QUALITY) return false;
   quality = toLowest ? LOWEST_QUALITY : quality + 1;
@@ -96,12 +151,10 @@ export function lowerQuality(toLowest) {
 
 export let metresPerPixel = 0.001;
 export const view = { centre: TARGET, half: new THREE.Vector2() };
-// Where the figure fades out toward the edges, for the shaders in look.js: the centre and the two radii of an
-// ellipse, in pixels of the canvas.
 export const fade = { value: new THREE.Vector4() };
+export const fadeStrength = { value: 1.0 };
 let zoom = 1, zoomGoal = 1, frameScale = 1;
 
-// The camera stays put and the lens narrows to zoom, so the perspective does not distort up close.
 function frame() {
   const h = innerHeight, wide = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), t = wide / zoom;
   camera.aspect = innerWidth / h;
@@ -124,9 +177,8 @@ function resize() {
 addEventListener("resize", resize);
 resize();
 
-// frame is a figure's entry of that name in figures.js.
-export function frameModel(frame, scale = 1) {
-  fit = frame;
+export function frameModel(frameArg, scale = 1) {
+  fit = frameArg;
   frameScale = THREE.MathUtils.clamp(Number(scale) || 1, 1, 1.25);
   TARGET.y = fit.centre;
   fadeHeight = fit.fade;
@@ -138,6 +190,10 @@ export function setFrameScale(scale) {
   if (Math.abs(next - frameScale) < 0.002) return;
   frameScale = next;
   frame();
+}
+
+export function setFadeStrength(val) {
+  fadeStrength.value = THREE.MathUtils.clamp(Number(val) || 1, 0, 1);
 }
 
 export function zoomBy(factor) {
