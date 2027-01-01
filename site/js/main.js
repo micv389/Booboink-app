@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.3 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.4 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -21,6 +21,7 @@ import {
   advance, attach, clampFigureSize, onBoink, onFrontMorphApplied,
   onJiggle, onMaleMorphApplied, setFigureSize, setOutfitSupport, setPhysicsProfile,
 } from "./physics.js";
+import { closeAllPickers, initCustomPickers, refreshCustomPickers } from "./pickers.js";
 import { configureOnlineRace, onOnlineStatusChange, refreshOnlineRaceNow } from "./race.js";
 import { applyRearWaistSmooth } from "./rear_smooth.js";
 import { captureScreenshot } from "./screenshot.js";
@@ -390,6 +391,7 @@ const sheetTabs = [...document.querySelectorAll(".sheet-tab")];
 const tabPanes = [...document.querySelectorAll(".tab-pane")];
 
 function activateTab(tabKey) {
+  closeAllPickers();
   for (const btn of sheetTabs) {
     const on = btn.dataset.tab === tabKey;
     btn.classList.toggle("active", on);
@@ -484,7 +486,10 @@ function setSheetOpen(open) {
   gearBtn.classList.toggle("open", open);
   gearBtn.setAttribute("aria-expanded", String(open));
   sheet.setAttribute("aria-hidden", String(!open));
-  if (!open) hideResetConfirm();
+  if (!open) {
+    closeAllPickers();
+    hideResetConfirm();
+  }
 }
 
 window.__handleBack = () => {
@@ -692,6 +697,7 @@ function syncAllDropdowns() {
   if (selMaleCut) selMaleCut.value = settings.maleCut;
   if (selPattern) selPattern.value = settings.pattern;
   if (selFinish) selFinish.value = settings.finish;
+  refreshCustomPickers();
 }
 
 function setAutoSeasonEnabled(nextOn) {
@@ -1126,7 +1132,10 @@ function buildLookSelect() {
   syncLookUI(modes.getLookMode());
 }
 function syncLookUI(activeMode) {
-  if (selLook) selLook.value = String(activeMode);
+  if (selLook) {
+    selLook.value = String(activeMode);
+    refreshCustomPickers(selLook);
+  }
 }
 selLook?.addEventListener("change", () => {
   modes?.setLookMode(Number(selLook.value));
@@ -1417,6 +1426,7 @@ function syncLangUI() {
   relabelSelectOptions(selMaleCut, "maleCut");
   relabelSelectOptions(selPattern, "pattern");
   relabelSelectOptions(selFinish, "finish");
+  refreshCustomPickers();
   for (const b of skinButtons) {
     const lbl = optionLabel("skinTone", b.dataset.skin, b.title);
     b.title = lbl; b.setAttribute("aria-label", lbl);
@@ -1471,6 +1481,7 @@ for (const sid of ["btn-social-x", "btn-social-gh", "btn-social-bmc"]) {
 }
 
 // Initial UI Sync
+initCustomPickers();
 syncSkinSwatches();
 syncSeasonBannerUI();
 syncAllDropdowns();
