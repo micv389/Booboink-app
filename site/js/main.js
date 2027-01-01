@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.7.5 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.7.6 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: manages figures (Boobies, Booty + secret Male gag), tidy dropdown settings, reset confirmation,
 // online 24h country race, dynamic sizing, 3D anatomy, and quick HUD controls.
 import * as THREE from "three";
