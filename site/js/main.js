@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.1 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -429,6 +429,9 @@ screenshotBtn?.addEventListener("click", () => {
     camera,
     backgroundKey: settings.background,
     figureKey: activeKey(),
+    watermark: Boolean(settings.watermark),
+    themeLabel: optLabel("theme", settings.theme),
+    bgLabel: optLabel("background", settings.background),
   });
 });
 
@@ -483,6 +486,7 @@ const toggleShimmy = document.getElementById("opt-shimmy");
 const sensButtons = [...document.querySelectorAll("[data-sens]")];
 const toggleCounters = document.getElementById("opt-counters");
 const toggleFps = document.getElementById("opt-fps");
+const toggleWatermark = document.getElementById("opt-watermark");
 const rowMaleMode = document.getElementById("row-male-mode");
 const optMaleMode = document.getElementById("opt-male-mode");
 const countsSummary = document.getElementById("counts-summary");
@@ -1348,6 +1352,14 @@ toggleFps.addEventListener("change", () => {
   saveSettings();
   setFpsVisible(settings.showFps);
 });
+
+if (toggleWatermark) {
+  toggleWatermark.checked = Boolean(settings.watermark);
+  toggleWatermark.addEventListener("change", () => {
+    settings.watermark = toggleWatermark.checked;
+    saveSettings();
+  });
+}
 
 // 10. Secret 7-Tap Unlock (Info & Lizenz Header) & Mann-Modus Toggle
 const infoCreditHead = document.getElementById("info-credit-head");
