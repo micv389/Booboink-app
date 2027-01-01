@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Booboink Universal Edition · micv389 · v2.3.0 — Fork von SlimeCodex/Booboink (MIT)
+# Booboink Universal Edition · micv389 · v2.4.0 — Fork von SlimeCodex/Booboink (MIT)
 """Booboink Universal Edition — Cross-Platform Launcher & Local Server (Docker, Windows, macOS, Linux)."""
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "Booboink"
-APP_VERSION = "2.3.0"
+APP_VERSION = "2.4.0"
 UPDATE_REPO = os.environ.get("BOOBOINK_UPDATE_REPO", "micv389/Booboink-app").strip() or "micv389/Booboink-app"
 DEFAULT_PORT = 8774
 
@@ -660,6 +660,107 @@ def _ensure_self_signed_cert() -> tuple[Path, Path]:
     return cert, key
 
 
+
+_RACE_LOCK = threading.Lock()
+_RACE_MAX_B = 45
+_RACE_MAX_J = 90
+
+
+def _race_data_path() -> Path:
+    return DATA_DIR / "race_data.json"
+
+
+def _sanitize_cc(raw: Any) -> str:
+    s = str(raw or "").strip().upper()
+    if len(s) == 2 and s.isalpha() and s not in ("XX", "T1"):
+        return s
+    return ""
+
+
+def _detect_py_country(headers: Any, hint: Any = "") -> str:
+    for hk in ("CF-IPCountry", "X-Country-Code", "X-Vercel-IP-Country"):
+        cc = _sanitize_cc(headers.get(hk) if headers else "")
+        if cc:
+            return cc
+    cc = _sanitize_cc(hint)
+    if cc:
+        return cc
+    lang = str(headers.get("Accept-Language") if headers else "")
+    m = re.search(r"[a-z]{2,3}[-_]([A-Z]{2})", lang, re.I)
+    if m:
+        cc = _sanitize_cc(m.group(1))
+        if cc:
+            return cc
+    return "DE"
+
+
+def _utc_day_info() -> tuple[str, int, int]:
+    now = int(time.time())
+    tm = time.gmtime(now)
+    day = f"{tm.tm_year:04d}-{tm.tm_mon:02d}-{tm.tm_mday:02d}"
+    sec_today = tm.tm_hour * 3600 + tm.tm_min * 60 + tm.tm_sec
+    return day, max(0, 86400 - sec_today), now
+
+
+def _handle_race_request(headers: Any, add_b: int = 0, add_j: int = 0, hint: str = "") -> dict[str, Any]:
+    day, reset_in, now = _utc_day_info()
+    cc = _detect_py_country(headers, hint)
+    add_b = max(0, min(_RACE_MAX_B, int(add_b or 0)))
+    add_j = max(0, min(_RACE_MAX_J, int(add_j or 0)))
+
+    with _RACE_LOCK:
+        p = _race_data_path()
+        try:
+            store = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+            if not isinstance(store, dict):
+                store = {}
+        except Exception:
+            store = {}
+
+        dirty = False
+        if store.get("day") != day:
+            store["day"] = day
+            store["countries"] = {}
+            dirty = True
+        countries = store.setdefault("countries", {})
+        if not isinstance(countries, dict):
+            countries = {}
+            store["countries"] = countries
+
+        if add_b > 0 or add_j > 0:
+            store["boinks"] = int(store.get("boinks") or 0) + add_b
+            store["jiggles"] = int(store.get("jiggles") or 0) + add_j
+            countries[cc] = int(countries.get(cc) or 0) + add_b + add_j
+            dirty = True
+
+        if dirty or not p.exists():
+            try:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                tmp = p.with_suffix(".tmp")
+                tmp.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
+                os.replace(tmp, p)
+            except Exception:
+                pass
+
+        ranked = []
+        for idx, (k, v) in enumerate(sorted(countries.items(), key=lambda kv: int(kv[1] or 0), reverse=True), 1):
+            sc = int(v or 0)
+            if sc > 0:
+                ranked.append({"code": str(k), "score": sc, "rank": idx})
+
+        return {
+            "ok": True,
+            "boinks": int(store.get("boinks") or 0),
+            "jiggles": int(store.get("jiggles") or 0),
+            "day": day,
+            "reset_in": reset_in,
+            "server_ts": now,
+            "country": cc,
+            "countries": ranked,
+            "total_countries": len(ranked),
+        }
+
+
 class BooboinkHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, directory=str(SITE_DIR), **kwargs)
@@ -683,9 +784,19 @@ class BooboinkHandler(SimpleHTTPRequestHandler):
         raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
+
+    def do_OPTIONS(self) -> None:
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
 
     def do_GET(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
@@ -709,6 +820,12 @@ class BooboinkHandler(SimpleHTTPRequestHandler):
             })
             return
 
+        if path in ("/api/race", "/race.php"):
+            qs = urllib.parse.parse_qs(parsed.query)
+            hint = (qs.get("country") or [""])[0]
+            self._send_json(_handle_race_request(self.headers, 0, 0, hint))
+            return
+
         if path == "/api/update":
             qs = urllib.parse.parse_qs(parsed.query)
             force = qs.get("force", ["0"])[0] in ("1", "true", "yes")
@@ -727,6 +844,20 @@ class BooboinkHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path in ("/api/race", "/race.php"):
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(min(length, 16384)) if length > 0 else b"{}"
+                body = json.loads(raw.decode("utf-8")) if raw else {}
+            except Exception:
+                body = {}
+            self._send_json(_handle_race_request(
+                self.headers,
+                body.get("boinks", 0),
+                body.get("jiggles", 0),
+                str(body.get("country") or ""),
+            ))
+            return
         if parsed.path == "/api/install_github_update":
             try:
                 self._send_json(start_auto_github_update())
