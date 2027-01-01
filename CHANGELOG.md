@@ -1,5 +1,22 @@
 # Verlauf / Changelog
 
+## v2.7.7 (01.01.2027)
+
+### Deutsch
+- **Maßgeschneiderte Bikini-Passform, straffe Bänder & vollere Oberbrust über alle Größen (`morph.js`, `physics.js`):**
+  - **5-Stufen-Anatomie-SDF (`35 %`, `68 %`, `100 %`, `138 %`, `175 %`):** Auch große Größen werden jetzt über das exakte `body.py`-SDF mit vollerer oberer Brustrundung (*Ausschnitt weiter oben*) statt reinem Durchhängen aufgebaut — weiche Übergänge ohne Kanten und mit neu berechneter echter Umgebungsverdeckung (AO) ohne Geister-Schatten.
+  - **Größenangepasste Bikini-Cups (`cup_left`, `cup_right`):** Cups skalieren jetzt proportional mit der Brustgröße (kleiner & passgenau bei `35 %`, großzügig & bedeckend bei `175 %`) unter Erhalt aller originalen Raffungen und Säume.
+  - **Straff neu gelegte Träger & Bänder (`ties`, `bands`):** Nackenträger, Mittelband und Seitenbänder werden über den exakten `bikini.py`-Taut-Solver direkt an die neuen Cup-Ecken angebunden und über die jeweilige Brustoberfläche gespannt — kein Einsinken in die Haut bei `175 %` und kein Abstehen bei `35 %`.
+- **Po-Verkleinerung (`50 % – 95 %`) geglättet (`physics.js`):**
+  - Korrigierte `rearSizeParams` entfernen die horizontale Einbuchtung bei kleinen Po-Größen (`50 %`) für eine glatte, straffe Form samt sauber anliegendem Bikini.
+
+### English
+- **Tailored Bikini Fit, Taut Straps & Fuller Upper Bust Across All Sizes (`morph.js`, `physics.js`):**
+  - **Full 5-Stop `body.py` SDF (`35%`, `68%`, `100%`, `138%`, `175%`):** Large sizes now use the analytical `body.py` SDF with fuller, rounder upper cleavage instead of bottom-heavy sag, paired with recomputed true per-vertex occlusion AO.
+  - **Proportionally Tailored Cups & Taut Re-Laid Straps (`ties`, `bands`):** Triangle cups scale proportionally with breast size while preserving gathers/hems, and neck straps, center tie, and side bands are re-laid tautly from the exact morphed cup corners over the target SDF so they never clip at `175%` or float at `35%`.
+- **Smoothed Small Booty Scaling (`physics.js`):**
+  - Tuned `rearSizeParams` below `100%` to eliminate the horizontal dimple at `50%` while keeping bikini fit clean across `50% – 165%`.
+
 ## v2.7.6 (01.01.2027)
 
 ### Deutsch
