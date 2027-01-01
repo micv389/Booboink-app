@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.8.6 (01.01.2027)
+
+### Deutsch
+- **Vollständige 3D-Anatomie- & Stoff-Überarbeitung (SDF + Surface Nets, `figures.js`):**
+  - Komplett neu aufgebautes, 48 cm hohes 3D-Körper-SDF mit realistischer unterer Bauch-/Hüft-Kontur, getrennt ausgeformten 3D-Oberschenkeln (echter offener Bein-Spalt ohne verbindende Hautwand) sowie echter 5-Tap-Umgebungsverdeckung (AO).
+  - Nahtlos rund um beide Beine anliegende 3D-Hosen-Geometrie mit sauber geclippten Säumen, passender Ziernaht- und Kontrast-Saum-Unterstützung sowie erweitertem Kamera-Ausschnitt (`fade: 0,228`), sodass oberer Bauch und Beinansatz vollständig sichtbar bleiben.
+
+### English
+- **Complete 3D Anatomy & Garment Rebuild (SDF + Surface Nets, `figures.js`):**
+  - Rebuilt procedural 3D body using a full 48 cm analytical SDF with sculpted lower abdomen, iliac contour, genuinely separated 3D thighs (real open thigh gap), and 5-tap ambient occlusion.
+  - True 3D tubular garment mesh with exact edge-clipped hems, full stitched-hem and contrast-trim shader support, and expanded camera framing (`fade: 0.228`) so torso and upper legs stay clearly visible.
+
 ## v2.8.5 (01.01.2027)
 
 ### Deutsch
