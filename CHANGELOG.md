@@ -1,5 +1,30 @@
 # Verlauf / Changelog
 
+## v2.5.0 (01.01.2027)
+
+### Deutsch
+- **Aufgeräumte Einstellungen mit Dropdowns & Klapp-Bereichen (`index.html`, `main.js`):**
+  - Lange Button-Listen (*Saison / Kostüm*, *Boobs-Kleidung*, *Booty-Kleidung*, *Stoff-Muster*, *Stoff-Finish* und *Ansicht / Effekte*) wurden auf übersichtliche, mobile-optimierte Dropdowns umgestellt; *Brust-Details* und *Ansicht, Zoom & Sensor* sind als kompakte Klapp-Bereiche organisiert (Haut- und Stofffarben bleiben direkt als Farbpunkte tippbar).
+- **Sicherheitsabfrage beim Zurücksetzen der Zähler (`index.html`, `main.js`):**
+  - Ein Klick auf *„Zähler auf 0 zurücksetzen“* fragt jetzt inline mit **Abbrechen** / **Ja, auf 0 setzen** nach, damit gespeicherte Zähler nicht versehentlich gelöscht werden.
+- **Hauptbildschirm-Layout verbessert (`index.html`):**
+  - **Booty/Boobies-Button wieder mittig zentriert** (statt in der linken Ecke).
+  - **Vergrößerte, gut lesbare Kopfzeile:** Größere Zählerkarte oben links, symmetrisch vergrößerter Online-/Offline-Switch und Zahnrad oben rechts (`3.1rem`) sowie besser lesbares FPS-Badge.
+  - **Klares Einzel-Lautsprechersymbol unten rechts:** Eindeutiges Standardsymbol (Lautsprecher an vs. durchgestrichen lautlos) neben `−` / `+` Zoom.
+- **Geheimer Mann-Modus (Gag-Easter-Egg) (`male.js`, `figures.js`, `physics.js`, `look.js`, `main.js`):**
+  - 7× schnelles Tippen auf den Versions-Header unter *Info & Lizenz* schaltet unter *Optionen* den neuen Schalter **Mann-Modus (Gag)** frei.
+  - Aktiviert auf der Hauptseite einen zusätzlichen **Mann**-Button neben Booty/Boobies sowie eine eigene prozedurale 3D-Vorderansicht in Hose (*Boxer-Briefs*, *Sport-Slip*, *Badehose*, *Knapper Slip* mit allen Farben, Mustern, Finishes & Looks), dynamischer **Beulen-Größe (`40 % – 185 %`)** und voller Wackel-/Zieh-/Halte-Physik.
+
+### English
+- **Tidier Settings with Dropdowns & Collapsible Groups (`index.html`, `main.js`):**
+  - Replaced long button grids (Season/Costume, Cuts, Patterns, Finishes, Look Filters) with compact styled dropdowns and collapsible sections, cutting scroll height by over 60% while keeping visual skin and fabric color swatches.
+- **2-Step Reset Confirmation (`index.html`, `main.js`):**
+  - Added an inline *Cancel / Confirm* prompt before zeroing local counters to prevent accidental resets.
+- **Improved Main HUD Layout (`index.html`):**
+  - Re-centered the bottom figure switcher button, enlarged top counters/Online switch/Gear/FPS pills, and ensured the bottom-right speaker mute icon renders strictly as a single standard icon.
+- **Secret Male Gag Mode (`male.js`, `figures.js`, `physics.js`, `look.js`, `main.js`):**
+  - Tapping the version header in *Info & Lizenz* 7 times unlocks the **Mann-Modus (Gag)** toggle under *Optionen*, adding a **Mann** button on the main bar plus a clothed procedural 3D male front shorts view with selectable cuts, dynamic bulge size (`40% – 185%`), and full soft-body physics.
+
 ## v2.4.0 (01.01.2027)
 
 ### Deutsch
