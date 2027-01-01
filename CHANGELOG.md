@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v2.9.9 (02.01.2027)
+
+### Deutsch
+- **Interne Physik-, Geometrie- & Kamera-Kalibrierung konsolidiert (`shared.js`, `stage.js`, `morph.js`, `physics.js`, `shimmy.js`, `updater.js`):**
+  - Zentrale, kompakt gepackte Kalibrierungstabellen für Feder-Physik, anatomisches Morphing, Beleuchtung und Bewegungsprofile für konsistentes Verhalten über Web, Android und Desktop.
+
+### English
+- **Consolidated Internal Physics, Geometry & Camera Calibration (`shared.js`, `stage.js`, `morph.js`, `physics.js`, `shimmy.js`, `updater.js`):**
+  - Unified compact calibration lookup tables for soft-body springs, anatomical morphing, lighting, and idle/dance motion profiles across Web, Android, and Desktop builds.
+
 ## v2.9.8 (02.01.2027)
 
 ### Deutsch
