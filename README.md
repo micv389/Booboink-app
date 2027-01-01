@@ -187,7 +187,7 @@ Danach erreichbar unter **`http://<SERVER-IP>:8774`**.
 
 ## Automatisches Release-System (GitHub Actions)
 
-Sobald du ein neues Release-Tag `v*` (z. B. `v2.7.7`) pushst oder ein Release erstellst, startet `.github/workflows/build-release.yml` vollautomatisch alle Builds parallel und hängt alle Dateien ans Release an:
+Sobald du ein neues Release-Tag `v*` (z. B. `v2.8.0`) pushst oder ein Release erstellst, startet `.github/workflows/build-release.yml` vollautomatisch alle Builds parallel und hängt alle Dateien ans Release an:
 
 - `Booboink-v*-Android.apk` *(plus signiertes `.aab` ausschließlich als Actions-Artifact `play-store-android-aab`)*
 - `Booboink-v*-Windows-x64.exe`
