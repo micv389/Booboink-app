@@ -1,5 +1,20 @@
 # Verlauf / Changelog
 
+## v2.9.2 (01.01.2027)
+
+### Deutsch
+- **Website-Download-Hinweis für Mobil & Desktop (`updater.js`, `index.html`, `i18n.js`, `input.js`):**
+  - Erkennt auf der gehosteten Website (`booboink.micv389.de`) automatisch das Betriebssystem des Besuchers (Android, iOS, Windows, macOS, Linux) und zeigt einen dezenten, ausblendbaren Glas-Hinweis mit direktem Link zum passenden App-/Software-Download (14 Tage Merkfunktion beim Schließen).
+  - Ergänzt im System-Tab der Website zusätzlich eine kompakte Box **App & Desktop-Software** mit direktem Download-Link (in der Android-App und den Desktop-Builds komplett ausgeblendet).
+- **Ausbalanciertes Wasserzeichen oben & unten im Screenshot (`screenshot.js`):**
+  - Ergänzt am oberen Bildrand jedes Screenshots eine schlanke, zentrierte Glas-Kopfzeile mit aktivem Saison-/Szenen-Titel und Datum (`BOOBOINK · SILVESTER · FEUERWERK | 01.01.2027`), passend zur unteren Creator- & Website-Plakette (`booboink.micv389.de`, `by micv389`, GitHub & X).
+
+### English
+- **Website App & Desktop Download Banner (`updater.js`, `index.html`, `i18n.js`, `input.js`):**
+  - Automatically detects the visitor's OS (Android, iOS, Windows, macOS, Linux) on the hosted web edition and displays a subtle, dismissible glass banner (14-day cooldown) plus a permanent *App & Desktop Software* card in the System tab pointing to the matching standalone builds (hidden inside native Android/Desktop apps).
+- **Balanced Top & Bottom Screenshot Watermarks (`screenshot.js`):**
+  - Added a sleek centered glass header pill at the top of captured PNGs showing the active season/scene title and date alongside the bottom creator and website plaque (`booboink.micv389.de`, `by micv389`, GitHub & X).
+
 ## v2.9.1 (01.01.2027)
 
 ### Deutsch
