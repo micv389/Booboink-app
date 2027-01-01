@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.5.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.6.0 — Fork von SlimeCodex/Booboink (MIT)
 // Soft-tissue physics: paired damped springs, outfit/bra support, grab-hold-release elastic tether,
 // anatomical front morph integration, booty bone sizing, volume-preserving squash/stretch, and 2-finger soft-poke.
 import * as THREE from "three";
@@ -179,15 +179,26 @@ export function holdSpring(spring, targetDx, targetDy) {
   const len = Math.hypot(targetDx, targetDy);
   const effLen = maxHold * Math.tanh(len / Math.max(0.008, maxHold));
   const scale = len > 1e-6 ? effLen / len : 0;
+  const hx = targetDx * scale;
+  const hy = targetDy * scale;
   spring.held = true;
-  spring.holdX = targetDx * scale;
-  spring.holdY = targetDy * scale;
+  spring.holdX = hx;
+  spring.holdY = hy;
+  if (activeFigKey === "male" && springs.length >= 2) {
+    const other = springs[0] === spring ? springs[1] : springs[0];
+    other.held = true;
+    other.holdX = hx * 0.86;
+    other.holdY = hy * 0.82;
+  }
   pushed = true;
 }
 
 export function releaseHold(spring) {
   if (!spring) return;
   spring.held = false;
+  if (activeFigKey === "male") {
+    for (const s of springs) s.held = false;
+  }
   pushed = true;
 }
 
@@ -517,13 +528,20 @@ function pose() {
   const grow = 1 / Math.sqrt(Math.max(0.55, narrow));
   const swingScale = THREE.MathUtils.clamp(0.65 + 0.35 * sz, 0.65, 1.22);
 
-  for (const s of springs) {
+  const isMale = activeFigKey === "male";
+  const maleNarrow = 1 - (SQUASH * 0.45) * Math.min(press, effContactMax) / Math.max(0.03, effRadius);
+  const maleGrow = 1 / Math.sqrt(Math.max(0.72, maleNarrow));
+
+  springs.forEach((s, idx) => {
     if (sp) sizeShift.set(s.sideSign * sp.shiftX, sp.shiftY - suppSag, sp.shiftZ);
-    else sizeShift.set(0, -suppSag, 0);
+    else if (isMale) {
+      const hangMul = idx === 1 ? 1.55 : 0.75;
+      sizeShift.set(0, -suppSag * hangMul, 0);
+    } else sizeShift.set(0, -suppSag, 0);
     s.shift.copy(sizeShift);
     offset.copy(s.x).multiplyScalar(rig.slide).add(sizeShift).applyQuaternion(s.toLocal);
     s.bone.position.copy(s.restP).add(offset);
-    lean(s.bone, s.x, rig.swing * swingScale, s.toLocal, s.restQ);
+    lean(s.bone, s.x, rig.swing * swingScale, s.toLocal, s.restQ, isMale ? (idx === 1 ? 5.6 : 4.2) : 0);
 
     const vStretch = THREE.MathUtils.clamp((s.x.y * 1.15 - s.v.y * 0.020) * softStretchGain, -0.055, 0.055);
     const baseSX = sp ? sp.sWidth : 1.0;
@@ -536,18 +554,22 @@ function pose() {
     const sx = s.axSq[0][0] * wSX + s.axSq[0][1] * wSY + s.axSq[0][2] * wSZ;
     const sy = s.axSq[1][0] * wSX + s.axSq[1][1] * wSY + s.axSq[1][2] * wSZ;
     const szLocal = s.axSq[2][0] * wSX + s.axSq[2][1] * wSY + s.axSq[2][2] * wSZ;
-    s.bone.scale.set(
-      sx * (s.side === 0 ? narrow : grow),
-      sy * (s.side === 1 ? narrow : grow),
-      szLocal * (s.side === 2 ? narrow : grow),
-    );
+    if (isMale) {
+      s.bone.scale.set(sx * maleGrow, sy * maleNarrow, szLocal * maleGrow);
+    } else {
+      s.bone.scale.set(
+        sx * (s.side === 0 ? narrow : grow),
+        sy * (s.side === 1 ? narrow : grow),
+        szLocal * (s.side === 2 ? narrow : grow),
+      );
+    }
 
     s.tip.position.copy(s.tipP).add(offset.copy(s.y).applyQuaternion(s.tipToLocal));
-    lean(s.tip, s.y, TIP_SWING * (1.12 - 0.16 * currentSupport), s.tipToLocal, s.tipQ);
-  }
+    lean(s.tip, s.y, TIP_SWING * (1.12 - 0.16 * currentSupport), s.tipToLocal, s.tipQ, isMale ? 6.5 : 0);
+  });
 }
 
-function lean(bone, travel, gain, toLocal, restQ) {
-  swing.setFromEuler(euler.set(-travel.y * gain, travel.x * gain, 0));
+function lean(bone, travel, gain, toLocal, restQ, rollGain = 0) {
+  swing.setFromEuler(euler.set(-travel.y * gain, travel.x * gain * (rollGain ? 0.55 : 1.0), travel.x * rollGain));
   bone.quaternion.copy(toLocal).multiply(swing).multiply(back.copy(toLocal).invert()).multiply(restQ);
 }
