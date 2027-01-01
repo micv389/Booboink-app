@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.3 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.5 — Fork von SlimeCodex/Booboink (MIT)
 // Skin and fabric materials: realistic skin tones, 12 holiday costumes, 12 procedural patterns, 7 finishes, 16 clothing cuts.
 import * as THREE from "three";
 import { nearer, seeded } from "./shared.js";
@@ -1300,57 +1300,60 @@ float freckleZone = smoothstep(-0.08, 0.12, vRest.y);
 float freckles = (0.38 * spots(vRest * 140.0, 0.66, 0.22) + 0.68 * spots(vRest * 56.0, 0.82, 0.13))
                * uFreckleGain * (uFreckleStrength * 2.4) * (0.45 + 0.55 * freckleZone);
 float moles = spots(vRest * 24.0 + vec3(3.7, 1.9, 5.1), 0.952, 0.032) * (uMoleStrength * 1.45);
-// Distinct 3D Wet Look: visible spherical water beads + slowly sliding drip trails (zero oiliness!)
+// Refined natural Wet Look: sparse crystal-clear water beads & soft dewy sheen (light-gated, zero grit!)
 float wetBead = 0.0;
 float wetRim = 0.0;
 float wetGlint = 0.0;
 float wetTrail = 0.0;
 if (uWetLook > 0.01) {
-  // Layer 1: Larger sliding droplets with thin vertical water runnel above each drop
-  vec2 wg1 = vRest.xy * vec2(46.0, 26.0);
-  float colSeed = hash13(vec3(floor(wg1.x), 7.0, 1.0));
-  wg1.y += uTime * (0.34 + 0.36 * colSeed) + colSeed * 9.0;
-  vec2 wc1 = floor(wg1);
-  vec2 wf1 = fract(wg1) - vec2(0.5, 0.35);
-  float rSeed1 = hash13(vec3(wc1, 2.3));
-  float hasDrop1 = step(0.58, rSeed1);
-  vec2 jitter1 = vec2(hash13(vec3(wc1, 5.1)) - 0.5, hash13(vec3(wc1, 8.7)) - 0.5) * 0.36;
-  vec2 dp1 = (wf1 - jitter1) * vec2(1.0, 1.35);
-  float r1 = length(dp1);
-  float rad1 = 0.13 + 0.09 * hash13(vec3(wc1, 11.4));
-  float d1 = (1.0 - smoothstep(rad1 * 0.45, rad1, r1)) * hasDrop1;
-  float rim1 = smoothstep(rad1 * 0.52, rad1 * 0.96, r1) * (1.0 - smoothstep(rad1 * 0.96, rad1 * 1.18, r1)) * hasDrop1;
-  float glint1 = (1.0 - smoothstep(0.0, rad1 * 0.42, length(dp1 - vec2(-rad1 * 0.28, rad1 * 0.26)))) * hasDrop1;
-  float trail1 = (1.0 - smoothstep(0.018, 0.055, abs(wf1.x - jitter1.x)))
-               * smoothstep(0.0, 0.08, wf1.y - jitter1.y) * (1.0 - smoothstep(0.28, 0.72, wf1.y - jitter1.y)) * hasDrop1;
+  vec3 vnWet = normalize(vNormal);
+  float wetLight = smoothstep(0.08, 0.86, dot(vnWet, normalize(vec3(-0.55, 0.55, 0.62))));
+  float curveFade = 0.42 + 0.58 * smoothstep(-0.25, 0.48, vnWet.y + 0.30);
 
-  // Layer 2: Crisp resting micro-beads scattered across the curves
-  vec2 wg2 = vRest.xy * vec2(118.0, 118.0) + vec2(3.7, 1.9);
+  // Layer 1: Sparse delicate teardrop beads slowly gliding down (~14% of cells)
+  vec2 wg1 = vRest.xy * vec2(34.0, 22.0);
+  float colSeed = hash13(vec3(floor(wg1.x), 7.0, 1.0));
+  wg1.y += uTime * (0.14 + 0.16 * colSeed) + colSeed * 9.0;
+  vec2 wc1 = floor(wg1);
+  vec2 wf1 = fract(wg1) - vec2(0.5, 0.38);
+  float hasDrop1 = step(0.85, hash13(vec3(wc1, 2.3)));
+  vec2 jitter1 = vec2(hash13(vec3(wc1, 5.1)) - 0.5, hash13(vec3(wc1, 8.7)) - 0.5) * vec2(0.42, 0.32);
+  vec2 dp1 = (wf1 - jitter1) * vec2(1.05, 1.28);
+  float r1 = length(dp1);
+  float rad1 = 0.090 + 0.060 * hash13(vec3(wc1, 11.4));
+  float dome1 = sqrt(clamp(1.0 - (r1 / rad1) * (r1 / rad1), 0.0, 1.0)) * hasDrop1;
+  float rim1 = smoothstep(rad1 * 0.64, rad1 * 0.96, r1) * (1.0 - smoothstep(rad1 * 0.96, rad1 * 1.15, r1)) * hasDrop1;
+  float glint1 = (1.0 - smoothstep(0.0, rad1 * 0.34, length(dp1 - vec2(-rad1 * 0.25, rad1 * 0.26)))) * hasDrop1;
+  float trail1 = (1.0 - smoothstep(0.012, 0.036, abs(wf1.x - jitter1.x)))
+               * smoothstep(0.0, 0.07, wf1.y - jitter1.y) * (1.0 - smoothstep(0.18, 0.52, wf1.y - jitter1.y)) * hasDrop1;
+
+  // Layer 2: Sparse tiny resting dew pearls (~13% of cells)
+  vec2 wg2 = vRest.xy * vec2(82.0, 82.0) + vec2(3.7, 1.9);
   vec2 wc2 = floor(wg2);
   vec2 wf2 = fract(wg2) - 0.5;
-  float hasDrop2 = step(0.68, hash13(vec3(wc2, 4.1)));
-  vec2 jitter2 = vec2(hash13(vec3(wc2, 6.2)) - 0.5, hash13(vec3(wc2, 9.4)) - 0.5) * 0.45;
+  float hasDrop2 = step(0.86, hash13(vec3(wc2, 4.1)));
+  vec2 jitter2 = vec2(hash13(vec3(wc2, 6.2)) - 0.5, hash13(vec3(wc2, 9.4)) - 0.5) * 0.48;
   vec2 dp2 = wf2 - jitter2;
   float r2 = length(dp2);
-  float rad2 = 0.11 + 0.07 * hash13(vec3(wc2, 13.7));
-  float d2 = (1.0 - smoothstep(rad2 * 0.42, rad2, r2)) * hasDrop2;
-  float rim2 = smoothstep(rad2 * 0.55, rad2 * 0.98, r2) * (1.0 - smoothstep(rad2 * 0.98, rad2 * 1.22, r2)) * hasDrop2;
-  float glint2 = (1.0 - smoothstep(0.0, rad2 * 0.44, length(dp2 - vec2(-rad2 * 0.26, rad2 * 0.26)))) * hasDrop2;
+  float rad2 = 0.072 + 0.048 * hash13(vec3(wc2, 13.7));
+  float dome2 = sqrt(clamp(1.0 - (r2 / rad2) * (r2 / rad2), 0.0, 1.0)) * hasDrop2;
+  float rim2 = smoothstep(rad2 * 0.66, rad2 * 0.96, r2) * (1.0 - smoothstep(rad2 * 0.96, rad2 * 1.16, r2)) * hasDrop2;
+  float glint2 = (1.0 - smoothstep(0.0, rad2 * 0.34, length(dp2 - vec2(-rad2 * 0.24, rad2 * 0.25)))) * hasDrop2;
 
-  wetBead = clamp(d1 + d2 * 0.85, 0.0, 1.0) * uWetLook;
-  wetRim = clamp(rim1 + rim2 * 0.80, 0.0, 1.0) * uWetLook;
-  wetGlint = clamp(glint1 + glint2 * 0.85, 0.0, 1.0) * uWetLook;
-  wetTrail = clamp(trail1 * 0.72, 0.0, 1.0) * uWetLook;
+  wetBead = clamp(dome1 + dome2 * 0.62, 0.0, 1.0) * curveFade * uWetLook;
+  wetRim = clamp(rim1 + rim2 * 0.55, 0.0, 1.0) * curveFade * uWetLook;
+  wetGlint = clamp(glint1 + glint2 * 0.55, 0.0, 1.0) * wetLight * uWetLook;
+  wetTrail = clamp(trail1 * 0.60, 0.0, 1.0) * curveFade * uWetLook;
 }
 diffuseColor.rgb *= mix(vec3(1.05, 0.88, 0.85), vec3(0.96, 1.08, 1.09), tone) * (0.93 + 0.14 * grain);
 diffuseColor.rgb *= 1.0 - vec3(0.58, 0.75, 0.82) * clamp(freckles, 0.0, 0.95);
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.26, 0.18, 0.14), clamp(moles, 0.0, 0.88));
 // Oil Glow: warm bronzed golden-satin sun-oil tint (smooth, zero droplets!)
 diffuseColor.rgb *= mix(vec3(1.0), vec3(1.10, 0.96, 0.83), uOilGlow * 0.72);
-// Wet Look: slightly cooler damp skin + crisp refractive droplet rims & bright water glints
-diffuseColor.rgb *= mix(vec3(1.0), vec3(0.94, 0.96, 1.01), uWetLook * 0.55);
-diffuseColor.rgb *= 1.0 - 0.24 * wetRim - 0.06 * wetTrail;
-diffuseColor.rgb += vec3(0.46, 0.52, 0.58) * wetGlint;
+// Wet Look: subtle cool dewy freshness + translucent drop rim & lit pinpoint sparkle
+diffuseColor.rgb *= mix(vec3(1.0), vec3(0.965, 0.978, 1.005), uWetLook * 0.55);
+diffuseColor.rgb *= 1.0 - 0.075 * wetRim;
+diffuseColor.rgb += vec3(0.20, 0.22, 0.24) * wetGlint;
 float skinOcc = 1.0;
 #if defined( USE_COLOR_ALPHA ) || defined( USE_COLOR )
   // vColor.r = body AO * bikini contact shadow; vColor.g = exact pure body AO (zero bikini shadow)
@@ -1401,9 +1404,9 @@ roughnessFactor += 0.15 * (grain - 0.5) + 0.06 * (tone - 0.5);
 roughnessFactor = mix(roughnessFactor, clamp(roughnessFactor + 0.06, 0.36, 0.64), areolaMask * 0.72);
 // Oil Glow: smooth silky-glossy all-over satin sheen; Wet Look: damp matte base with mirror-sharp wet beads & trails!
 roughnessFactor = mix(roughnessFactor, 0.16, uOilGlow * 0.92);
-roughnessFactor = mix(roughnessFactor, max(0.32, roughnessFactor * 0.84), uWetLook * (1.0 - uOilGlow));
-roughnessFactor = mix(roughnessFactor, 0.09, wetTrail * 0.88);
-roughnessFactor = mix(roughnessFactor, 0.03, wetBead * 0.96);
+roughnessFactor = mix(roughnessFactor, max(0.28, roughnessFactor * 0.74), uWetLook * (1.0 - uOilGlow));
+roughnessFactor = mix(roughnessFactor, 0.11, wetTrail * 0.78);
+roughnessFactor = mix(roughnessFactor, 0.04, wetBead * 0.92);
 if (uFigureType < 0.5) {
   float cleftMatte = smoothstep(0.06, 0.46, skinOcc);
   roughnessFactor = mix(0.95, roughnessFactor + 0.04, cleftMatte);
@@ -1416,7 +1419,7 @@ vec3 poresMid = lattice(vRest * 760.0 + 7.3).rgb - 0.5;
 float poreAmt = 0.025 + 0.125 * uPoreStrength;
 normal = normalize(normal + poreAmt * (0.68 * poresFine + 0.32 * poresMid));
 // Smooth pores slightly under Oil Glow; pop crisp 3D droplet lenses & drip ridges under Wet Look!
-normal = bumped(normal, montgomery * 0.00018 + wetBead * 0.00145 + wetTrail * 0.00028, 1.0);
+normal = bumped(normal, montgomery * 0.00018 + wetBead * 0.00042 + wetTrail * 0.00008, 1.0);
 `;
 
 export const SKIN_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
@@ -1601,12 +1604,12 @@ export function materialFor(mesh, opts = {}) {
     const glossyOil = Boolean(opts.oilGlow);
     const skinMatCfg = {
       color: toneCfg.color,
-      roughness: glossyOil ? Math.max(0.20, toneCfg.roughness - 0.26) : glossyWet ? Math.max(0.38, toneCfg.roughness - 0.08) : toneCfg.roughness,
-      sheen: glossyOil ? 0.52 : glossyWet ? Math.min(0.30, toneCfg.sheen + 0.06) : toneCfg.sheen,
-      sheenColor: glossyOil ? 0xffd59e : glossyWet ? 0xdff2ff : toneCfg.sheenColor,
-      sheenRoughness: glossyOil ? 0.26 : glossyWet ? 0.48 : 0.62,
-      clearcoat: glossyOil ? 0.90 : glossyWet ? 0.18 : 0.0,
-      clearcoatRoughness: glossyOil ? 0.09 : 0.22,
+      roughness: glossyOil ? Math.max(0.20, toneCfg.roughness - 0.26) : glossyWet ? Math.max(0.32, toneCfg.roughness - 0.12) : toneCfg.roughness,
+      sheen: glossyOil ? 0.52 : glossyWet ? Math.min(0.34, toneCfg.sheen + 0.10) : toneCfg.sheen,
+      sheenColor: glossyOil ? 0xffd59e : glossyWet ? 0xe6f4ff : toneCfg.sheenColor,
+      sheenRoughness: glossyOil ? 0.26 : glossyWet ? 0.42 : 0.62,
+      clearcoat: glossyOil ? 0.90 : glossyWet ? 0.34 : 0.0,
+      clearcoatRoughness: glossyOil ? 0.09 : 0.18,
       vertexColors: Boolean(attributes.color) && !plain,
     };
     const showNippleAO = figureKey === "front"
@@ -1630,7 +1633,7 @@ export function materialFor(mesh, opts = {}) {
         color: SKIN_COLOR,
         roughness: SKIN_ROUGHNESS,
         normal: SKIN_PORES,
-        cacheTag: `skin_v20_${figureKey}`,
+        cacheTag: `skin_v21_${figureKey}`,
       },
       extraUniforms
     );
