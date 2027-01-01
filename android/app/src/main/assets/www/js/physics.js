@@ -583,13 +583,15 @@ function pose() {
   springs.forEach((s, idx) => {
     if (sp) sizeShift.set(s.sideSign * sp.shiftX, sp.shiftY - suppSag, sp.shiftZ);
     else if (isMale) {
-      const hangMul = idx === 1 ? 1.55 : 0.75;
-      sizeShift.set(0, -suppSag * hangMul, 0);
+      const hangMul = idx === 1 ? 1.25 : 0.70;
+      // Subtle forward puff when weight shifts sideways keeps draped jersey taut over the thighs
+      const swayPuff = Math.abs(s.x.x) * 0.15;
+      sizeShift.set(0, -suppSag * hangMul, swayPuff);
     } else sizeShift.set(0, -suppSag, 0);
     s.shift.copy(sizeShift);
     offset.copy(s.x).multiplyScalar(rig.slide).add(sizeShift).applyQuaternion(s.toLocal);
     s.bone.position.copy(s.restP).add(offset);
-    lean(s.bone, s.x, rig.swing * swingScale, s.toLocal, s.restQ, isMale ? (idx === 1 ? 2.4 : 1.9) : 0);
+    lean(s.bone, s.x, rig.swing * swingScale, s.toLocal, s.restQ, isMale ? (idx === 1 ? 0.95 : 0.75) : 0);
 
     const vStretch = THREE.MathUtils.clamp((s.x.y * 1.15 - s.v.y * 0.020) * softStretchGain, -0.055, 0.055);
     const baseSX = sp ? sp.sWidth : 1.0;
@@ -613,7 +615,7 @@ function pose() {
     }
 
     s.tip.position.copy(s.tipP).add(offset.copy(s.y).applyQuaternion(s.tipToLocal));
-    lean(s.tip, s.y, (isMale ? 2.1 : TIP_SWING) * (1.12 - 0.16 * currentSupport), s.tipToLocal, s.tipQ, isMale ? 2.2 : 0);
+    lean(s.tip, s.y, (isMale ? 1.05 : TIP_SWING) * (1.12 - 0.16 * currentSupport), s.tipToLocal, s.tipQ, isMale ? 0.85 : 0);
   });
 }
 
