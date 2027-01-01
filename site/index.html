@@ -1,4 +1,4 @@
-<!-- Booboink Universal Edition · micv389 · v2.7.7 — Fork von SlimeCodex/Booboink (MIT) -->
+<!-- Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT) -->
 <!doctype html>
 <html lang="de">
 <head>
@@ -1216,7 +1216,7 @@
     color: #cbd5e1;
     margin-top: 0.28rem;
   }
-  /* Tidy Settings Dropdowns & Collapsible Groups (v2.7.7) */
+  /* Tidy Settings Dropdowns & Collapsible Groups (v2.8.0) */
   .set-group {
     border-radius: 1rem;
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1366,6 +1366,310 @@
   #secret-tap-hint[hidden] { display: none; }
 
 
+  /* v2.8.0 Backdrop Canvas, Shutter Flash, Snap Toast, Camera Button & 4-Tab Visual Settings */
+  #bg-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+  #bg-canvas[hidden] { display: none; }
+  body > canvas:not(#bg-canvas) {
+    position: relative;
+    z-index: 1;
+  }
+
+  #flash-overlay {
+    position: fixed;
+    inset: 0;
+    background: #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 90;
+    transition: opacity 0.24s ease-out;
+  }
+  #flash-overlay.active {
+    opacity: 0.72;
+    transition: none;
+  }
+
+  #snap-toast {
+    position: fixed;
+    top: calc(max(var(--safe-top), env(safe-area-inset-top, 24px)) + 3.8rem);
+    left: 50%;
+    transform: translate(-50%, -8px);
+    padding: 0.48rem 0.95rem;
+    border-radius: 999px;
+    background: rgba(16, 130, 92, 0.88);
+    border: 1px solid rgba(110, 231, 183, 0.55);
+    color: #ecfdf5;
+    font-size: 0.76rem;
+    font-weight: 650;
+    white-space: nowrap;
+    max-width: 90vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 80;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  #snap-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #snap-toast.is-error {
+    background: rgba(185, 28, 28, 0.88);
+    border-color: rgba(252, 165, 165, 0.55);
+  }
+  #snap-toast[hidden] { display: none; }
+
+  #btn-screenshot {
+    position: relative;
+    width: 3.1rem;
+    height: 3.1rem;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    color: #ffffff;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.16s ease, background-color 0.2s ease, border-color 0.2s ease;
+  }
+  #btn-screenshot:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.18); }
+  #btn-screenshot svg { width: 1.32rem; height: 1.32rem; }
+
+  /* Subtle warm amber tint on Buy Me a Coffee button */
+  #btn-social-bmc {
+    color: #fde68a;
+    border-color: rgba(251, 191, 36, 0.28);
+  }
+  #btn-social-bmc:active {
+    background: rgba(251, 191, 36, 0.24);
+  }
+
+  /* Compact 3+3 symmetrical bottom dock on small phones */
+  @media (max-width: 400px) {
+    #social-controls, #quick-controls { gap: 0.24rem; }
+    .quick-btn { width: 2.08rem; height: 2.08rem; }
+    .quick-btn svg { width: 1.02rem; height: 1.02rem; }
+    #turn { min-width: 6.4rem; padding: 0 0.9rem; font-size: 0.86rem; }
+  }
+
+  /* 4-Tab Navigation Bar inside Settings Sheet */
+  .sheet-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.32rem;
+    padding: 0.5rem 0.85rem 0.48rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(14, 6, 11, 0.22);
+    flex-shrink: 0;
+  }
+  .sheet-tab {
+    min-height: 2.2rem;
+    padding: 0.28rem 0.35rem;
+    border-radius: 0.72rem;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.05);
+    color: #cfc0d9;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  }
+  .sheet-tab.active {
+    background: var(--accent);
+    border-color: rgba(255, 200, 212, 0.48);
+    color: #ffffff;
+    box-shadow: 0 3px 12px rgba(196, 35, 70, 0.34);
+  }
+  .sheet-tab:active { transform: scale(0.96); }
+
+  .opacity-strip {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.36rem 0.95rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(14, 6, 11, 0.16);
+    flex-shrink: 0;
+  }
+  .opacity-strip-lbl {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .opacity-strip input[type="range"] {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+  #panel-opacity-value {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #f6eff9;
+    min-width: 2.8rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tab-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+  }
+  .tab-pane[hidden] { display: none !important; }
+
+  /* Visual Style Preset Cards (Outfit Tab) */
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.42rem;
+  }
+  .preset-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.28rem;
+    padding: 0.32rem 0.24rem 0.38rem;
+    border-radius: 0.78rem;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(24, 11, 19, 0.38);
+    color: #efe4f5;
+    font-size: 0.66rem;
+    font-weight: 650;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .preset-card:active { transform: scale(0.94); }
+  .preset-card.active {
+    border-color: rgba(255, 195, 212, 0.85);
+    background: rgba(196, 35, 70, 0.26);
+    box-shadow: 0 0 0 1px rgba(255, 195, 212, 0.4);
+  }
+  .preset-thumb {
+    width: 100%;
+    aspect-ratio: 1.55 / 1;
+    border-radius: 0.52rem;
+    border: 1.5px solid var(--preset-border, rgba(255, 255, 255, 0.28));
+    background: var(--preset-bg);
+    box-shadow: inset 0 1px 4px rgba(255, 255, 255, 0.22);
+  }
+
+  /* Contrast Trim Swatch ("Passend/Auto" chip + color dots) */
+  .swatch.trim-auto {
+    width: auto;
+    min-width: 3.3rem;
+    padding: 0 0.52rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.10);
+    color: #efe4f5;
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+
+  /* Visual Background Thumbnail Cards (Scene Tab) */
+  .bg-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.48rem;
+  }
+  .bg-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+    border-radius: 0.85rem;
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    background: rgba(20, 9, 16, 0.5);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .bg-card:active { transform: scale(0.96); }
+  .bg-card.active {
+    border-color: #ff6b8b;
+    box-shadow: 0 0 0 2px rgba(255, 107, 139, 0.35);
+  }
+  .bg-card canvas {
+    width: 100%;
+    height: 3.55rem;
+    display: block;
+    object-fit: cover;
+  }
+  .bg-card-lbl {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0.24rem 0.45rem;
+    background: linear-gradient(180deg, rgba(10, 4, 8, 0), rgba(10, 4, 8, 0.78));
+    color: #ffffff;
+    font-size: 0.70rem;
+    font-weight: 700;
+    text-align: left;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  }
+
+  /* Compact Sliders & Action Row (Body Tab) */
+  .mini-slider-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.35rem 0.6rem;
+  }
+  .mini-slider-row input[type="range"] {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .mini-slider-val {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #efe4f5;
+    font-variant-numeric: tabular-nums;
+  }
+  .motion-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .motion-btn {
+    min-height: 2.5rem;
+    border-radius: 0.78rem;
+    border: 1px solid rgba(255, 185, 205, 0.32);
+    background: rgba(196, 35, 70, 0.28);
+    color: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.12s ease, background-color 0.15s ease;
+  }
+  .motion-btn:active { transform: scale(0.95); background: rgba(196, 35, 70, 0.52); }
+
+  .quality-desc {
+    margin-top: 0.42rem;
+    font-size: 0.72rem;
+    line-height: 1.38;
+    color: #d6c5e0;
+  }
+
 </style>
 <script type="importmap">
 {
@@ -1376,44 +1680,49 @@
   "three/addons/jsm/utils/BufferGeometryUtils.js": "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
   "three/addons/examples/jsm/utils/BufferGeometryUtils.js": "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
   "three/addons/utils/BufferGeometryUtils.js": "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
-  "./js/anatomy.js": "./js/anatomy.js?v=27",
-  "./js/bones.js": "./js/bones.js?v=27",
-  "./js/christmas.js": "./js/christmas.js?v=27",
-  "./js/cloth.js": "./js/cloth.js?v=27",
-  "./js/figures.js": "./js/figures.js?v=27",
-  "./js/finishes.js": "./js/finishes.js?v=27",
-  "./js/fur.js": "./js/fur.js?v=27",
-  "./js/heat.js": "./js/heat.js?v=27",
-  "./js/hud.js": "./js/hud.js?v=27",
-  "./js/i18n.js": "./js/i18n.js?v=27",
-  "./js/imaging.js": "./js/imaging.js?v=27",
-  "./js/input.js": "./js/input.js?v=27",
-  "./js/look.js": "./js/look.js?v=27",
-  "./js/main.js": "./js/main.js?v=27",
-  "./js/male.js": "./js/male.js?v=27",
-  "./js/modes.js": "./js/modes.js?v=27",
-  "./js/morph.js": "./js/morph.js?v=27",
-  "./js/physics.js": "./js/physics.js?v=27",
-  "./js/race.js": "./js/race.js?v=27",
-  "./js/rear_smooth.js": "./js/rear_smooth.js?v=27",
-  "./js/seasons.js": "./js/seasons.js?v=27",
-  "./js/settings.js": "./js/settings.js?v=27",
-  "./js/shaders.js": "./js/shaders.js?v=27",
-  "./js/shared.js": "./js/shared.js?v=27",
-  "./js/shimmy.js": "./js/shimmy.js?v=27",
-  "./js/snow.js": "./js/snow.js?v=27",
-  "./js/snowSurface.js": "./js/snowSurface.js?v=27",
-  "./js/sound.js": "./js/sound.js?v=27",
-  "./js/stage.js": "./js/stage.js?v=27",
-  "./js/strain.js": "./js/strain.js?v=27",
-  "./js/totals.js": "./js/totals.js?v=27",
-  "./js/updater.js": "./js/updater.js?v=27",
-  "./js/words.js": "./js/words.js?v=27"
+  "./js/anatomy.js": "./js/anatomy.js?v=28",
+  "./js/backgrounds.js": "./js/backgrounds.js?v=28",
+  "./js/bones.js": "./js/bones.js?v=28",
+  "./js/christmas.js": "./js/christmas.js?v=28",
+  "./js/cloth.js": "./js/cloth.js?v=28",
+  "./js/figures.js": "./js/figures.js?v=28",
+  "./js/finishes.js": "./js/finishes.js?v=28",
+  "./js/fur.js": "./js/fur.js?v=28",
+  "./js/heat.js": "./js/heat.js?v=28",
+  "./js/hud.js": "./js/hud.js?v=28",
+  "./js/i18n.js": "./js/i18n.js?v=28",
+  "./js/imaging.js": "./js/imaging.js?v=28",
+  "./js/input.js": "./js/input.js?v=28",
+  "./js/look.js": "./js/look.js?v=28",
+  "./js/main.js": "./js/main.js?v=28",
+  "./js/male.js": "./js/male.js?v=28",
+  "./js/modes.js": "./js/modes.js?v=28",
+  "./js/morph.js": "./js/morph.js?v=28",
+  "./js/physics.js": "./js/physics.js?v=28",
+  "./js/race.js": "./js/race.js?v=28",
+  "./js/rear_smooth.js": "./js/rear_smooth.js?v=28",
+  "./js/screenshot.js": "./js/screenshot.js?v=28",
+  "./js/seasons.js": "./js/seasons.js?v=28",
+  "./js/settings.js": "./js/settings.js?v=28",
+  "./js/shaders.js": "./js/shaders.js?v=28",
+  "./js/shared.js": "./js/shared.js?v=28",
+  "./js/shimmy.js": "./js/shimmy.js?v=28",
+  "./js/snow.js": "./js/snow.js?v=28",
+  "./js/snowSurface.js": "./js/snowSurface.js?v=28",
+  "./js/sound.js": "./js/sound.js?v=28",
+  "./js/stage.js": "./js/stage.js?v=28",
+  "./js/strain.js": "./js/strain.js?v=28",
+  "./js/totals.js": "./js/totals.js?v=28",
+  "./js/updater.js": "./js/updater.js?v=28",
+  "./js/words.js": "./js/words.js?v=28"
   }
 }
 </script>
 </head>
 <body>
+<canvas id="bg-canvas" aria-hidden="true" hidden></canvas>
+<div id="flash-overlay" aria-hidden="true"></div>
+<div id="snap-toast" role="status" hidden></div>
 <div id="loading"><div></div></div>
 
 <div id="counters" aria-live="polite">
@@ -1426,6 +1735,12 @@
   <button id="online-toggle-btn" type="button" aria-pressed="false" title="Online / Offline umschalten">
     <span class="onl-dot" aria-hidden="true"></span>
     <span id="online-toggle-label">Offline</span>
+  </button>
+  <button id="btn-screenshot" type="button" data-i18n-title="btnScreenshotTitle" data-i18n-aria="btnScreenshotTitle" title="Screenshot speichern (PNG)" aria-label="Screenshot speichern (PNG)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+      <circle cx="12" cy="13" r="4"/>
+    </svg>
   </button>
   <button id="gear-btn" type="button" aria-label="Einstellungen" aria-expanded="false" title="Einstellungen">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -1471,6 +1786,15 @@
         <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.42.36.79 1.07.79 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
       </svg>
     </a>
+    <a id="btn-social-bmc" class="quick-btn" href="https://buymeacoffee.com/micv389" target="_blank" rel="noopener noreferrer" data-i18n-title="socialBmcTitle" data-i18n-aria="socialBmcTitle" title="Buy Me a Coffee (micv389)" aria-label="Buy Me a Coffee (micv389)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M17 8h1.5a3.5 3.5 0 0 1 0 7H17"/>
+        <path d="M5 8h12v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V8z"/>
+        <line x1="8" y1="3" x2="8" y2="5.2"/>
+        <line x1="11" y1="2.5" x2="11" y2="5.2"/>
+        <line x1="14" y1="3" x2="14" y2="5.2"/>
+      </svg>
+    </a>
   </div>
 
   <div id="bottom-bar">
@@ -1508,7 +1832,7 @@
 </div>
 
 <div id="app-credit" aria-hidden="true">
-  <div>Booboink · micv389 · <span data-app-ver>v2.7.7</span></div>
+  <div>Booboink · micv389 · <span data-app-ver>v2.8.0</span></div>
   <div data-i18n="forkOf">Fork von SlimeCodex/Booboink (MIT)</div>
 </div>
 
@@ -1521,47 +1845,31 @@
     </div>
     <button id="settings-close" type="button" aria-label="Schließen">&times;</button>
   </div>
+
+  <div class="sheet-tabs" role="tablist">
+    <button class="sheet-tab active" type="button" role="tab" aria-selected="true" data-tab="outfit" data-i18n="tabOutfit">Outfit</button>
+    <button class="sheet-tab" type="button" role="tab" aria-selected="false" data-tab="body" data-i18n="tabBody">Körper</button>
+    <button class="sheet-tab" type="button" role="tab" aria-selected="false" data-tab="scene" data-i18n="tabScene">Szene</button>
+    <button class="sheet-tab" type="button" role="tab" aria-selected="false" data-tab="system" data-i18n="tabSystem">System</button>
+  </div>
+
+  <div class="opacity-strip">
+    <span class="opacity-strip-lbl" data-i18n="winOpacity">Transparenz</span>
+    <input id="panel-opacity-slider" type="range" min="0" max="100" step="2" value="35" aria-label="Fenster-Transparenz">
+    <span id="panel-opacity-value">35%</span>
+  </div>
+
   <div class="sheet-body">
 
-    <div class="opacity-bar">
-      <div class="section-label" style="margin-bottom:0.25rem">
-        <span data-i18n="winOpacity">Fenster-Transparenz</span>
-        <span id="panel-opacity-value">35%</span>
+    <!-- ==================== TAB 1: OUTFIT ==================== -->
+    <div class="tab-pane" data-pane="outfit">
+      <div class="set-group">
+        <div class="section-label"><span data-i18n="lblStylePresets">Schnell-Looks</span></div>
+        <div id="preset-grid" class="preset-grid"></div>
       </div>
-      <div class="opacity-slider-wrap">
-        <svg class="opacity-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          <rect x="1" y="1" width="4" height="4" opacity=".4"/><rect x="9" y="1" width="4" height="4" opacity=".4"/>
-          <rect x="5" y="5" width="4" height="4" opacity=".4"/><rect x="13" y="5" width="2" height="4" opacity=".4"/>
-          <rect x="1" y="9" width="4" height="4" opacity=".4"/><rect x="9" y="9" width="4" height="4" opacity=".4"/>
-        </svg>
-        <input id="panel-opacity-slider" type="range" min="0" max="100" step="2" value="35" aria-label="Fenster-Transparenz">
-        <svg class="opacity-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-          <rect x="2" y="3" width="12" height="10" rx="2" fill="currentColor" fill-opacity=".35"/>
-        </svg>
-      </div>
-      <div class="opacity-presets">
-        <button class="opacity-preset" type="button" data-panel-opacity="0" data-i18n="opTransparent">Transparent</button>
-        <button class="opacity-preset" type="button" data-panel-opacity="0.35" data-i18n="opMedium">Mittel</button>
-        <button class="opacity-preset" type="button" data-panel-opacity="1" data-i18n="opSolid">Deckend</button>
-      </div>
-    </div>
 
-    <details class="set-group" open>
-      <summary><span data-i18n="grpAppearance">Aussehen &amp; Kleidung</span></summary>
-      <div class="set-group-body">
-        <div class="season-auto-card">
-          <label class="season-auto-row">
-            <span class="toggle-title" data-i18n="autoSeason">Kalender-Automatik (Saison &amp; Feiertage)</span>
-            <span class="switch"><input id="opt-auto-season" type="checkbox" checked><span class="switch-track"></span></span>
-          </label>
-          <div id="auto-season-badge" class="season-auto-sub">Aktiv: Kalender wird geladen…</div>
-        </div>
-
+      <div class="set-group">
         <div class="select-grid">
-          <label class="select-field full">
-            <span class="select-label" data-i18n="lblTheme">Saison / Kostüm</span>
-            <select id="sel-theme" class="set-select" aria-label="Saison oder Kostüm"></select>
-          </label>
           <label class="select-field">
             <span class="select-label" data-i18n="lblBoobsCut">Brüste-Kleidung</span>
             <select id="sel-boobs-cut" class="set-select" aria-label="Boobs-Kleidung">
@@ -1610,31 +1918,33 @@
             <select id="sel-finish" class="set-select" aria-label="Stoff-Finish"></select>
           </label>
         </div>
+      </div>
 
+      <div class="set-group" style="display:flex;flex-direction:column;gap:0.75rem;">
         <div>
-          <div class="sub-label" style="margin-top:0.1rem" data-i18n="lblSkin">Hautfarbe</div>
-          <div id="skin-row" class="swatch-row"></div>
-        </div>
-        <div>
-          <div class="sub-label" style="margin-top:0.1rem" data-i18n="lblColor">Stoff-Farbe</div>
+          <div class="sub-label" style="margin-top:0" data-i18n="lblColor">Stoff-Farbe</div>
           <div id="color-row" class="swatch-row"></div>
         </div>
-      </div>
-    </details>
-
-    <details class="set-group" open>
-      <summary><span data-i18n="grpPhysics">Physik &amp; Größen</span></summary>
-      <div class="set-group-body">
         <div>
-          <div class="sub-label" style="margin-top:0" data-i18n="lblPhysStyle">Physik-Stil</div>
-          <div class="seg-group">
-            <button class="seg-btn" type="button" data-phys="firm" data-i18n="phys_firm">Straff</button>
-            <button class="seg-btn" type="button" data-phys="natural" data-i18n="phys_natural">Natürlich</button>
-            <button class="seg-btn" type="button" data-phys="soft" data-i18n="phys_soft">Weich</button>
-            <button class="seg-btn" type="button" data-phys="bouncy" data-i18n="phys_bouncy">Bounce</button>
-          </div>
+          <div class="sub-label" style="margin-top:0" data-i18n="lblTrimColor">Kontrast-Saum &amp; Bänder</div>
+          <div id="trim-color-row" class="swatch-row"></div>
         </div>
+        <div class="mini-slider-row">
+          <span class="select-label" data-i18n="lblFabricShine">Stoff-Glanz</span>
+          <span id="fabric-shine-val" class="mini-slider-val">45%</span>
+          <input id="fabric-shine-slider" type="range" min="0" max="100" step="2" value="45" aria-label="Stoff-Glanz">
+        </div>
+      </div>
+    </div>
 
+    <!-- ==================== TAB 2: KÖRPER ==================== -->
+    <div class="tab-pane" data-pane="body" hidden>
+      <div class="set-group">
+        <div class="sub-label" style="margin-top:0" data-i18n="lblSkin">Hautfarbe</div>
+        <div id="skin-row" class="swatch-row"></div>
+      </div>
+
+      <div class="set-group" style="display:flex;flex-direction:column;gap:0.78rem;">
         <div>
           <div class="section-label">
             <span data-i18n="lblBreastSize">Brustgröße</span>
@@ -1695,42 +2005,117 @@
           </div>
         </div>
       </div>
-    </details>
 
-    <details class="set-group">
-      <summary><span data-i18n="grpDetails">Brust-Details</span><span id="anatomy-summary" class="set-group-sub">Mittel</span></summary>
-      <div class="set-group-body">
-        <div>
-          <div class="sub-label" style="margin-top:0" data-i18n="lblAreola">Vorhof-Größe</div>
-          <div class="seg-group">
-            <button class="seg-btn" type="button" data-areola="small" data-i18n="sz_small">Klein</button>
-            <button class="seg-btn" type="button" data-areola="medium" data-i18n="sz_medium">Mittel</button>
-            <button class="seg-btn" type="button" data-areola="large" data-i18n="sz_large">Groß</button>
-          </div>
+      <div class="set-group" style="display:flex;flex-direction:column;gap:0.65rem;">
+        <div class="section-label" style="margin-bottom:0"><span data-i18n="lblSkinDetails">Haut-Details</span></div>
+        <div class="mini-slider-row">
+          <span class="select-label" data-i18n="lblPores">Poren-Detail</span>
+          <span id="skin-pores-val" class="mini-slider-val">60%</span>
+          <input id="skin-pores-slider" type="range" min="0" max="100" step="2" value="60" aria-label="Poren-Detail">
         </div>
-        <div>
-          <div class="sub-label" style="margin-top:0" data-i18n="lblNipSize">Nippel-Größe</div>
-          <div class="seg-group">
-            <button class="seg-btn" type="button" data-nip-size="small" data-i18n="sz_small">Klein</button>
-            <button class="seg-btn" type="button" data-nip-size="medium" data-i18n="sz_medium">Mittel</button>
-            <button class="seg-btn" type="button" data-nip-size="large" data-i18n="sz_large">Groß</button>
-          </div>
+        <div class="mini-slider-row">
+          <span class="select-label" data-i18n="lblFreckles">Sommersprossen</span>
+          <span id="skin-freckles-val" class="mini-slider-val">35%</span>
+          <input id="skin-freckles-slider" type="range" min="0" max="100" step="2" value="35" aria-label="Sommersprossen">
         </div>
-        <div>
-          <div class="sub-label" style="margin-top:0" data-i18n="lblNipLen">Nippel-Länge</div>
-          <div class="seg-group">
-            <button class="seg-btn" type="button" data-nip-len="flat" data-i18n="sz_flat">Flach</button>
-            <button class="seg-btn" type="button" data-nip-len="short" data-i18n="sz_short">Kurz</button>
-            <button class="seg-btn" type="button" data-nip-len="medium" data-i18n="sz_medium">Mittel</button>
-            <button class="seg-btn" type="button" data-nip-len="long" data-i18n="sz_long">Lang</button>
-          </div>
+        <div class="mini-slider-row">
+          <span class="select-label" data-i18n="lblMoles">Leberflecke</span>
+          <span id="skin-moles-val" class="mini-slider-val">15%</span>
+          <input id="skin-moles-slider" type="range" min="0" max="100" step="2" value="15" aria-label="Leberflecke">
+        </div>
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <span class="toggle-title" data-i18n="optWetLook">Wet Look (Wassertropfen)</span>
+            <span class="switch"><input id="opt-wetlook" type="checkbox"><span class="switch-track"></span></span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-title" data-i18n="optOilGlow">Oil Glow (Sonnenöl-Glanz)</span>
+            <span class="switch"><input id="opt-oilglow" type="checkbox"><span class="switch-track"></span></span>
+          </label>
         </div>
       </div>
-    </details>
 
-    <details class="set-group">
-      <summary><span data-i18n="grpView">Ansicht, Zoom &amp; Sensor</span><span id="look-summary" class="set-group-sub">Studio</span></summary>
-      <div class="set-group-body">
+      <div class="set-group" style="display:flex;flex-direction:column;gap:0.72rem;">
+        <div>
+          <div class="sub-label" style="margin-top:0" data-i18n="lblPhysStyle">Physik-Stil</div>
+          <div class="seg-group">
+            <button class="seg-btn" type="button" data-phys="firm" data-i18n="phys_firm">Straff</button>
+            <button class="seg-btn" type="button" data-phys="natural" data-i18n="phys_natural">Natürlich</button>
+            <button class="seg-btn" type="button" data-phys="soft" data-i18n="phys_soft">Weich</button>
+            <button class="seg-btn" type="button" data-phys="bouncy" data-i18n="phys_bouncy">Bounce</button>
+          </div>
+        </div>
+        <div class="motion-btn-row">
+          <button id="btn-hop" class="motion-btn" type="button" data-i18n="btnHop">Hüpfen</button>
+          <button id="btn-shake" class="motion-btn" type="button" data-i18n="btnShake">Schütteln</button>
+        </div>
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <span class="toggle-title" data-i18n="optBreathing">Atmung (Sanfte Brustbewegung)</span>
+            <span class="switch"><input id="opt-breathing" type="checkbox" checked><span class="switch-track"></span></span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-title" data-i18n="optDanceMode">Tanz-Modus (120 BPM)</span>
+            <span class="switch"><input id="opt-dance" type="checkbox"><span class="switch-track"></span></span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-title" data-i18n="optShimmy">Eigenbewegung</span>
+            <span class="switch"><input id="opt-shimmy" type="checkbox"><span class="switch-track"></span></span>
+          </label>
+        </div>
+      </div>
+
+      <details class="set-group">
+        <summary><span data-i18n="grpDetails">Brust-Details</span><span id="anatomy-summary" class="set-group-sub">Mittel</span></summary>
+        <div class="set-group-body">
+          <div>
+            <div class="sub-label" style="margin-top:0" data-i18n="lblAreola">Vorhof-Größe</div>
+            <div class="seg-group">
+              <button class="seg-btn" type="button" data-areola="small" data-i18n="sz_small">Klein</button>
+              <button class="seg-btn" type="button" data-areola="medium" data-i18n="sz_medium">Mittel</button>
+              <button class="seg-btn" type="button" data-areola="large" data-i18n="sz_large">Groß</button>
+            </div>
+          </div>
+          <div>
+            <div class="sub-label" style="margin-top:0" data-i18n="lblNipSize">Nippel-Größe</div>
+            <div class="seg-group">
+              <button class="seg-btn" type="button" data-nip-size="small" data-i18n="sz_small">Klein</button>
+              <button class="seg-btn" type="button" data-nip-size="medium" data-i18n="sz_medium">Mittel</button>
+              <button class="seg-btn" type="button" data-nip-size="large" data-i18n="sz_large">Groß</button>
+            </div>
+          </div>
+          <div>
+            <div class="sub-label" style="margin-top:0" data-i18n="lblNipLen">Nippel-Länge</div>
+            <div class="seg-group">
+              <button class="seg-btn" type="button" data-nip-len="flat" data-i18n="sz_flat">Flach</button>
+              <button class="seg-btn" type="button" data-nip-len="short" data-i18n="sz_short">Kurz</button>
+              <button class="seg-btn" type="button" data-nip-len="medium" data-i18n="sz_medium">Mittel</button>
+              <button class="seg-btn" type="button" data-nip-len="long" data-i18n="sz_long">Lang</button>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- ==================== TAB 3: SZENE ==================== -->
+    <div class="tab-pane" data-pane="scene" hidden>
+      <div class="set-group">
+        <div class="section-label"><span data-i18n="lblBackground">Hintergrund-Szene</span></div>
+        <div id="bg-grid" class="bg-grid"></div>
+      </div>
+
+      <div class="set-group" style="display:flex;flex-direction:column;gap:0.72rem;">
+        <div class="season-auto-card">
+          <label class="season-auto-row">
+            <span class="toggle-title" data-i18n="autoSeason">Kalender-Automatik (Saison &amp; Feiertage)</span>
+            <span class="switch"><input id="opt-auto-season" type="checkbox" checked><span class="switch-track"></span></span>
+          </label>
+          <div id="auto-season-badge" class="season-auto-sub">Aktiv: Kalender wird geladen…</div>
+        </div>
+        <label class="select-field full">
+          <span class="select-label" data-i18n="lblTheme">Saison / Kostüm</span>
+          <select id="sel-theme" class="set-select" aria-label="Saison oder Kostüm"></select>
+        </label>
         <label class="select-field full">
           <span class="select-label" data-i18n="lblLook">Ansicht / Effekt-Filter</span>
           <select id="sel-look" class="set-select" aria-label="Ansicht oder Effekt"></select>
@@ -1747,139 +2132,153 @@
             <button id="zoom-reset" class="zoom-btn" type="button" title="Zurücksetzen">1x</button>
           </div>
         </div>
-        <div>
-          <div class="sub-label" style="margin-top:0" data-i18n="lblSensor">Bewegungssensor</div>
-          <div class="seg-group">
-            <button class="seg-btn" type="button" data-sens="0.6" data-i18n="sens_gentle">Sanft</button>
-            <button class="seg-btn" type="button" data-sens="1" data-i18n="sens_normal">Normal</button>
-            <button class="seg-btn" type="button" data-sens="1.5" data-i18n="sens_strong">Stark</button>
-          </div>
-        </div>
-      </div>
-    </details>
-
-    <div>
-      <div class="section-label"><span data-i18n="grpOptions">Optionen</span></div>
-      <div class="toggle-list">
-        <label class="toggle-row">
-          <span class="toggle-title" data-i18n="optBunnyTail">Hasenschwanz (3D-Ostern)</span>
-          <span class="switch"><input id="opt-bunnytail" type="checkbox"><span class="switch-track"></span></span>
-        </label>
-        <label class="toggle-row">
-          <span class="toggle-title" data-i18n="optSnow">Schnee</span>
-          <span class="switch"><input id="opt-snow" type="checkbox"><span class="switch-track"></span></span>
-        </label>
-        <label class="toggle-row" id="row-sound">
-          <span class="toggle-title" data-i18n="optSound">Ton (Boink &amp; Glöckchen)</span>
-          <span class="switch"><input id="opt-sound" type="checkbox"><span class="switch-track"></span></span>
-        </label>
-        <label class="toggle-row">
-          <span class="toggle-title" data-i18n="optVibrate">Vibration</span>
-          <span class="switch"><input id="opt-vibrate" type="checkbox"><span class="switch-track"></span></span>
-        </label>
-        <label class="toggle-row">
-          <span class="toggle-title" data-i18n="optShimmy">Eigenbewegung</span>
-          <span class="switch"><input id="opt-shimmy" type="checkbox"><span class="switch-track"></span></span>
-        </label>
-        <label class="toggle-row">
-          <span class="toggle-title" data-i18n="optCounters">Zähler anzeigen</span>
-          <span class="switch"><input id="opt-counters" type="checkbox"><span class="switch-track"></span></span>
-        </label>
-        <label class="toggle-row">
-          <span class="toggle-title" data-i18n="optFps">FPS anzeigen</span>
-          <span class="switch"><input id="opt-fps" type="checkbox"><span class="switch-track"></span></span>
-        </label>
-        <label class="toggle-row" id="row-male-mode" hidden>
-          <span class="toggle-title" data-i18n="optMaleMode">Mann-Modus (Gag-Button)</span>
-          <span class="switch"><input id="opt-male-mode" type="checkbox"><span class="switch-track"></span></span>
-        </label>
-      </div>
-    </div>
-
-    <div id="section-online">
-      <div class="section-label"><span data-i18n="grpOnline">Online &amp; 24h-Länder-Rennen</span></div>
-      <div class="update-box">
-        <label class="toggle-row" style="padding:0.2rem 0;border:0;background:none;">
-          <span class="toggle-title" data-i18n="optOnline">Online-Modus (Globale Zahlen &amp; 24h-Rennen)</span>
-          <span class="switch"><input id="opt-online" type="checkbox"><span class="switch-track"></span></span>
-        </label>
-        <div id="online-status-txt" class="update-status">Offline · Lokale Zähler aktiv</div>
-        <details id="online-server-details">
-          <summary data-i18n="onlineServerSummary">Online-Server URL (Standard: booboink.micv389.de)</summary>
-          <div class="token-row">
-            <input id="online-server-input" type="url" autocomplete="off" placeholder="https://booboink.micv389.de/race.php">
-            <button id="btn-save-online-server" class="update-btn" type="button">OK</button>
-            <button id="btn-reset-online-server" class="update-btn" type="button" title="Standard-Server">&circlearrowleft;</button>
-          </div>
-        </details>
-      </div>
-    </div>
-
-    <div id="section-updates">
-      <div class="section-label"><span data-i18n="grpSystem">System &amp; GitHub-Updates</span></div>
-      <div class="update-box">
-        <div class="update-meta-row">
-          <span data-i18n="updInstalledVer">Installierte Version</span>
-          <span id="sys-version">v2.7.7</span>
-        </div>
-        <div id="sys-update-status" class="update-status">Prüfe GitHub-Releases…</div>
-        <button id="btn-download-update" class="update-btn success" type="button" hidden data-i18n="updDirectBtn">Jetzt direkt updaten</button>
-        <div id="sys-update-prog" class="upd-prog-wrap">
-          <div class="upd-prog-track"><div id="sys-update-prog-fill" class="upd-prog-fill"></div></div>
-          <div id="sys-update-prog-txt" class="upd-prog-txt"></div>
-        </div>
-        <div class="update-btn-row">
-          <button id="btn-check-update" class="update-btn primary" type="button" data-i18n="updCheckBtn">Jetzt nach Updates suchen</button>
-          <button id="btn-open-releases" class="update-btn" type="button" data-i18n="updReleasesBtn">GitHub Releases</button>
-        </div>
-        <details id="update-token-details">
-          <summary data-i18n="updTokenSummary">Privat-Repo Token (optional)</summary>
-          <div class="token-row">
-            <input id="update-token-input" type="password" autocomplete="off" placeholder="ghp_... (optional)">
-            <button id="btn-save-token" class="update-btn" type="button" data-i18n="updSave">Speichern</button>
-            <button id="btn-clear-token" class="update-btn" type="button" title="Token löschen">&times;</button>
-          </div>
-        </details>
-      </div>
-    </div>
-
-    <div id="section-counts">
-      <div class="section-label"><span data-i18n="grpCounts">Gespeicherter Zählerstand</span></div>
-      <div class="counts-box">
-        <div id="counts-summary">Lokal gespeichert: 0 Boinks · 0 Jiggles</div>
-        <button id="btn-reset-counts" class="action-btn" type="button" data-i18n="btnResetCounts">Zähler auf 0 zurücksetzen</button>
-        <div id="reset-confirm-box" class="reset-confirm-box" hidden>
-          <div class="reset-confirm-txt" data-i18n="resetConfirmTxt">Wirklich alle lokalen Zähler auf 0 setzen?</div>
-          <div class="reset-confirm-row">
-            <button id="btn-reset-cancel" class="reset-btn-cancel" type="button" data-i18n="btnCancel">Abbrechen</button>
-            <button id="btn-reset-confirm" class="reset-btn-yes" type="button" data-i18n="btnResetConfirm">Ja, auf 0 setzen</button>
-          </div>
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <span class="toggle-title" data-i18n="optSnow">Schnee</span>
+            <span class="switch"><input id="opt-snow" type="checkbox"><span class="switch-track"></span></span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-title" data-i18n="optBunnyTail">Hasenschwanz (3D-Ostern)</span>
+            <span class="switch"><input id="opt-bunnytail" type="checkbox"><span class="switch-track"></span></span>
+          </label>
         </div>
       </div>
     </div>
 
-    <div>
-      <div class="section-label"><span data-i18n="grpInfo">Info &amp; Lizenz</span></div>
-      <div class="info-box">
-        <div id="info-credit-head" class="info-credit-head" role="button" tabindex="0">
-          <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.7.7</span></div>
-          <div class="info-credit-sub" data-i18n="forkOf">Fork von SlimeCodex/Booboink (MIT)</div>
-          <div id="secret-tap-hint" hidden></div>
+    <!-- ==================== TAB 4: SYSTEM ==================== -->
+    <div class="tab-pane" data-pane="system" hidden>
+      <div class="set-group">
+        <div class="section-label"><span data-i18n="lblQuality">Grafik &amp; Leistung</span></div>
+        <div class="seg-group">
+          <button class="seg-btn" type="button" data-quality="auto" data-i18n="qual_auto">Auto</button>
+          <button class="seg-btn" type="button" data-quality="low" data-i18n="qual_low">Niedrig</button>
+          <button class="seg-btn" type="button" data-quality="medium" data-i18n="qual_medium">Mittel</button>
+          <button class="seg-btn" type="button" data-quality="high" data-i18n="qual_high">Hoch</button>
+          <button class="seg-btn" type="button" data-quality="ultra" data-i18n="qual_ultra">Ultra</button>
         </div>
-        <details class="info-details">
-          <summary data-i18n="infoSummary">Lizenz, Herkunft &amp; Komponenten</summary>
-          <p data-i18n-html="infoP1"></p>
-          <p data-i18n-html="infoP2"></p>
-          <ul>
-            <li><strong>Three.js v0.170.0</strong> — 3D-WebGL-Engine (MIT License)</li>
-            <li><strong>Python 3 / PyInstaller / certifi</strong> — Universal-Server &amp; Desktop-Builds</li>
-            <li><strong>AndroidX (AppCompat, WebKit)</strong> — Native Android-Shell &amp; Sensor-Bridge (Apache 2.0)</li>
-          </ul>
-          <p data-i18n-html="infoPrivacy"></p>
-        </details>
-        <div class="update-btn-row">
-          <button id="btn-open-fork" class="update-btn" type="button" data-i18n="btnFork">Fork (micv389)</button>
-          <button id="btn-open-upstream" class="update-btn" type="button" data-i18n="btnUpstream">Original (MIT)</button>
+        <div id="quality-desc" class="quality-desc"></div>
+      </div>
+
+      <div class="set-group">
+        <div class="sub-label" style="margin-top:0" data-i18n="lblSensor">Bewegungssensor</div>
+        <div class="seg-group">
+          <button class="seg-btn" type="button" data-sens="0.6" data-i18n="sens_gentle">Sanft</button>
+          <button class="seg-btn" type="button" data-sens="1" data-i18n="sens_normal">Normal</button>
+          <button class="seg-btn" type="button" data-sens="1.5" data-i18n="sens_strong">Stark</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label"><span data-i18n="grpOptions">Optionen</span></div>
+        <div class="toggle-list">
+          <label class="toggle-row" id="row-sound">
+            <span class="toggle-title" data-i18n="optSound">Ton (Boink &amp; Glöckchen)</span>
+            <span class="switch"><input id="opt-sound" type="checkbox"><span class="switch-track"></span></span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-title" data-i18n="optVibrate">Vibration</span>
+            <span class="switch"><input id="opt-vibrate" type="checkbox"><span class="switch-track"></span></span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-title" data-i18n="optCounters">Zähler anzeigen</span>
+            <span class="switch"><input id="opt-counters" type="checkbox"><span class="switch-track"></span></span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-title" data-i18n="optFps">FPS anzeigen</span>
+            <span class="switch"><input id="opt-fps" type="checkbox"><span class="switch-track"></span></span>
+          </label>
+          <label class="toggle-row" id="row-male-mode" hidden>
+            <span class="toggle-title" data-i18n="optMaleMode">Mann-Modus (Gag-Button)</span>
+            <span class="switch"><input id="opt-male-mode" type="checkbox"><span class="switch-track"></span></span>
+          </label>
+        </div>
+      </div>
+
+      <div id="section-online">
+        <div class="section-label"><span data-i18n="grpOnline">Online &amp; 24h-Länder-Rennen</span></div>
+        <div class="update-box">
+          <label class="toggle-row" style="padding:0.2rem 0;border:0;background:none;">
+            <span class="toggle-title" data-i18n="optOnline">Online-Modus (Globale Zahlen &amp; 24h-Rennen)</span>
+            <span class="switch"><input id="opt-online" type="checkbox"><span class="switch-track"></span></span>
+          </label>
+          <div id="online-status-txt" class="update-status">Offline · Lokale Zähler aktiv</div>
+          <details id="online-server-details">
+            <summary data-i18n="onlineServerSummary">Online-Server URL (Standard: booboink.micv389.de)</summary>
+            <div class="token-row">
+              <input id="online-server-input" type="url" autocomplete="off" placeholder="https://booboink.micv389.de/race.php">
+              <button id="btn-save-online-server" class="update-btn" type="button">OK</button>
+              <button id="btn-reset-online-server" class="update-btn" type="button" title="Standard-Server">&circlearrowleft;</button>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div id="section-updates">
+        <div class="section-label"><span data-i18n="grpSystem">System &amp; GitHub-Updates</span></div>
+        <div class="update-box">
+          <div class="update-meta-row">
+            <span data-i18n="updInstalledVer">Installierte Version</span>
+            <span id="sys-version">v2.8.0</span>
+          </div>
+          <div id="sys-update-status" class="update-status">Prüfe GitHub-Releases…</div>
+          <button id="btn-download-update" class="update-btn success" type="button" hidden data-i18n="updDirectBtn">Jetzt direkt updaten</button>
+          <div id="sys-update-prog" class="upd-prog-wrap">
+            <div class="upd-prog-track"><div id="sys-update-prog-fill" class="upd-prog-fill"></div></div>
+            <div id="sys-update-prog-txt" class="upd-prog-txt"></div>
+          </div>
+          <div class="update-btn-row">
+            <button id="btn-check-update" class="update-btn primary" type="button" data-i18n="updCheckBtn">Jetzt nach Updates suchen</button>
+            <button id="btn-open-releases" class="update-btn" type="button" data-i18n="updReleasesBtn">GitHub Releases</button>
+          </div>
+          <details id="update-token-details">
+            <summary data-i18n="updTokenSummary">Privat-Repo Token (optional)</summary>
+            <div class="token-row">
+              <input id="update-token-input" type="password" autocomplete="off" placeholder="ghp_... (optional)">
+              <button id="btn-save-token" class="update-btn" type="button" data-i18n="updSave">Speichern</button>
+              <button id="btn-clear-token" class="update-btn" type="button" title="Token löschen">&times;</button>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div id="section-counts">
+        <div class="section-label"><span data-i18n="grpCounts">Gespeicherter Zählerstand</span></div>
+        <div class="counts-box">
+          <div id="counts-summary">Lokal gespeichert: 0 Boinks · 0 Jiggles</div>
+          <button id="btn-reset-counts" class="action-btn" type="button" data-i18n="btnResetCounts">Zähler auf 0 zurücksetzen</button>
+          <div id="reset-confirm-box" class="reset-confirm-box" hidden>
+            <div class="reset-confirm-txt" data-i18n="resetConfirmTxt">Wirklich alle lokalen Zähler auf 0 setzen?</div>
+            <div class="reset-confirm-row">
+              <button id="btn-reset-cancel" class="reset-btn-cancel" type="button" data-i18n="btnCancel">Abbrechen</button>
+              <button id="btn-reset-confirm" class="reset-btn-yes" type="button" data-i18n="btnResetConfirm">Ja, auf 0 setzen</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label"><span data-i18n="grpInfo">Info &amp; Lizenz</span></div>
+        <div class="info-box">
+          <div id="info-credit-head" class="info-credit-head" role="button" tabindex="0">
+            <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.8.0</span></div>
+            <div class="info-credit-sub" data-i18n="forkOf">Fork von SlimeCodex/Booboink (MIT)</div>
+            <div id="secret-tap-hint" hidden></div>
+          </div>
+          <details class="info-details">
+            <summary data-i18n="infoSummary">Lizenz, Herkunft &amp; Komponenten</summary>
+            <p data-i18n-html="infoP1"></p>
+            <p data-i18n-html="infoP2"></p>
+            <ul>
+              <li><strong>Three.js v0.170.0</strong> — 3D-WebGL-Engine (MIT License)</li>
+              <li><strong>Python 3 / PyInstaller / certifi</strong> — Universal-Server &amp; Desktop-Builds</li>
+              <li><strong>AndroidX (AppCompat, WebKit)</strong> — Native Android-Shell &amp; Sensor-Bridge (Apache 2.0)</li>
+            </ul>
+            <p data-i18n-html="infoPrivacy"></p>
+          </details>
+          <div class="update-btn-row">
+            <button id="btn-open-fork" class="update-btn" type="button" data-i18n="btnFork">Fork (micv389)</button>
+            <button id="btn-open-upstream" class="update-btn" type="button" data-i18n="btnUpstream">Original (MIT)</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1897,6 +2296,6 @@
     hint.textContent = `Start fehlgeschlagen (${event.message || "Datei konnte nicht geladen werden"}).`;
   }, true);
 </script>
-<script type="module" src="js/main.js?v=27"></script>
+<script type="module" src="js/main.js?v=28"></script>
 </body>
 </html>
