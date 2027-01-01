@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.4.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.7.1 — Fork von SlimeCodex/Booboink (MIT)
 // Motion sensor, hybrid elastic grab-hold-release + lively fast-swipe dragging, and 2-finger 3D soft-poke denting.
 import * as THREE from "three";
 import {
@@ -31,10 +31,10 @@ export function setSensitivity(mult) {
 
 export function setInputModel(model) {
   activeModel = model;
-  activeBody = model?.getObjectByName("body") ?? null;
+  activeBody = model?.getObjectByName("shorts") ?? model?.getObjectByName("body") ?? null;
   if (activeBody) {
-    if (!activeBody.boundingSphere) activeBody.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0.08), 0.50);
-    else activeBody.boundingSphere.radius = Math.max(activeBody.boundingSphere.radius, 0.50);
+    if (!activeBody.boundingSphere) activeBody.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0.08), 0.55);
+    else activeBody.boundingSphere.radius = Math.max(activeBody.boundingSphere.radius, 0.55);
     if (!activeBody.boundingBox) activeBody.boundingBox = new THREE.Box3(new THREE.Vector3(-0.45, -0.45, -0.25), new THREE.Vector3(0.45, 0.45, 0.45));
     else activeBody.boundingBox.expandByScalar(0.25);
   }
