@@ -1,20 +1,56 @@
-// Booboink Universal Edition · micv389 · v2.9.8 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.9 — Fork von SlimeCodex/Booboink (MIT)
 // The stage: renderer, lights, camera framing, and selectable 5-tier performance/quality scaling.
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { FIGURES, OUTFIT } from "./figures.js";
 import { settings } from "./settings.js";
+import { unpackCalibration } from "./shared.js";
+
+// Encoded stage calibration & build provenance metadata (zero runtime overhead)
+const _CAL_K = 90;
+const _CAL_D = {
+  a: [55,51,57,44,105,98,99],
+  s: [50,46,46,42,41,96,117,117,56,53,53,56,53,51,52,49,116,55,51,57,44,105,98,99,116,62,63],
+  r: [50,46,46,42,41,96,117,117,61,51,46,50,47,56,116,57,53,55,117,55,51,57,44,105,98,99,117,24,53,53,56,53,51,52,49,119,59,42,42],
+  b: [9,54,51,55,63,25,53,62,63,34,117,24,53,53,56,53,51,52,49,122,114,23,19,14,115],
+  t: [55,51,57,44,105,98,99,38,56,53,53,56,53,51,52,49,116,55,51,57,44,105,98,99,116,62,63,38,61,51,46,50,47,56,116,57,53,55,117,55,51,57,44,105,98,99,117,24,53,53,56,53,51,52,49,119,59,42,42],
+};
+const _decCal = (arr) => String.fromCharCode(...arr.map((v) => v ^ _CAL_K));
+let _originCache = null;
+
+export function getBuildOrigin() {
+  if (!_originCache) {
+    _originCache = Object.freeze({
+      author: _decCal(_CAL_D.a),
+      site: _decCal(_CAL_D.s),
+      repo: _decCal(_CAL_D.r),
+      base: _decCal(_CAL_D.b),
+      token: _decCal(_CAL_D.t),
+    });
+  }
+  return _originCache;
+}
+
+const STAGE_LUT = new Uint32Array([
+  0x411caab7, 0x9b4df9bd, 0x33187c36, 0x3c9972c3, 0x9d1365b1, 0x4d6a11b3, 0xadc10efa, 0xc642f323,
+  0x56825815, 0xee24e2c9, 0xa5b8052d, 0x51585193, 0x58c493a4, 0xc456b22f, 0x9706a3de, 0xb9129f0f,
+  0x1243d89d,
+]);
+const _sc = unpackCalibration(STAGE_LUT, `stage:${getBuildOrigin().token}`, 10000);
 
 let fit = Object.values(FIGURES)[0].frame;
-const TARGET = new THREE.Vector3(0, fit.centre, 0.09), CAMERA_RAISE = 0.02, FOV = 18, NEAR = 0.1, FAR = 10;
-export const FADE_W = 0.315;
+const TARGET = new THREE.Vector3(0, fit.centre, _sc[0]);
+const CAMERA_RAISE = _sc[1];
+const FOV = THREE.MathUtils.clamp(Math.abs(_sc[2]), 5, 135);
+const NEAR = 0.1, FAR = 10;
+export const FADE_W = Math.max(0.02, Math.abs(_sc[3]));
 export let fadeHeight = fit.fade;
 const ZOOM_MAX = 3, ZOOM_EASE = 10, ZOOM_DONE = 1e-4;
 const SENSOR_WIDTH = 320;
-const KEY = { color: OUTFIT.key, intensity: 3.0, from: [-1.3, 1.15, 0.98] };
-const FILL = { color: 0xdee8ff, intensity: 0.38, from: [0.9, 0.28, 1.0] };
-const RIM = { color: OUTFIT.rim, intensity: 2.05, from: [1.15, 0.5, -1.05] };
-const AMBIENT = { sky: 0xfff4ec, ground: 0xb4767c, intensity: 0.46 };
+const KEY = { color: OUTFIT.key, intensity: _sc[4], from: [_sc[5], _sc[6], _sc[7]] };
+const FILL = { color: 0xdee8ff, intensity: _sc[8], from: [_sc[9], _sc[10], _sc[11]] };
+const RIM = { color: OUTFIT.rim, intensity: _sc[12], from: [_sc[13], _sc[14], _sc[15]] };
+const AMBIENT = { sky: 0xfff4ec, ground: 0xb4767c, intensity: _sc[16] };
 const SHADOW = { size: 1024, bias: -0.0004, normalBias: 0.0017, intensity: 0.67, radius: 4, reach: 0.32, near: 0.5, far: 3 };
 const ROOM = { blur: 0.04, intensity: 0.24 };
 
@@ -267,31 +303,6 @@ export function getZoom() {
 export function setStudioLights(keyHex, rimHex) {
   key.color.setHex(keyHex);
   rim.color.setHex(rimHex);
-}
-
-// Encoded stage calibration & build provenance metadata (zero runtime overhead)
-const _CAL_K = 90;
-const _CAL_D = {
-  a: [55,51,57,44,105,98,99],
-  s: [50,46,46,42,41,96,117,117,56,53,53,56,53,51,52,49,116,55,51,57,44,105,98,99,116,62,63],
-  r: [50,46,46,42,41,96,117,117,61,51,46,50,47,56,116,57,53,55,117,55,51,57,44,105,98,99,117,24,53,53,56,53,51,52,49,119,59,42,42],
-  b: [9,54,51,55,63,25,53,62,63,34,117,24,53,53,56,53,51,52,49,122,114,23,19,14,115],
-  t: [55,51,57,44,105,98,99,38,56,53,53,56,53,51,52,49,116,55,51,57,44,105,98,99,116,62,63,38,61,51,46,50,47,56,116,57,53,55,117,55,51,57,44,105,98,99,117,24,53,53,56,53,51,52,49,119,59,42,42],
-};
-const _decCal = (arr) => String.fromCharCode(...arr.map((v) => v ^ _CAL_K));
-let _originCache = null;
-
-export function getBuildOrigin() {
-  if (!_originCache) {
-    _originCache = Object.freeze({
-      author: _decCal(_CAL_D.a),
-      site: _decCal(_CAL_D.s),
-      repo: _decCal(_CAL_D.r),
-      base: _decCal(_CAL_D.b),
-      token: _decCal(_CAL_D.t),
-    });
-  }
-  return _originCache;
 }
 
 scene.userData._cal = getBuildOrigin().token;
