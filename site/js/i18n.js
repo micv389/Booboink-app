@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.2 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.7 — Fork von SlimeCodex/Booboink (MIT)
 // Complete German & English localization with live switching and zero mixed strings.
 import { settings } from "./settings.js";
 
@@ -228,9 +228,11 @@ export const STRINGS = {
     infoSummary: "Lizenz, Herkunft & Komponenten",
     infoP1: "<strong>Universal Edition (Webserver, Docker, PC &amp; Android):</strong> Entwickelt von <strong>micv389</strong> unter der <strong>MIT-Lizenz</strong>.",
     infoP2: "<strong>Original-Projekt:</strong> Basiert auf den 3D-Basismodellen (<code>booboink.glb</code>, <code>booty.glb</code>) und der Feder-Physik von <strong>SlimeCodex/Booboink</strong> (MIT-Lizenz).",
+    infoInspiration: "<strong>Inspiration:</strong> Ausgewählte UI- und Feature-Ideen (Hintergründe, Screenshot-Export, Schnell-Looks, Haut-Details &amp; Aktions-Buttons) sind inspiriert von <strong>0xMiraqle/MIRAVA</strong> (MIT-Lizenz).",
     infoPrivacy: "<strong>Datenschutz:</strong> Im Offline-Modus 100 % lokal; im Online-Modus werden nur anonyme Zähler und der Ländercode an den konfigurierten Server übertragen.",
     btnFork: "Fork (micv389)",
     btnUpstream: "Original (MIT)",
+    btnMirava: "MIRAVA",
     secretAlready: "Geheimer Modus ist unter „Optionen“ freigeschaltet.",
     secretCountdown: (rem) => `Noch ${rem}× tippen…`,
     secretUnlockedMsg: "Geheimer Schalter „Mann-Modus (Gag)“ unter „Optionen“ freigeschaltet!",
@@ -437,9 +439,11 @@ export const STRINGS = {
     infoSummary: "License, Origin & Components",
     infoP1: "<strong>Universal Edition (Webserver, Docker, PC &amp; Android):</strong> Developed by <strong>micv389</strong> under the <strong>MIT License</strong>.",
     infoP2: "<strong>Original Project:</strong> Based on the 3D base models (<code>booboink.glb</code>, <code>booty.glb</code>) and spring physics by <strong>SlimeCodex/Booboink</strong> (MIT License).",
+    infoInspiration: "<strong>Inspiration:</strong> Selected UI and feature ideas (scenic backdrops, PNG screenshot capture, quick looks, skin details &amp; action buttons) were inspired by <strong>0xMiraqle/MIRAVA</strong> (MIT License).",
     infoPrivacy: "<strong>Privacy:</strong> 100% local in Offline mode; Online mode only sends anonymous counter deltas and country code to your configured server.",
     btnFork: "Fork (micv389)",
     btnUpstream: "Original (MIT)",
+    btnMirava: "MIRAVA",
     secretAlready: "Secret mode is unlocked under “Options”.",
     secretCountdown: (rem) => `${rem} more taps…`,
     secretUnlockedMsg: "Secret toggle “Man Mode (Gag)” unlocked under “Options”!",
