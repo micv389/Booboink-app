@@ -1,5 +1,19 @@
 # Verlauf / Changelog
 
+## v2.8.3 (01.01.2027)
+
+### Deutsch
+- **Übersetzungs-Fix im System-Tab (`main.js`):** Korrigierte i18n-Schlüssel (`countsLocalSummary` statt `countsSaved`), sodass unter *Gespeicherter Zählerstand* wieder sauber „Lokal gespeichert: X Boinks · Y Wackler“ angezeigt wird.
+- **Klar unterscheidbarer Wet Look vs. Oil Glow (`look.js`):**
+  - **Wet Look:** Kühle, leicht feuchte Haut mit deutlich sichtbaren, plastischen 3D-Wassertropfen (dunkler Brechungsrand, heller Lichtreflex-Punkt, starke Tropfen-Normalmap) und langsam herablaufenden Wasser-Spuren.
+  - **Oil Glow:** Komplett tropfenfreier, seidenweicher Sonnenöl-Hochglanz mit warmem Bronze-Gold-Ton und breiten Studio-Spiegelungen (`clearcoat: 0,90`) über die gesamte Haut.
+
+### English
+- **Localization Fix in System Tab (`main.js`):** Fixed mismatched i18n keys (`countsLocalSummary` instead of `countsSaved`) so the saved counter summary displays properly again.
+- **Clearly Distinct Wet Look vs. Oil Glow (`look.js`):**
+  - **Wet Look:** Cool damp skin with crisp 3D spherical water beads (refractive dark rims, bright specular glints, high droplet normal relief) and slowly sliding vertical drip trails.
+  - **Oil Glow:** Completely smooth, droplet-free liquid-bronze satin oil finish with warm golden sheen and wide high-gloss studio highlights (`clearcoat: 0.90`).
+
 ## v2.8.2 (01.01.2027)
 
 ### Deutsch
