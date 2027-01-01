@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.7.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.7.1 — Fork von SlimeCodex/Booboink (MIT)
 // Persistent app settings stored in localStorage.
 const STORAGE_KEY = "booboink_settings_v12";
 
@@ -97,8 +97,29 @@ function readStored() {
   }
 }
 
+const SESSION_SECRET_KEY = "booboink_session_secret_v1";
+
+function readSessionSecret() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_SECRET_KEY);
+    if (!raw) return { secretUnlocked: false, maleMode: false };
+    const p = JSON.parse(raw);
+    const unlocked = Boolean(p?.secretUnlocked);
+    return { secretUnlocked: unlocked, maleMode: unlocked && Boolean(p?.maleMode) };
+  } catch {
+    return { secretUnlocked: false, maleMode: false };
+  }
+}
+
 const { parsed: stored, migrated } = readStored();
 export const settings = { ...DEFAULTS, ...stored };
+
+// On public hosted webservers, keep the hidden mode strictly per-tab sessionStorage only.
+if (HOSTED_WEB) {
+  const sec = readSessionSecret();
+  settings.secretUnlocked = sec.secretUnlocked;
+  settings.maleMode = sec.maleMode;
+}
 
 if (settings.theme === "party") settings.theme = "newyear";
 if (!("autoSeason" in stored)) settings.autoSeason = true;
@@ -125,7 +146,16 @@ settings.lang = AUTO_LANG;
 
 export function saveSettings() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...settings }));
+    if (HOSTED_WEB) {
+      sessionStorage.setItem(SESSION_SECRET_KEY, JSON.stringify({
+        secretUnlocked: Boolean(settings.secretUnlocked),
+        maleMode: Boolean(settings.secretUnlocked && settings.maleMode),
+      }));
+      const cleanLocal = { ...settings, secretUnlocked: false, maleMode: false };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanLocal));
+    } else {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...settings }));
+    }
   } catch {
     // ignore storage errors
   }
