@@ -1,5 +1,19 @@
 # Verlauf / Changelog
 
+## v2.8.9 (01.01.2027)
+
+### Deutsch
+- **Großbildschirm- & Desktop-Modus (`index.html`, `stage.js`, `main.js`, `screenshot.js`):**
+  - **Angedockte Seitenleiste rechts neben der 3D-Ansicht (`>= 1024 px`):** Das Einstellungsmenü öffnet sich auf Monitoren über die volle Höhe am rechten Rand ohne dunklen Sperr-Hintergrund — die 3D-Figur gleitet automatisch sauber in die Mitte des linken Sichtfelds (`camera.setViewOffset` inkl. exaktem Raycasting & Rand-Vignette) und bleibt während des Anpassens voll interaktiv.
+  - **Proportionale Skalierung für große Monitore:** Stufenweise vergrößerte Basis-Skalierung für Laptops (`17 px`), Full-HD (`18,5 px`), WQHD (`20,5 px`) und 4K (`22 px`), großzügigere 3D-Darstellung auf breiten Bildschirmen (`desktopFill: 0,90`), zentrierte Maximalbreiten für Rennleiste und unteres Dock sowie Maus-Hover-Effekte.
+  - **Desktop-Tastenkürzel & zentrierte Screenshots:** `S` öffnet/schließt die Seitenleiste, `Esc` schließt sie, `Leertaste` löst *Hüpfen* aus; Screenshots zentrieren die Figur automatisch auch bei geöffneter Seitenleiste.
+
+### English
+- **Large Monitor & Desktop Studio Layout (`index.html`, `stage.js`, `main.js`, `screenshot.js`):**
+  - **Right-Docked Side Panel (`>= 1024px`):** Opens full-height on the right without a blocking backdrop while smoothly shifting the 3D camera (`camera.setViewOffset` with aligned raycasting & edge fade) and left-stage HUD into the center of the remaining viewport for live side-by-side interaction.
+  - **Proportional Big-Screen Scaling:** Stepped root scaling across Laptop (`17px`), Full-HD (`18.5px`), WQHD (`20.5px`), and 4K (`22px`) monitors, larger 3D desktop framing (`0.90`), bounded widths for race track and bottom dock, and crisp mouse hover feedback.
+  - **Desktop Shortcuts & Centered Captures:** `S` toggles Settings, `Esc` closes it, `Space` hops; PNG screenshots automatically center the figure even while the sidebar is open.
+
 ## v2.8.8 (01.01.2027)
 
 ### Deutsch
