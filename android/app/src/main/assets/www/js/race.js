@@ -1,5 +1,5 @@
-// Booboink Universal Edition · micv389 · v2.6.0 — Fork von SlimeCodex/Booboink (MIT)
-// Live online sync & 24-hour country race bar (auto-enabled on webserver, switchable in Android/Desktop app).
+// Booboink Universal Edition · micv389 · v2.7.0 — Fork von SlimeCodex/Booboink (MIT)
+// Live online sync & interactive 24-hour country race track (boobo.ink style: clean proportional flag track + tap/hover tooltip).
 import { getLang, getLocale, onLangChange, t } from "./i18n.js";
 import { DEFAULT_ONLINE_SERVER, HOSTED_WEB } from "./settings.js";
 import {
@@ -12,11 +12,12 @@ import {
 } from "./totals.js";
 
 const POLL_MS = 8500;
-const FLUSH_DEBOUNCE_MS = 1600;
+const FLUSH_DEBOUNCE_MS = 1500;
 const MAX_FLAGS_TOP = 5;
+const TOOLTIP_AUTO_HIDE_MS = 6500;
 
 const raceWrap = document.getElementById("race-bar");
-const myCard = document.getElementById("race-my-card");
+const tooltipEl = document.getElementById("race-tooltip");
 const trackEl = document.getElementById("race-track");
 
 let enabled = false;
@@ -24,10 +25,13 @@ let serverUrl = DEFAULT_ONLINE_SERVER;
 let pollTimer = null;
 let flushTimer = null;
 let clockTimer = null;
+let tooltipTimer = null;
 let inFlight = false;
 let lastState = null;
 let resetTargetMs = 0;
 let statusListener = null;
+let selectedCode = null;
+let pendingCheerCount = 0;
 
 const regionNameCache = {};
 function countryLabel(cc) {
@@ -119,6 +123,98 @@ export function onOnlineStatusChange(fn) {
   statusListener = fn;
 }
 
+function hideTooltip() {
+  selectedCode = null;
+  if (tooltipTimer) {
+    clearTimeout(tooltipTimer);
+    tooltipTimer = null;
+  }
+  if (tooltipEl) tooltipEl.hidden = true;
+  if (trackEl) {
+    for (const el of trackEl.querySelectorAll(".race-node.is-selected")) {
+      el.classList.remove("is-selected");
+    }
+  }
+}
+
+function positionTooltipAbove(anchorEl) {
+  if (!tooltipEl || !raceWrap || !anchorEl) return;
+  const wrapRect = raceWrap.getBoundingClientRect();
+  const nodeRect = anchorEl.getBoundingClientRect();
+  const tipWidth = tooltipEl.offsetWidth || 150;
+  const rawCenter = (nodeRect.left + nodeRect.width * 0.5) - wrapRect.left;
+  const minCenter = tipWidth * 0.5 + 4;
+  const maxCenter = Math.max(minCenter, wrapRect.width - tipWidth * 0.5 - 4);
+  const clamped = Math.min(maxCenter, Math.max(minCenter, rawCenter));
+  tooltipEl.style.left = `${clamped}px`;
+}
+
+function showTooltipFor(code, anchorEl) {
+  if (!tooltipEl || !lastState) return;
+  const countries = Array.isArray(lastState.countries) ? lastState.countries : [];
+  const myCode = String(lastState.country || guessClientCountry()).toUpperCase();
+  const loc = getLocale();
+
+  selectedCode = code;
+  if (trackEl) {
+    for (const el of trackEl.querySelectorAll(".race-node")) {
+      el.classList.toggle("is-selected", el.dataset.code === code);
+    }
+  }
+
+  tooltipEl.innerHTML = "";
+  if (code === "__FINISH__") {
+    const remSec = resetTargetMs
+      ? Math.max(0, Math.round((resetTargetMs - Date.now()) / 1000))
+      : Math.max(0, Number(lastState.reset_in) || 0);
+    const line = document.createElement("div");
+    line.className = "race-tip-title";
+    line.textContent = t("raceResetTooltip", formatCountdown(remSec));
+    tooltipEl.appendChild(line);
+  } else {
+    let entry = countries.find((c) => c.code === code);
+    if (!entry) {
+      entry = { code, score: 0, rank: countries.length + 1 };
+    }
+    const displayScore = Number(entry.score || 0) + (code === myCode ? pendingCheerCount : 0);
+    const above = entry.rank > 1 ? countries.find((c) => c.rank === entry.rank - 1) : null;
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "race-tip-title";
+    titleEl.textContent = `${entry.rank}. ${countryLabel(entry.code)}`;
+    tooltipEl.appendChild(titleEl);
+
+    const scoreEl = document.createElement("div");
+    scoreEl.className = "race-tip-score";
+    scoreEl.textContent = displayScore.toLocaleString(loc);
+    tooltipEl.appendChild(scoreEl);
+
+    const subEl = document.createElement("div");
+    subEl.className = "race-tip-sub";
+    if (above) {
+      const gap = Math.max(1, Number(above.score) - displayScore);
+      const arrow = document.createElement("span");
+      arrow.textContent = "›";
+      const miniFlag = makeFlagImg(above.code);
+      miniFlag.className = "race-mini-flag";
+      const gapTxt = document.createElement("span");
+      gapTxt.textContent = `+${gap.toLocaleString(loc)}`;
+      subEl.append(arrow, miniFlag, gapTxt);
+    } else if (displayScore > 0) {
+      subEl.textContent = t("raceRank1");
+    } else {
+      subEl.textContent = t("raceActive");
+    }
+    tooltipEl.appendChild(subEl);
+  }
+
+  tooltipEl.hidden = false;
+  requestAnimationFrame(() => positionTooltipAbove(anchorEl));
+
+  if (tooltipTimer) clearTimeout(tooltipTimer);
+  tooltipTimer = setTimeout(hideTooltip, TOOLTIP_AUTO_HIDE_MS);
+}
+
 function renderCountdownOnly() {
   const el = document.getElementById("race-countdown");
   if (!el || !resetTargetMs) return;
@@ -126,10 +222,44 @@ function renderCountdownOnly() {
   el.textContent = formatCountdown(remSec);
 }
 
+function computeTrackPercents(items, maxScore) {
+  const n = items.length;
+  if (n === 0) return [];
+  const leftMin = 6;
+  const rightMax = 83;
+  if (n === 1) return [rightMax];
+
+  const span = rightMax - leftMin;
+  const minGap = Math.min(14.5, span / Math.max(1, n - 0.35));
+
+  const pos = items.map((item, idx) => {
+    const ratio = maxScore > 0 ? Math.max(0, Math.min(1, Number(item.score || 0) / maxScore)) : (idx / Math.max(1, n - 1));
+    const curved = Math.pow(ratio, 0.72);
+    return leftMin + curved * span;
+  });
+
+  pos[n - 1] = rightMax;
+  for (let i = 1; i < n; i++) {
+    if (pos[i] < pos[i - 1] + minGap) pos[i] = pos[i - 1] + minGap;
+  }
+  if (pos[n - 1] > rightMax) pos[n - 1] = rightMax;
+  for (let i = n - 2; i >= 0; i--) {
+    if (pos[i] > pos[i + 1] - minGap) pos[i] = pos[i + 1] - minGap;
+  }
+  if (pos[0] < leftMin) {
+    pos[0] = leftMin;
+    for (let i = 1; i < n; i++) {
+      if (pos[i] < pos[i - 1] + minGap) pos[i] = pos[i - 1] + minGap;
+    }
+  }
+  return pos;
+}
+
 function renderRaceUi(data) {
-  if (!raceWrap || !myCard || !trackEl) return;
+  if (!raceWrap || !trackEl) return;
   if (!enabled || !data) {
     raceWrap.hidden = true;
+    hideTooltip();
     return;
   }
 
@@ -140,37 +270,6 @@ function renderRaceUi(data) {
     myEntry = { code: myCode, score: 0, rank: countries.length + 1 };
   }
 
-  const above = myEntry.rank > 1 ? countries.find((c) => c.rank === myEntry.rank - 1) : null;
-  myCard.innerHTML = "";
-  const titleEl = document.createElement("div");
-  titleEl.className = "race-my-title";
-  titleEl.textContent = `${myEntry.rank}. ${countryLabel(myEntry.code)}`;
-  myCard.appendChild(titleEl);
-
-  const scoreEl = document.createElement("div");
-  scoreEl.className = "race-my-score";
-  scoreEl.textContent = Number(myEntry.score || 0).toLocaleString(getLocale());
-  myCard.appendChild(scoreEl);
-
-  const subEl = document.createElement("div");
-  subEl.className = "race-my-sub";
-  if (above) {
-    const gap = Math.max(1, Number(above.score) - Number(myEntry.score));
-    const arrow = document.createElement("span");
-    arrow.textContent = "›";
-    const miniFlag = makeFlagImg(above.code);
-    miniFlag.className = "race-mini-flag";
-    const gapTxt = document.createElement("span");
-    gapTxt.textContent = `+${gap.toLocaleString(getLocale())}`;
-    subEl.append(arrow, miniFlag, gapTxt);
-  } else if (myEntry.score > 0) {
-    subEl.textContent = t("raceRank1");
-  } else {
-    subEl.textContent = t("raceActive");
-  }
-  myCard.appendChild(subEl);
-
-  trackEl.innerHTML = "";
   const top = countries.slice(0, MAX_FLAGS_TOP);
   const items = [];
   const myInTop = top.some((c) => c.code === myEntry.code);
@@ -181,36 +280,94 @@ function renderRaceUi(data) {
     items.push({ ...top[i], isMe: top[i].code === myEntry.code });
   }
 
-  for (const item of items) {
-    const node = document.createElement("div");
-    node.className = "race-node" + (item.isMe ? " is-me" : "") + (item.rank === 1 ? " is-lead" : "");
-    node.title = `${item.rank}. ${countryLabel(item.code)} · ${Number(item.score).toLocaleString(getLocale())}`;
-    const ring = document.createElement("div");
+  const maxScore = top.length > 0 ? Math.max(1, Number(top[0].score || 0)) : 1;
+  const pcts = computeTrackPercents(items, maxScore);
+
+  trackEl.innerHTML = "";
+
+  const rail = document.createElement("div");
+  rail.className = "race-rail";
+  rail.setAttribute("aria-hidden", "true");
+  trackEl.appendChild(rail);
+
+  let selectedAnchor = null;
+
+  items.forEach((item, idx) => {
+    const node = document.createElement("button");
+    node.type = "button";
+    node.className = "race-node is-clickable"
+      + (item.isMe ? " is-me" : "")
+      + (item.rank === 1 ? " is-lead" : "")
+      + (selectedCode === item.code ? " is-selected" : "");
+    node.dataset.code = item.code;
+    node.style.left = `${pcts[idx].toFixed(2)}%`;
+    node.setAttribute("aria-label", `${item.rank}. ${countryLabel(item.code)}: ${Number(item.score || 0).toLocaleString(getLocale())}`);
+
+    const ring = document.createElement("span");
     ring.className = "race-flag-ring";
     ring.appendChild(makeFlagImg(item.code));
+
     const rk = document.createElement("span");
     rk.className = "race-rank";
     rk.textContent = String(item.rank);
-    node.append(ring, rk);
-    trackEl.appendChild(node);
-  }
 
-  const fin = document.createElement("div");
-  fin.className = "race-node race-finish";
+    node.append(ring, rk);
+
+    node.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (selectedCode === item.code && tooltipEl && !tooltipEl.hidden) {
+        hideTooltip();
+      } else {
+        showTooltipFor(item.code, node);
+      }
+    });
+    node.addEventListener("mouseenter", () => {
+      if (typeof matchMedia === "function" && matchMedia("(hover: hover)").matches) {
+        showTooltipFor(item.code, node);
+      }
+    });
+
+    trackEl.appendChild(node);
+    if (selectedCode === item.code) selectedAnchor = node;
+  });
+
+  const fin = document.createElement("button");
+  fin.type = "button";
+  fin.className = "race-node race-finish is-clickable" + (selectedCode === "__FINISH__" ? " is-selected" : "");
+  fin.dataset.code = "__FINISH__";
+  fin.style.left = "94.5%";
   fin.innerHTML = `
-    <div class="race-finish-ico" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+    <span class="race-finish-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor">
         <rect x="3" y="3" width="4.5" height="4.5"/><rect x="12" y="3" width="4.5" height="4.5"/>
         <rect x="7.5" y="7.5" width="4.5" height="4.5"/><rect x="16.5" y="7.5" width="4.5" height="4.5"/>
         <rect x="3" y="12" width="4.5" height="4.5"/><rect x="12" y="12" width="4.5" height="4.5"/>
         <rect x="7.5" y="16.5" width="4.5" height="4.5"/><rect x="16.5" y="16.5" width="4.5" height="4.5"/>
       </svg>
-    </div>
+    </span>
     <span id="race-countdown" class="race-rank">${formatCountdown(data.reset_in ?? 0)}</span>`;
+  fin.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (selectedCode === "__FINISH__" && tooltipEl && !tooltipEl.hidden) {
+      hideTooltip();
+    } else {
+      showTooltipFor("__FINISH__", fin);
+    }
+  });
   trackEl.appendChild(fin);
+  if (selectedCode === "__FINISH__") selectedAnchor = fin;
 
   raceWrap.hidden = false;
+  if (selectedAnchor) {
+    showTooltipFor(selectedCode, selectedAnchor);
+  }
 }
+
+addEventListener("pointerdown", (e) => {
+  if (!selectedCode) return;
+  if (e.target?.closest?.("#race-bar")) return;
+  hideTooltip();
+}, { passive: true });
 
 async function syncWithServer(sendDeltas = false) {
   if (!enabled || inFlight) return;
@@ -241,8 +398,9 @@ async function syncWithServer(sendDeltas = false) {
 
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
-    if (!data || data.ok === false) throw new Error(data?.error || "Ungültige Antwort");
+    if (!data || data.ok === false) throw new Error(data?.error || "Invalid response");
 
+    pendingCheerCount = 0;
     lastState = data;
     resetTargetMs = Date.now() + Math.max(0, Number(data.reset_in) || 0) * 1000;
     applyServerTotals(data.boinks, data.jiggles, true);
@@ -261,7 +419,13 @@ async function syncWithServer(sendDeltas = false) {
 }
 
 function scheduleFlush() {
-  if (!enabled || flushTimer) return;
+  if (!enabled) return;
+  pendingCheerCount++;
+  const meNode = trackEl?.querySelector(".race-node.is-me .race-flag-ring");
+  if (meNode) {
+    meNode.animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: 190, easing: "ease-out" });
+  }
+  if (flushTimer) return;
   flushTimer = setTimeout(() => {
     flushTimer = null;
     syncWithServer(true);
@@ -284,6 +448,7 @@ export function configureOnlineRace({ active, url }) {
   if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
 
   if (!want) {
+    hideTooltip();
     if (raceWrap) raceWrap.hidden = true;
     emitStatus("offline", t("onlineOffMsg"));
     return;
