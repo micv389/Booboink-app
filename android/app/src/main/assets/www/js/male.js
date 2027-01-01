@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.6 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.10 — Fork von SlimeCodex/Booboink (MIT)
 // Sculpted 3D SDF + Surface Nets male figure & underwear (Boxer-Briefs, Sport-Slip, Badehose, Knapper Slip):
 // - Complete athletic torso (lower abs, iliac V-line, subtle navel) seamlessly joined to TWO genuine separated 3D thighs
 //   with a real open inner-thigh gap and 5-tap ambient occlusion (zero flat skin bridge, zero edge cutoff)
@@ -105,43 +105,74 @@ function maleBodySdf(x, y, z) {
   return d;
 }
 
+function sdCapsule(x, y, z, ax, ay, az, bx, by, bz, r) {
+  const pax = x - ax, pay = y - ay, paz = z - az;
+  const bax = bx - ax, bay = by - ay, baz = bz - az;
+  const h = THREE.MathUtils.clamp(
+    (pax * bax + pay * bay + paz * baz) / (bax * bax + bay * bay + baz * baz + 1e-12),
+    0,
+    1
+  );
+  return Math.hypot(pax - bax * h, pay - bay * h, paz - baz * h) - r;
+}
+
+function sdEllipsoid(x, y, z, cx, cy, cz, invRx, invRy, invRz, invRx2, invRy2, invRz2) {
+  const a1 = (x - cx) * invRx, a2 = (y - cy) * invRy, a3 = (z - cz) * invRz;
+  const k0 = Math.sqrt(a1 * a1 + a2 * a2 + a3 * a3);
+  const b1 = (x - cx) * invRx2, b2 = (y - cy) * invRy2, b3 = (z - cz) * invRz2;
+  return (k0 * (k0 - 1)) / (Math.sqrt(b1 * b1 + b2 * b2 + b3 * b3) + 1e-9);
+}
+
+// Natural elongated anatomical underwear drape (replaces round sphere look):
+// - Restrained realistic default at 100% (~1.5 cm natural drape), sleek minimal at 40% (~0.8 cm),
+//   prominent elongated downward fullness at 185% (~3.0 cm) without ever bulging like a ball.
 function makeClothedSdf(bulgeSize) {
   const s = THREE.MathUtils.clamp(Number(bulgeSize) || 1.0, 0.40, 1.85);
-  const rad = 0.80 + 0.22 * s;
-  const cy = -0.068 - (s - 1.0) * 0.008;
-  const cz = 0.072 + (s - 0.65) * 0.015;
-  const rx = 0.052 * rad;
-  const ry = 0.054 * (0.84 + 0.18 * s);
-  const rz = 0.030 + 0.023 * Math.pow((s - 0.25) / 0.75, 0.95);
-  const cx2 = 0.004 * rad;
-  const cy2 = cy - 0.016 * (0.85 + 0.18 * s);
-  const cz2 = cz + 0.003;
-  const rx2 = 0.038 * rad;
-  const ry2 = 0.040 * (0.84 + 0.18 * s);
-  const rz2 = rz * 0.88;
+  const tp = Math.pow((s - 0.40) / 1.45, 1.08);
 
-  const invRx = 1 / rx, invRy = 1 / ry, invRz = 1 / rz;
-  const invRx2 = invRx * invRx, invRy2 = invRy * invRy, invRz2 = invRz * invRz;
-  const invRxB = 1 / rx2, invRyB = 1 / ry2, invRzB = 1 / rz2;
+  // 1. Smooth pubic-to-pouch jersey bridge (prevents any horizontal crease above the pouch)
+  const cyB = -0.070 - 0.010 * tp;
+  const czB = 0.064 + 0.013 * tp;
+  const rxB = 0.036 + 0.014 * tp;
+  const ryB = 0.054 + 0.016 * tp;
+  const rzB = 0.024 + 0.017 * tp;
+
+  // 2. Elongated, subtly angled downward drape sloping organically from the pubic base into the pouch
+  const yTop = -0.038 + 0.002 * tp;
+  const yBot = yTop - (0.042 + 0.033 * tp);
+  const rCap = 0.012 + 0.017 * tp;
+  const zTop = 0.074 + 0.008 * tp;
+  const zBot = 0.078 + 0.026 * tp;
+  const xLean = 0.002 + 0.008 * tp;
+
+  // 3. Soft lower pouch fullness cradled cleanly between the upper inner thighs
+  const cyL = yBot - 0.008 - 0.004 * tp;
+  const czL = 0.069 + 0.016 * tp;
+  const rxL = 0.021 + 0.016 * tp;
+  const ryL = 0.022 + 0.017 * tp;
+  const rzL = 0.017 + 0.018 * tp;
+  const kScale = 0.72 + 0.36 * tp;
+
+  const invRxB = 1 / rxB, invRyB = 1 / ryB, invRzB = 1 / rzB;
   const invRxB2 = invRxB * invRxB, invRyB2 = invRyB * invRyB, invRzB2 = invRzB * invRzB;
+  const invRxL = 1 / rxL, invRyL = 1 / ryL, invRzL = 1 / rzL;
+  const invRxL2 = invRxL * invRxL, invRyL2 = invRyL * invRyL, invRzL2 = invRzL * invRzL;
+  const cxB = xLean * 0.25;
+  const cxL = -xLean * 0.18;
+  const capXOff = xLean * 0.15;
 
   return function clothSdf(x, y, z) {
-    const db = maleBodySdf(x, y, z) - 0.0040;
+    const db = maleBodySdf(x, y, z) - 0.0038;
     if (z < -0.025 || y > 0.055 || y < -0.175) return db;
 
-    const a1 = x * invRx, a2 = (y - cy) * invRy, a3 = (z - cz) * invRz;
-    const k0 = Math.sqrt(a1 * a1 + a2 * a2 + a3 * a3);
-    const b1 = x * invRx2, b2 = (y - cy) * invRy2, b3 = (z - cz) * invRz2;
-    const dp1 = (k0 * (k0 - 1)) / (Math.sqrt(b1 * b1 + b2 * b2 + b3 * b3) + 1e-9);
+    const dCap = sdCapsule((x - capXOff) * 0.94, y, z, 0, yTop, zTop, xLean, yBot, zBot, rCap);
+    const dLow = sdEllipsoid(x, y, z, cxL, cyL, czL, invRxL, invRyL, invRzL, invRxL2, invRyL2, invRzL2);
+    const dBrg = sdEllipsoid(x, y, z, cxB, cyB, czB, invRxB, invRyB, invRzB, invRxB2, invRyB2, invRzB2);
 
-    const c1 = (x - cx2) * invRxB, c2 = (y - cy2) * invRyB, c3 = (z - cz2) * invRzB;
-    const k02 = Math.sqrt(c1 * c1 + c2 * c2 + c3 * c3);
-    const d1 = (x - cx2) * invRxB2, d2 = (y - cy2) * invRyB2, d3 = (z - cz2) * invRzB2;
-    const dp2 = (k02 * (k02 - 1)) / (Math.sqrt(d1 * d1 + d2 * d2 + d3 * d3) + 1e-9);
-
-    const dp = smin(dp1, dp2, 0.022);
-    const frontBlend = 0.028 * smoothstep(-0.02, 0.05, z) + 0.004;
-    return smin(db, dp, frontBlend);
+    const dPouch = smin(smin(dCap, dLow, 0.024), dBrg, 0.030);
+    const kY = (0.022 + 0.030 * smoothstep(-0.115, -0.025, y)) * kScale;
+    const kFront = kY * smoothstep(-0.02, 0.045, z) + 0.004;
+    return smin(db, dPouch, kFront);
   };
 }
 
@@ -459,10 +490,11 @@ function buildBodyGeometry() {
 
 function buildShortsGeometry(cut, bulgeSize) {
   const s = THREE.MathUtils.clamp(Number(bulgeSize) || 1.0, 0.40, 1.85);
-  const rad = 0.80 + 0.22 * s;
+  const tp = Math.pow((s - 0.40) / 1.45, 1.08);
+  const xLean = 0.002 + 0.008 * tp;
   const clothSdf = makeClothedSdf(s);
 
-  const sn = surfaceNets(clothSdf, -0.195, 0.195, -0.190, 0.058, -0.120, 0.210, 46, 38, 34);
+  const sn = surfaceNets(clothSdf, -0.195, 0.195, -0.190, 0.058, -0.120, 0.178, 46, 38, 34);
   const c1 = clipMeshByScalar(sn.verts, sn.tris, (x, y, z) => y - garmentBoundsY(x, z, cut).botY);
   const c2 = clipMeshByScalar(c1.verts, c1.tris, (x, y, z) => garmentBoundsY(x, z, cut).topY - y);
   const { pos, idx } = compactMesh(c2.verts, c2.tris);
@@ -504,21 +536,21 @@ function buildShortsGeometry(cut, bulgeSize) {
     uv[i * 2] = Math.atan2(x, Math.max(0.01, z + 0.09)) * 0.48 + 0.5;
     uv[i * 2 + 1] = (y + 0.185) * 3.6;
 
-    // Perimeter-locked smooth Gaussian bone weights (strictly 0 on waistband, leg cuffs, V-hem & back!)
-    const frontM = smoothstep(0.02, 0.075, z);
-    const perim = smoothstep(0.014, 0.050, dBot) * smoothstep(0.012, 0.044, dTop) * smoothstep(0.115, 0.048, Math.abs(x));
-    const rW = Math.hypot(x / (0.068 * rad), (y + 0.072) / (0.068 * (0.85 + 0.18 * s)));
-    const wEnv = THREE.MathUtils.clamp(Math.exp(-(rW * rW) * 1.15) * perim * frontM, 0, 0.90);
+    // Perimeter-locked smooth Gaussian bone weights centered on the lower-seated elongated pouch
+    const frontM = smoothstep(0.02, 0.072, z);
+    const perim = smoothstep(0.012, 0.044, dBot) * smoothstep(0.016, 0.052, dTop) * smoothstep(0.098, 0.038, Math.abs(x));
+    const rW = Math.hypot((x - xLean * 0.35) / (0.052 + 0.018 * tp), (y + 0.084 + 0.008 * tp) / (0.058 + 0.018 * tp));
+    const wEnv = THREE.MathUtils.clamp(Math.exp(-(rW * rW) * 1.18) * perim * frontM, 0, 0.88);
 
     if (wEnv <= 1e-4) {
       sIdx[c4] = 0; sWgt[c4] = 1;
     } else {
-      const splitY = -0.078 - (s - 1.0) * 0.006;
-      const lowShare = smoothstep(splitY + 0.026, splitY - 0.026, y);
-      const wUpper = wEnv * (1 - lowShare * 0.62);
-      const wLower = wEnv * (lowShare * 0.62);
-      const tipU = wUpper * smoothstep(-0.045, -0.095, y) * 0.38;
-      const tipL = wLower * smoothstep(-0.075, -0.125, y) * 0.42;
+      const splitY = -0.086 - 0.008 * tp;
+      const lowShare = smoothstep(splitY + 0.024, splitY - 0.024, y);
+      const wUpper = wEnv * (1 - lowShare * 0.60);
+      const wLower = wEnv * (lowShare * 0.60);
+      const tipU = wUpper * smoothstep(-0.055, -0.102, y) * 0.38;
+      const tipL = wLower * smoothstep(-0.082, -0.128, y) * 0.42;
       const baseU = wUpper - tipU;
       const baseL = wLower - tipL;
       const wRoot = Math.max(0, 1 - (baseU + tipU + baseL + tipL));
@@ -601,20 +633,20 @@ export function createMaleModel(cut = "boxer", bulgeSize = 1.0) {
 
   const shaft = new THREE.Bone();
   shaft.name = "bulge_shaft";
-  shaft.position.set(0.0, -0.056, 0.098);
+  shaft.position.set(0.002, -0.066, 0.096);
 
   const tipShaft = new THREE.Bone();
   tipShaft.name = "tip_shaft";
-  tipShaft.position.set(0.004, -0.024, 0.016);
+  tipShaft.position.set(0.004, -0.026, 0.014);
   shaft.add(tipShaft);
 
   const sac = new THREE.Bone();
   sac.name = "bulge_sac";
-  sac.position.set(0.0, -0.090, 0.096);
+  sac.position.set(0.0, -0.102, 0.094);
 
   const tipSac = new THREE.Bone();
   tipSac.name = "tip_sac";
-  tipSac.position.set(0.0, -0.018, 0.014);
+  tipSac.position.set(0.0, -0.016, 0.012);
   sac.add(tipSac);
 
   root.add(shaft);
