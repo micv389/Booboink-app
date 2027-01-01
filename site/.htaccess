@@ -24,3 +24,20 @@ Options -Indexes
     Header set Cache-Control "public, max-age=86400"
   </FilesMatch>
 </IfModule>
+
+# Schutz der JSON-Datendatei des 24h-Länder-Rennens vor direktem Browser-Zugriff
+<FilesMatch "^(race_data\.json|.*\.(lock|tmp))$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.svg$">
+    Header set Access-Control-Allow-Origin "*"
+  </FilesMatch>
+</IfModule>
