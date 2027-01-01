@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.7.1 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.7.2 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: manages figures (Boobies, Booty + secret Male gag), tidy dropdown settings, reset confirmation,
 // online 24h country race, dynamic sizing, 3D anatomy, and quick HUD controls.
 import * as THREE from "three";
@@ -21,7 +21,7 @@ import { applyRearWaistSmooth } from "./rear_smooth.js";
 import { detectSeasonEvent } from "./seasons.js";
 import { DEFAULT_ONLINE_SERVER, HOSTED_WEB, settings, saveSettings } from "./settings.js";
 import { arrive, setShimmyEnabled, shimmy } from "./shimmy.js";
-import { OFF, camera, easeZoom, frameModel, getZoom, renderer, scene, setStudioLights, setZoom } from "./stage.js";
+import { OFF, camera, easeZoom, frameModel, getZoom, renderer, scene, setFrameScale, setStudioLights, setZoom } from "./stage.js";
 import { dress, ornaments, swingBell } from "./christmas.js";
 import { fall, shakeSnow, startSnow } from "./snow.js";
 import { isSoundSupported, playBoink, ringBell, setSoundEnabled } from "./sound.js";
@@ -261,7 +261,7 @@ async function show(next) {
     if (figKey === "front" || figKey === "rear") lastFemaleFigure = next;
     snowInitializedFor = null;
     scene.add(active);
-    frameModel(figure.frame);
+    frameModel(figure.frame, figKey === "front" ? (1 + Math.max(0, settings.breastSize - 1) * 0.22) : 1);
     resetGrip(figure.grip);
     setFigureSize("front", settings.breastSize, true);
     setFigureSize("rear", settings.bootySize, true);
@@ -326,9 +326,12 @@ function applyAutoSeasonIfEnabled(forceSyncUI = false) {
 
 applyAutoSeasonIfEnabled(false);
 
-onFrontMorphApplied((model) => {
+onFrontMorphApplied((model, sz) => {
   syncFrontAnatomyAnchors(model);
   modes?.invalidateLookGeometryCache(model);
+  if (activeKey() === "front") {
+    setFrameScale(1 + Math.max(0, (sz ?? settings.breastSize) - 1) * 0.22);
+  }
 });
 
 onMaleMorphApplied((model, sz) => {
