@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.6.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.7.0 — Fork von SlimeCodex/Booboink (MIT)
 // Complete German & English localization with live switching and zero mixed strings.
 import { settings } from "./settings.js";
 
@@ -37,6 +37,13 @@ export const STRINGS = {
     onlineGlobal: "ONLINE · GLOBAL",
     connecting: "VERBINDE…",
     hint: "Schüttle das Handy oder zieh daran",
+    hintTablet: "Kippe das Gerät oder zieh daran",
+    hintDesktop: "Mit der Maus ziehen, halten oder anklicken",
+    socialXTitle: "Auf X folgen (@micv389)",
+    socialGhTitle: "GitHub-Profil (micv389)",
+    raceResetTooltip: (tStr) => `24h-Rennen · Reset in ${tStr}`,
+    raceAheadTooltip: (gap) => `+${gap} bis zum nächsten Platz`,
+    racePointsLabel: "Punkte heute",
     forkOf: "Fork von SlimeCodex/Booboink (MIT)",
     settings: "Einstellungen",
     close: "Schließen",
@@ -198,7 +205,14 @@ export const STRINGS = {
     offlineErr: "Offline!",
     onlineGlobal: "ONLINE · GLOBAL",
     connecting: "CONNECTING…",
-    hint: "Shake the phone, or drag & hold",
+    hint: "Shake the phone, or drag",
+    hintTablet: "Tilt the device, or drag",
+    hintDesktop: "Drag, hold, or click with the mouse",
+    socialXTitle: "Follow on X (@micv389)",
+    socialGhTitle: "GitHub profile (micv389)",
+    raceResetTooltip: (tStr) => `24h Race · Resets in ${tStr}`,
+    raceAheadTooltip: (gap) => `+${gap} to overtake`,
+    racePointsLabel: "points today",
     forkOf: "Fork of SlimeCodex/Booboink (MIT)",
     settings: "Settings",
     close: "Close",
