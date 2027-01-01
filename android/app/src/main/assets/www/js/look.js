@@ -1,10 +1,10 @@
-// Booboink Universal Edition · micv389 · v2.1.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT)
 // Skin and fabric materials: realistic skin tones, 12 holiday costumes, 12 procedural patterns, 7 finishes, 16 clothing cuts.
 import * as THREE from "three";
 import { nearer, seeded } from "./shared.js";
 import { morphUniforms } from "./morph.js";
 import { pokeUniforms } from "./physics.js";
-import { OFF, fade } from "./stage.js";
+import { OFF, fade, fadeStrength } from "./stage.js";
 
 export const SKIN_TONES = {
   porcelain: {
@@ -569,6 +569,10 @@ export const PATTERNS = {
   starsstripes: "Stars & Stripes",
   fiesta:       "Fiesta",
   tricolore:    "Tricolore",
+  sequins:      "Pailletten",
+  ombre:        "Sunset-Ombré",
+  checker:      "Schachbrett",
+  cherry:       "Kirschen",
 };
 
 export const FINISHES = {
@@ -580,7 +584,100 @@ export const FINISHES = {
   fishnet: "Netz",
   latex:   "Latex",
   glitter: "Glitzer",
+  holo:    "Holo",
 };
+
+export const STYLE_PRESETS = [
+  {
+    id: "valentine",
+    label: "Valentine",
+    preview: "radial-gradient(circle at 26% 36%, #e11d48 0 11%, transparent 12%), radial-gradient(circle at 72% 66%, #e11d48 0 11%, transparent 12%), linear-gradient(135deg, #f8f5f2, #ffe4ec)",
+    border: "#e11d48",
+    color: "white", trimColor: "red", pattern: "hearts", finish: "satin", fabricShine: 0.55,
+  },
+  {
+    id: "disco",
+    label: "Disco",
+    preview: "radial-gradient(circle at 30% 35%, #ffffff 0 8%, transparent 10%), radial-gradient(circle at 68% 60%, #fde047 0 9%, transparent 11%), linear-gradient(135deg, #0ea5b7, #0d697a)",
+    border: "#fde047",
+    color: "turquoise", trimColor: "gold", pattern: "sequins", finish: "glitter", fabricShine: 0.82,
+  },
+  {
+    id: "sunset",
+    label: "Sunset",
+    preview: "linear-gradient(135deg, #ff7b54, #ec4899 52%, #7c3aed)",
+    border: "#fbbf24",
+    color: "coral", trimColor: "gold", pattern: "ombre", finish: "satin", fabricShine: 0.65,
+  },
+  {
+    id: "poolside",
+    label: "Poolside",
+    preview: "repeating-linear-gradient(135deg, #164da8 0 7px, #e8f4ff 7px 14px)",
+    border: "#ffffff",
+    color: "blue", trimColor: "white", pattern: "stripes", finish: "fabric", fabricShine: 0.45,
+    wetLook: true,
+  },
+  {
+    id: "cyber",
+    label: "Holo Cyber",
+    preview: "linear-gradient(135deg, #38bdf8, #c084fc 48%, #f472b6 78%, #fde047)",
+    border: "#f472b6",
+    color: "purple", trimColor: "pink", pattern: "solid", finish: "holo", fabricShine: 0.88,
+  },
+  {
+    id: "midnight",
+    label: "Midnight",
+    preview: "repeating-linear-gradient(45deg, #1c1b22 0 5px, #2f2c3a 5px 7px)",
+    border: "#d49c32",
+    color: "black", trimColor: "gold", pattern: "solid", finish: "lace", fabricShine: 0.40,
+  },
+  {
+    id: "wild",
+    label: "Wild",
+    preview: "radial-gradient(circle at 32% 40%, #3b2210 0 14%, transparent 15%), radial-gradient(circle at 70% 65%, #3b2210 0 12%, transparent 13%), linear-gradient(135deg, #d49c32, #b87c1e)",
+    border: "#262530",
+    color: "gold", trimColor: "black", pattern: "leopard", finish: "velvet", fabricShine: 0.35,
+  },
+  {
+    id: "latexnoir",
+    label: "Latex Noir",
+    preview: "linear-gradient(135deg, #0d0c12 0%, #383446 42%, #111018 100%)",
+    border: "#c21533",
+    color: "black", trimColor: "red", pattern: "solid", finish: "latex", fabricShine: 0.92,
+  },
+];
+
+export const detailUniforms = {
+  uTime: { value: 0 },
+  uPoreStrength: { value: 0.60 },
+  uFreckleStrength: { value: 0.35 },
+  uMoleStrength: { value: 0.15 },
+  uWetLook: { value: 0.0 },
+  uOilGlow: { value: 0.0 },
+  uFabricShine: { value: 0.45 },
+  uTrimColor: { value: new THREE.Color(0xc21533) },
+  uUseTrim: { value: 0.0 },
+};
+
+export function syncDetailUniforms(opts = {}) {
+  detailUniforms.uPoreStrength.value = THREE.MathUtils.clamp(Number(opts.skinPores ?? 0.60), 0, 1);
+  detailUniforms.uFreckleStrength.value = THREE.MathUtils.clamp(Number(opts.skinFreckles ?? 0.35), 0, 1);
+  detailUniforms.uMoleStrength.value = THREE.MathUtils.clamp(Number(opts.skinMoles ?? 0.15), 0, 1);
+  detailUniforms.uWetLook.value = opts.wetLook ? 1.0 : 0.0;
+  detailUniforms.uOilGlow.value = opts.oilGlow ? 1.0 : 0.0;
+  detailUniforms.uFabricShine.value = THREE.MathUtils.clamp(Number(opts.fabricShine ?? 0.45), 0, 1);
+  const tc = opts.trimColor;
+  if (tc && tc !== "auto" && COLORS[tc]) {
+    detailUniforms.uTrimColor.value.setHex(COLORS[tc].fabric);
+    detailUniforms.uUseTrim.value = 1.0;
+  } else {
+    detailUniforms.uUseTrim.value = 0.0;
+  }
+}
+
+export function tickLookTime(dt) {
+  detailUniforms.uTime.value = (detailUniforms.uTime.value + dt) % 3600;
+}
 
 export function isSheerFinish(finishKey, themeKey) {
   const eff = finishKey === "auto" ? (THEMES[themeKey]?.cloth ?? "fabric") : finishKey;
@@ -597,6 +694,7 @@ const CLOTH_PROFILES = {
   fishnet: { name: "fabric", roughness: 0.50, sheen: 0.55, sheenRoughness: 0.42, metalness: 0.05 },
   latex:   { name: "fabric", roughness: 0.14, sheen: 0.15, sheenRoughness: 0.18, metalness: 0.12, clearcoat: 0.92, clearcoatRoughness: 0.10 },
   glitter: { name: "fabric", roughness: 0.32, sheen: 0.90, sheenRoughness: 0.30, metalness: 0.22 },
+  holo:    { name: "fabric", roughness: 0.20, sheen: 1.00, sheenRoughness: 0.18, metalness: 0.36, clearcoat: 0.78, clearcoatRoughness: 0.12 },
 };
 
 const CUP_LIFT = 0.0025, CORD_LIFT = 0.008, BAND_LIFT = 0.0015;
@@ -893,6 +991,51 @@ diffuseColor.rgb *= 1.0 - 0.18 * cutHem;
 // --- 11 Procedural Fabric Patterns (solid = empty) ---
 const PATTERN_GLSL = {
   solid: "",
+  sequins: `
+vec2 sqp = vRest.xy * 128.0;
+sqp.x += 0.5 * mod(floor(sqp.y), 2.0);
+vec2 sqCell = floor(sqp);
+vec2 sqf = fract(sqp) - 0.5;
+float sqR = length(sqf);
+float sqDisc = 1.0 - smoothstep(0.36, 0.44, sqR);
+float sqRim = smoothstep(0.28, 0.40, sqR) * sqDisc;
+float sqSeed = hash13(vec3(sqCell, 3.1));
+float sqAngle = dot(normalize(vNormal), normalize(vViewPosition));
+float sqTwinkle = pow(0.5 + 0.5 * sin(sqSeed * 62.8 + sqAngle * 14.0 + uTime * 2.4), 7.0);
+vec3 sqBase = mix(diffuseColor.rgb * 0.72, diffuseColor.rgb * 1.42 + vec3(0.18), sqDisc * (0.45 + 0.55 * sqSeed));
+diffuseColor.rgb = mix(diffuseColor.rgb * 0.55, sqBase, sqDisc);
+diffuseColor.rgb += (diffuseColor.rgb * 0.65 + vec3(0.75, 0.85, 1.0)) * sqTwinkle * sqDisc * 1.35;
+diffuseColor.rgb *= 1.0 - 0.25 * sqRim;
+clothHeight += 0.000085 * sqDisc;
+`,
+  ombre: `
+float omT = clamp((vRest.y + 0.075) / 0.155, 0.0, 1.0);
+vec3 omBot = mix(diffuseColor.rgb, vec3(0.98, 0.42, 0.28), 0.55);
+vec3 omMid = vec3(0.92, 0.24, 0.56);
+vec3 omTop = vec3(0.38, 0.18, 0.76);
+vec3 omCol = omT < 0.5 ? mix(omBot, omMid, omT * 2.0) : mix(omMid, omTop, (omT - 0.5) * 2.0);
+diffuseColor.rgb = mix(diffuseColor.rgb, omCol, 0.88);
+`,
+  checker: `
+vec2 ckp = floor(vRest.xy * 62.0);
+float ck = mod(ckp.x + ckp.y, 2.0);
+diffuseColor.rgb = mix(diffuseColor.rgb * 0.16 + vec3(0.03), mix(diffuseColor.rgb, vec3(0.96), 0.82), ck);
+`,
+  cherry: `
+vec2 chp = vRest.xy * 52.0;
+chp.x += 0.5 * mod(floor(chp.y), 2.0);
+vec2 chf = fract(chp) - 0.5;
+float chA = 1.0 - smoothstep(0.12, 0.15, length(chf - vec2(-0.11, -0.10)));
+float chB = 1.0 - smoothstep(0.12, 0.15, length(chf - vec2( 0.11, -0.12)));
+float chBerry = clamp(chA + chB, 0.0, 1.0);
+float chStemA = (1.0 - smoothstep(0.02, 0.04, abs(chf.x + 0.05 - chf.y * 0.45))) * step(-0.04, chf.y) * step(chf.y, 0.24);
+float chStemB = (1.0 - smoothstep(0.02, 0.04, abs(chf.x - 0.05 + chf.y * 0.45))) * step(-0.04, chf.y) * step(chf.y, 0.24);
+float chStem = clamp(chStemA + chStemB, 0.0, 1.0);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.58, 0.24), chStem * 0.90);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.07, 0.18), chBerry * 0.95);
+float chGlint = 1.0 - smoothstep(0.02, 0.05, length(chf - vec2(-0.14, -0.06)));
+diffuseColor.rgb += vec3(0.7) * chGlint * chBerry;
+`,
   seigaiha: `
 vec2 sgp = vRest.xy * 56.0;
 sgp.x += 0.5 * mod(floor(sgp.y), 2.0);
@@ -1094,6 +1237,30 @@ clothHeight += 0.000045 * scEdge;
 };
 
 // --- Finish FX ---
+const FX_HOLO = `
+float hView = clamp(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0.0, 1.0);
+float hPhase = (1.0 - hView) * 5.2 + vRest.x * 9.0 + vRest.y * 7.0 + uTime * 0.45;
+vec3 hSpec = 0.54 + 0.46 * cos(6.28318 * (hPhase + vec3(0.0, 0.33, 0.67)));
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.45 + hSpec * 0.85, 0.62 + 0.28 * (1.0 - hView));
+`;
+
+const FX_TRIM_CUP = `
+if (uUseTrim > 0.5) {
+  float trimBand = clamp(hem * 0.95 + seam * 0.85, 0.0, 1.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uTrimColor * (0.94 + 0.12 * fibre.r), trimBand);
+}
+`;
+
+const FX_TRIM_CORD = `
+if (uUseTrim > 0.5) {
+  diffuseColor.rgb = mix(diffuseColor.rgb, uTrimColor * (0.94 + 0.12 * fibre.r), 0.96);
+}
+`;
+
+const CLOTH_ROUGHNESS = `
+roughnessFactor = clamp(roughnessFactor + (0.45 - uFabricShine) * 0.42, 0.08, 0.95);
+`;
+
 const FX_GLITTER = `
 vec3 gCell = floor(vRest * 780.0);
 float gRand = hash13(gCell);
@@ -1129,9 +1296,19 @@ diffuseColor.a = mix(0.12, 0.92, max(strand, borderKeep));
 const SKIN_COLOR = `
 float tone = 0.58 * lattice(vRest * 34.0).r + 0.42 * lattice(vRest.yzx * 96.0 + 5.0).g;
 float grain = 0.55 * lattice(vRest.yzx * 280.0 + 11.0).r + 0.45 * lattice(vRest.zxy * 640.0 + 23.0).g;
-float freckles = (0.34 * spots(vRest * 135.0, 0.68, 0.21) + 0.63 * spots(vRest * 54.0, 0.84, 0.12)) * uFreckleGain;
+float freckleZone = smoothstep(-0.08, 0.12, vRest.y);
+float freckles = (0.38 * spots(vRest * 140.0, 0.66, 0.22) + 0.68 * spots(vRest * 56.0, 0.82, 0.13))
+               * uFreckleGain * (uFreckleStrength * 2.4) * (0.45 + 0.55 * freckleZone);
+float moles = spots(vRest * 24.0 + vec3(3.7, 1.9, 5.1), 0.952, 0.032) * (uMoleStrength * 1.45);
+vec3 dropP = vRest * vec3(78.0, 44.0, 78.0) + vec3(0.0, uTime * 0.48, 0.0);
+float droplets = spots(dropP, 0.77, 0.16) * uWetLook;
+float fineMist = spots(vRest * 210.0 + vec3(0.0, uTime * 0.12, 0.0), 0.74, 0.18) * uWetLook * 0.55;
+float wetBead = clamp(droplets + fineMist, 0.0, 1.0);
 diffuseColor.rgb *= mix(vec3(1.05, 0.88, 0.85), vec3(0.96, 1.08, 1.09), tone) * (0.93 + 0.14 * grain);
-diffuseColor.rgb *= 1.0 - vec3(0.58, 0.75, 0.82) * freckles;
+diffuseColor.rgb *= 1.0 - vec3(0.58, 0.75, 0.82) * clamp(freckles, 0.0, 0.95);
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.26, 0.18, 0.14), clamp(moles, 0.0, 0.88));
+diffuseColor.rgb *= mix(vec3(1.0), vec3(1.04, 0.98, 0.93), uOilGlow * 0.45);
+diffuseColor.rgb *= 1.0 - 0.07 * uWetLook;
 float skinOcc = 1.0;
 #if defined( USE_COLOR_ALPHA ) || defined( USE_COLOR )
   // vColor.r = body AO * bikini contact shadow; vColor.g = exact pure body AO (zero bikini shadow)
@@ -1180,6 +1357,9 @@ if (uFigureType > 0.5 && uFigureType < 1.5) {
 const SKIN_ROUGHNESS = `
 roughnessFactor += 0.15 * (grain - 0.5) + 0.06 * (tone - 0.5);
 roughnessFactor = mix(roughnessFactor, clamp(roughnessFactor + 0.06, 0.36, 0.64), areolaMask * 0.72);
+roughnessFactor = mix(roughnessFactor, max(0.14, roughnessFactor * 0.54), uOilGlow * 0.82);
+roughnessFactor = mix(roughnessFactor, max(0.10, roughnessFactor * 0.46), uWetLook * 0.85);
+roughnessFactor = mix(roughnessFactor, 0.05, wetBead * 0.92);
 if (uFigureType < 0.5) {
   float cleftMatte = smoothstep(0.06, 0.46, skinOcc);
   roughnessFactor = mix(0.95, roughnessFactor + 0.04, cleftMatte);
@@ -1187,9 +1367,11 @@ if (uFigureType < 0.5) {
 `;
 
 const SKIN_PORES = `
-vec3 pores = lattice(vRest * 1850.0).rgb - 0.5;
-normal = normalize(normal + 0.085 * pores);
-normal = bumped(normal, montgomery * 0.00018, 1.0);
+vec3 poresFine = lattice(vRest * 1950.0).rgb - 0.5;
+vec3 poresMid = lattice(vRest * 760.0 + 7.3).rgb - 0.5;
+float poreAmt = 0.025 + 0.125 * uPoreStrength;
+normal = normalize(normal + poreAmt * (0.68 * poresFine + 0.32 * poresMid));
+normal = bumped(normal, montgomery * 0.00018 + wetBead * 0.00038, 1.0);
 `;
 
 export const SKIN_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
@@ -1202,7 +1384,7 @@ export const SKIN_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replac
 const CLOTH_BUMP = "normal = bumped(normal, clothHeight, strength);";
 
 export const FADE = OFF.has("fade") ? "" :
-  "gl_FragColor *= 1.0 - smoothstep(0.50, 1.0, length((gl_FragCoord.xy - uFade.xy) / uFade.zw));";
+  "gl_FragColor *= 1.0 - uFadeSoft * smoothstep(0.50, 1.0, length((gl_FragCoord.xy - uFade.xy) / uFade.zw));";
 
 function finished(material, detail, extraUniforms = {}) {
   const {
@@ -1220,6 +1402,10 @@ function finished(material, detail, extraUniforms = {}) {
 
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uFade = fade;
+    shader.uniforms.uFadeSoft = fadeStrength;
+    for (const [dk, du] of Object.entries(detailUniforms)) {
+      shader.uniforms[dk] = du;
+    }
     for (const [k, u] of Object.entries(extraUniforms)) {
       shader.uniforms[k] = u;
     }
@@ -1233,7 +1419,7 @@ function finished(material, detail, extraUniforms = {}) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nuniform vec4 uFade;\n" + uniformDecls + (detail ? "\n" + DETAIL : "")
+        "#include <common>\nuniform vec4 uFade;\nuniform float uFadeSoft;\nuniform float uTime, uPoreStrength, uFreckleStrength, uMoleStrength, uWetLook, uOilGlow, uFabricShine, uUseTrim;\nuniform vec3 uTrimColor;\n" + uniformDecls + (detail ? "\n" + DETAIL : "")
       )
       .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n" + FADE);
 
@@ -1366,12 +1552,16 @@ export function materialFor(mesh, opts = {}) {
       || (figureKey === "front" && boobsCut !== "bikini")
       || (figureKey === "rear" && bootyCut !== "bikini");
     // Natural sun-kissed satin glow for Summer instead of overly glossy plastic hotspots!
+    const glossyWet = Boolean(opts.wetLook || themeCfg.wetSkin);
+    const glossyOil = Boolean(opts.oilGlow);
     const skinMatCfg = {
       color: toneCfg.color,
-      roughness: themeCfg.wetSkin ? Math.max(0.36, toneCfg.roughness - 0.09) : toneCfg.roughness,
-      sheen: themeCfg.wetSkin ? Math.min(0.34, toneCfg.sheen + 0.09) : toneCfg.sheen,
+      roughness: glossyWet ? Math.max(0.30, toneCfg.roughness - 0.14) : glossyOil ? Math.max(0.32, toneCfg.roughness - 0.11) : toneCfg.roughness,
+      sheen: (glossyWet || glossyOil) ? Math.min(0.42, toneCfg.sheen + 0.14) : toneCfg.sheen,
       sheenColor: toneCfg.sheenColor,
-      sheenRoughness: themeCfg.wetSkin ? 0.44 : 0.62,
+      sheenRoughness: (glossyWet || glossyOil) ? 0.36 : 0.62,
+      clearcoat: glossyWet ? 0.62 : glossyOil ? 0.42 : 0.0,
+      clearcoatRoughness: glossyWet ? 0.14 : 0.24,
       vertexColors: Boolean(attributes.color) && !plain,
     };
     const showNippleAO = figureKey === "front"
@@ -1395,7 +1585,7 @@ export function materialFor(mesh, opts = {}) {
         color: SKIN_COLOR,
         roughness: SKIN_ROUGHNESS,
         normal: SKIN_PORES,
-        cacheTag: `skin_v16_${figureKey}`,
+        cacheTag: `skin_v18_${figureKey}`,
       },
       extraUniforms
     );
@@ -1442,8 +1632,11 @@ export function materialFor(mesh, opts = {}) {
   const patCode = PATTERN_GLSL[pattern] ?? "";
   if (patCode && cup) clothCode += patCode;
 
-  // Apply finish FX
+  // Apply finish FX & optional contrast trim color
+  if (effFinish === "holo") clothCode += FX_HOLO;
   if (effFinish === "glitter") clothCode += FX_GLITTER;
+  if (cup) clothCode += FX_TRIM_CUP;
+  else clothCode += FX_TRIM_CORD;
   if (themeCfg.neonRim && cup) clothCode += FX_NEON_RIM;
   if (effFinish === "lace" && cup) clothCode += FX_SHEER_LACE;
   if (effFinish === "fishnet" && cup) clothCode += FX_SHEER_FISHNET;
@@ -1462,11 +1655,12 @@ export function materialFor(mesh, opts = {}) {
     base(lookDef, extraProps),
     plain ? null : {
       color: clothCode,
+      roughness: CLOTH_ROUGHNESS,
       normal: CLOTH_BUMP,
       trim: cup,
       chart: needsChart && Boolean(attributes.uv1),
       lift,
-      cacheTag: `v12_${theme}_${effFinish}_${pattern}_${figureKey}_${boobsCut}_${bootyCut}`,
+      cacheTag: `v18_${theme}_${effFinish}_${pattern}_${figureKey}_${boobsCut}_${bootyCut}`,
     }
   );
 }
