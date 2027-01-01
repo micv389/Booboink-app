@@ -1,5 +1,5 @@
-// Booboink Universal Edition · micv389 · v2.7.1 — Fork von SlimeCodex/Booboink (MIT)
-// Persistent app settings stored in localStorage.
+// Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT)
+// Persistent app settings stored in localStorage (with session-isolated hidden mode on hosted webservers).
 const STORAGE_KEY = "booboink_settings_v12";
 
 export const DEFAULT_ONLINE_SERVER = "https://booboink.micv389.de/race.php";
@@ -34,7 +34,6 @@ export function detectAutoLanguage() {
       ? navigator.languages
       : [typeof navigator !== "undefined" ? (navigator.language || "en") : "en"];
     const primary = String(langs[0] || "en").trim().toLowerCase();
-    // German for Germany (de-DE), Austria (de-AT), Switzerland (de-CH), Liechtenstein (de-LI), Luxembourg (de-LU), etc.
     if (primary === "de" || primary.startsWith("de-")) return "de";
     if (/-(de|at|ch|li)$/.test(primary) && langs.some((l) => String(l).toLowerCase().startsWith("de"))) return "de";
     return "en";
@@ -45,17 +44,27 @@ export function detectAutoLanguage() {
 
 export const AUTO_LANG = detectAutoLanguage();
 
-
 export const DEFAULTS = {
   lang: AUTO_LANG,
   autoSeason: true,
   skinTone: "medium",
   theme: "newyear",
+  background: "studio",
   boobsCut: "bikini",
   bootyCut: "bikini",
   color: "gold",
+  trimColor: "auto",
   pattern: "stars",
   finish: "auto",
+  fabricShine: 0.45,
+  skinPores: 0.60,
+  skinFreckles: 0.35,
+  skinMoles: 0.15,
+  wetLook: false,
+  oilGlow: false,
+  breathing: true,
+  danceMode: false,
+  qualityMode: "auto",
   physicsProfile: "natural",
   breastSize: 1.0,
   bootySize: 1.0,
@@ -114,7 +123,6 @@ function readSessionSecret() {
 const { parsed: stored, migrated } = readStored();
 export const settings = { ...DEFAULTS, ...stored };
 
-// On public hosted webservers, keep the hidden mode strictly per-tab sessionStorage only.
 if (HOSTED_WEB) {
   const sec = readSessionSecret();
   settings.secretUnlocked = sec.secretUnlocked;
@@ -123,6 +131,7 @@ if (HOSTED_WEB) {
 
 if (settings.theme === "party") settings.theme = "newyear";
 if (!("autoSeason" in stored)) settings.autoSeason = true;
+if (!("breathing" in stored)) settings.breathing = true;
 if (settings.sheer && settings.finish === "auto") {
   settings.finish = "lace";
 }
@@ -138,9 +147,20 @@ if (HOSTED_WEB) {
 if (!settings.onlineServer || typeof settings.onlineServer !== "string") {
   settings.onlineServer = DEFAULT_ONLINE_SERVER;
 }
+const clamp01 = (v, fb) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : fb;
+};
 settings.breastSize = Math.min(1.75, Math.max(0.35, Number(settings.breastSize) || 1.0));
 settings.bootySize = Math.min(1.65, Math.max(0.50, Number(settings.bootySize) || 1.0));
 settings.bulgeSize = Math.min(1.85, Math.max(0.40, Number(settings.bulgeSize) || 1.0));
+settings.fabricShine = clamp01(settings.fabricShine, 0.45);
+settings.skinPores = clamp01(settings.skinPores, 0.60);
+settings.skinFreckles = clamp01(settings.skinFreckles, 0.35);
+settings.skinMoles = clamp01(settings.skinMoles, 0.15);
+if (!["auto", "low", "medium", "high", "ultra"].includes(settings.qualityMode)) {
+  settings.qualityMode = "auto";
+}
 if (!settings.secretUnlocked) settings.maleMode = false;
 settings.lang = AUTO_LANG;
 
