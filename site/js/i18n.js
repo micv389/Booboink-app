@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.7.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT)
 // Complete German & English localization with live switching and zero mixed strings.
 import { settings } from "./settings.js";
 
@@ -58,6 +58,42 @@ export const STRINGS = {
     sizeDefaultTitle: "Standard (100%)",
     smaller: "Kleiner",
     bigger: "Größer",
+
+    // v2.8.0 UI Tabs, Screenshot, BuyMeACoffee, Backgrounds, Skin Details, Motion & Quality
+    socialBmcTitle: "Buy Me a Coffee (micv389)",
+    tabOutfit: "Outfit",
+    tabBody: "Körper",
+    tabScene: "Szene",
+    tabSystem: "System",
+    btnScreenshotTitle: "Screenshot speichern (PNG)",
+    snapSaved: (f) => `Gespeichert: ${f}`,
+    snapError: "Screenshot fehlgeschlagen",
+    lblStylePresets: "Schnell-Looks",
+    lblTrimColor: "Kontrast-Saum & Bänder",
+    trimAuto: "Passend",
+    lblFabricShine: "Stoff-Glanz",
+    lblSkinDetails: "Haut-Details",
+    lblPores: "Poren-Detail",
+    lblFreckles: "Sommersprossen",
+    lblMoles: "Leberflecke",
+    optWetLook: "Wet Look (Wassertropfen)",
+    optOilGlow: "Oil Glow (Sonnenöl-Glanz)",
+    optBreathing: "Atmung (Sanfte Brustbewegung)",
+    optDanceMode: "Tanz-Modus (120 BPM)",
+    btnHop: "Hüpfen",
+    btnShake: "Schütteln",
+    lblBackground: "Hintergrund-Szene",
+    lblQuality: "Grafik & Leistung",
+    qual_auto: "Auto",
+    qual_low: "Niedrig",
+    qual_medium: "Mittel",
+    qual_high: "Hoch",
+    qual_ultra: "Ultra",
+    qualDesc_auto: (tier) => `Automatisch (aktiv: ${tier}) · Passt sich dem Gerät an`,
+    qualDesc_low: "Energiesparmodus · 0,75× Auflösung, ohne Schatten/Umgebung (ideal für ältere Geräte)",
+    qualDesc_medium: "Ausgewogen · 1,0× Auflösung, ohne Schatten, volle Haut- & Stoff-Shader",
+    qualDesc_high: "Hoch (Standard) · 1,5× Auflösung, 1024px Schatten, volle PBR-Spiegelung",
+    qualDesc_ultra: "Maximal · 2,0× HiDPI, 2048px Schatten, maximale Details",
 
     // Figures
     fig_front: "Brüste",
@@ -227,6 +263,42 @@ export const STRINGS = {
     sizeDefaultTitle: "Default (100%)",
     smaller: "Smaller",
     bigger: "Larger",
+
+    // v2.8.0 UI Tabs, Screenshot, BuyMeACoffee, Backgrounds, Skin Details, Motion & Quality
+    socialBmcTitle: "Buy Me a Coffee (micv389)",
+    tabOutfit: "Outfit",
+    tabBody: "Body",
+    tabScene: "Scene",
+    tabSystem: "System",
+    btnScreenshotTitle: "Save screenshot (PNG)",
+    snapSaved: (f) => `Saved: ${f}`,
+    snapError: "Screenshot failed",
+    lblStylePresets: "Quick Looks",
+    lblTrimColor: "Contrast Trim & Straps",
+    trimAuto: "Match",
+    lblFabricShine: "Fabric Shine",
+    lblSkinDetails: "Skin Details",
+    lblPores: "Pore Detail",
+    lblFreckles: "Freckles",
+    lblMoles: "Beauty Marks",
+    optWetLook: "Wet Look (Water Droplets)",
+    optOilGlow: "Oil Glow (Glossy Sheen)",
+    optBreathing: "Breathing (Idle Chest Rise)",
+    optDanceMode: "Dance Mode (120 BPM)",
+    btnHop: "Hop",
+    btnShake: "Shake",
+    lblBackground: "Scene Background",
+    lblQuality: "Graphics & Performance",
+    qual_auto: "Auto",
+    qual_low: "Low",
+    qual_medium: "Medium",
+    qual_high: "High",
+    qual_ultra: "Ultra",
+    qualDesc_auto: (tier) => `Automatic (active: ${tier}) · Adapts to your device`,
+    qualDesc_low: "Power Saver · 0.75× scale, shadows & env off (best for slower devices)",
+    qualDesc_medium: "Balanced · 1.0× scale, shadows off, full skin & cloth shaders",
+    qualDesc_high: "High (Default) · 1.5× scale, 1024px shadows, full PBR reflections",
+    qualDesc_ultra: "Maximum · 2.0× HiDPI, 2048px shadows, maximum fidelity",
 
     // Figures
     fig_front: "Boobies",
@@ -408,6 +480,7 @@ export const OPTION_LABELS = {
       gingham: "Dirndl-Karo", stripes: "Streifen", dots: "Punkte", hearts: "Herzen", cobweb: "Spinnennetz",
       camo: "Camo", rainbow: "Regenbogen", snake: "Schlange", seigaiha: "Gold-Wellen",
       starsstripes: "Stars & Stripes", fiesta: "Fiesta", tricolore: "Tricolore",
+      sequins: "Pailletten", ombre: "Sunset-Ombré", checker: "Schachbrett", cherry: "Kirschen",
     },
     en: {
       solid: "Solid", floral: "Floral", snowflakes: "Snowflakes", stars: "Stars", tartan: "Autumn Tartan",
@@ -415,11 +488,12 @@ export const OPTION_LABELS = {
       gingham: "Gingham", stripes: "Stripes", dots: "Polka Dots", hearts: "Hearts", cobweb: "Cobweb",
       camo: "Camo", rainbow: "Rainbow", snake: "Snakeskin", seigaiha: "Gold Waves",
       starsstripes: "Stars & Stripes", fiesta: "Fiesta", tricolore: "Tricolore",
+      sequins: "Sequins", ombre: "Sunset Ombré", checker: "Checker", cherry: "Cherry",
     },
   },
   finish: {
-    de: { auto: "Kostüm", fabric: "Stoff", velvet: "Samt", satin: "Satin", lace: "Spitze", fishnet: "Netz", latex: "Latex", glitter: "Glitzer" },
-    en: { auto: "Theme Auto", fabric: "Fabric", velvet: "Velvet", satin: "Satin", lace: "Lace", fishnet: "Fishnet", latex: "Latex", glitter: "Glitter" },
+    de: { auto: "Kostüm", fabric: "Stoff", velvet: "Samt", satin: "Satin", lace: "Spitze", fishnet: "Netz", latex: "Latex", glitter: "Glitzer", holo: "Holo" },
+    en: { auto: "Theme Auto", fabric: "Fabric", velvet: "Velvet", satin: "Satin", lace: "Lace", fishnet: "Fishnet", latex: "Latex", glitter: "Glitter", holo: "Holo" },
   },
   skinTone: {
     de: { porcelain: "Porzellan", fair: "Hell", medium: "Natur", olive: "Oliv", caramel: "Karamell", brown: "Braun", deep: "Dunkel" },
@@ -428,6 +502,18 @@ export const OPTION_LABELS = {
   color: {
     de: { red: "Rot", black: "Schwarz", pink: "Pink", coral: "Koralle", orange: "Kürbis", gold: "Gold", ice: "Eisblau", blue: "Blau", turquoise: "Türkis", emerald: "Smaragd", purple: "Lila", white: "Weiß" },
     en: { red: "Red", black: "Black", pink: "Pink", coral: "Coral", orange: "Orange", gold: "Gold", ice: "Ice Blue", blue: "Blue", turquoise: "Turquoise", emerald: "Emerald", purple: "Purple", white: "White" },
+  },
+  background: {
+    de: {
+      studio: "Studio", beach: "Strand", sunset: "Sunset", pool: "Pool",
+      neon: "Neon-City", club: "Red Club", nightbridge: "Nachtbrücke",
+      bedroom: "Schlafzimmer", nebula: "Nebula", resort: "Resort",
+    },
+    en: {
+      studio: "Studio", beach: "Beach", sunset: "Sunset", pool: "Pool",
+      neon: "Neon City", club: "Red Club", nightbridge: "Night Bridge",
+      bedroom: "Bedroom", nebula: "Nebula", resort: "Resort",
+    },
   },
   look: {
     de: { studio: "Studio", thermal: "Wärmebild", mesh: "Gitter", xray: "Röntgen", metal: "Flüssigmetall", bubble: "Seifenblase", jelly: "Gelee", stress: "Spannung", touch: "Berührung" },
