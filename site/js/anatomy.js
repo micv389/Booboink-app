@@ -519,6 +519,85 @@ function createBunnyTailMaterial() {
   return mat;
 }
 
+
+function buildDevilTailGeometry() {
+  const pts = [
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0.012, -0.012, 0.022),
+    new THREE.Vector3(0.036, -0.034, 0.038),
+    new THREE.Vector3(0.056, -0.022, 0.048),
+    new THREE.Vector3(0.068, 0.008, 0.046),
+    new THREE.Vector3(0.074, 0.032, 0.040),
+  ];
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const segs = 28, radSegs = 10;
+  const frames = curve.computeFrenetFrames(segs, false);
+  const pos = [], nrm = [], idx = [];
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const p = curve.getPointAt(t);
+    const r = 0.0052 * (1 - 0.56 * t);
+    const N = frames.normals[i], B = frames.binormals[i];
+    for (let j = 0; j <= radSegs; j++) {
+      const a = (j / radSegs) * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const nx = ca * N.x + sa * B.x;
+      const ny = ca * N.y + sa * B.y;
+      const nz = ca * N.z + sa * B.z;
+      pos.push(p.x + nx * r, p.y + ny * r, p.z + nz * r);
+      nrm.push(nx, ny, nz);
+    }
+  }
+  const stride = radSegs + 1;
+  for (let i = 0; i < segs; i++) {
+    for (let j = 0; j < radSegs; j++) {
+      const a = i * stride + j, b = a + 1, c = a + stride, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const tipBase = pts[pts.length - 1];
+  const tipGeo = new THREE.ConeGeometry(0.011, 0.024, 5);
+  tipGeo.scale(1.05, 1.0, 0.42);
+  tipGeo.rotateZ(-0.26);
+  tipGeo.translate(tipBase.x + 0.003, tipBase.y + 0.010, tipBase.z - 0.002);
+  const vOff = pos.length / 3;
+  const tp = tipGeo.attributes.position, tn = tipGeo.attributes.normal, ti = tipGeo.index;
+  for (let k = 0; k < tp.count; k++) {
+    pos.push(tp.getX(k), tp.getY(k), tp.getZ(k));
+    nrm.push(tn.getX(k), tn.getY(k), tn.getZ(k));
+  }
+  for (let k = 0; k < ti.count; k++) idx.push(ti.getX(k) + vOff);
+  tipGeo.dispose();
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+function createDevilTailMaterial() {
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: 0xa80b24,
+    roughness: 0.24,
+    metalness: 0.08,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.14,
+    sheen: 0.45,
+    sheenColor: 0xff6b82,
+  });
+  mat.customProgramCacheKey = () => "anatomy_v11_deviltail";
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uFade = fade;
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>
+uniform vec4 uFade;")
+      .replace("#include <dithering_fragment>", "#include <dithering_fragment>
+" + FADE);
+  };
+  return mat;
+}
+
 function setupRearAnatomy(model, opts) {
   if (rearCache.has(model)) return rearCache.get(model);
 
@@ -553,6 +632,20 @@ function setupRearAnatomy(model, opts) {
   tailMesh.frustumCulled = false;
   tailPivot.add(tailMesh);
 
+  const devilPivot = new THREE.Group();
+  devilPivot.name = "devil_tail_pivot";
+  devilPivot.position.copy(tailPivot.position).add(new THREE.Vector3(0, 0.006, -0.010));
+  rootBone.add(devilPivot);
+  const devilMat = createDevilTailMaterial();
+  const devilMesh = new THREE.Mesh(buildDevilTailGeometry(), devilMat);
+  devilMesh.name = "devil_tail";
+  devilMesh.userData.isAnatomy = true;
+  devilMesh.castShadow = true;
+  devilMesh.receiveShadow = true;
+  devilMesh.frustumCulled = false;
+  devilPivot.add(devilMesh);
+  devilPivot.visible = Boolean(opts?.devilTail);
+
   const state = {
     group,
     mesh,
@@ -561,6 +654,10 @@ function setupRearAnatomy(model, opts) {
     tailPivot,
     tailMesh,
     tailMat,
+    devilPivot,
+    devilMesh,
+    devilMat,
+    devilBasePos: devilPivot.position.clone(),
     tailBasePos: tailPivot.position.clone(),
     tailOff: new THREE.Vector3(),
     tailVel: new THREE.Vector3(),
@@ -643,6 +740,12 @@ export function refreshAnatomy(opts, isStudioMode) {
       activeRear.tailPivot.visible = isStudioMode && Boolean(opts.bunnyTail);
       if (activeRear.tailMesh.material !== activeRear.tailMat) {
         activeRear.tailMesh.material = activeRear.tailMat;
+      }
+    }
+    if (activeRear.devilPivot) {
+      activeRear.devilPivot.visible = isStudioMode && Boolean(opts.devilTail);
+      if (activeRear.devilMesh.material !== activeRear.devilMat) {
+        activeRear.devilMesh.material = activeRear.devilMat;
       }
     }
   }
@@ -749,7 +852,7 @@ export function updateAnatomy(dt) {
       activeRear.group.scale.set(1.0 + THREE.MathUtils.clamp(spread * 3.5, -0.05, 0.12), 1.0, 1.0);
     }
 
-    if (activeRear.tailPivot?.visible) {
+    if (activeRear.tailPivot?.visible || activeRear.devilPivot?.visible) {
       const tw = 2 * Math.PI * 5.8;
       const tw2 = tw * tw;
       const tdamp = 2 * 0.22 * tw;
@@ -761,16 +864,31 @@ export function updateAnatomy(dt) {
       activeRear.tailVel.y += ay * dt;
       activeRear.tailOff.x = THREE.MathUtils.clamp(activeRear.tailOff.x + activeRear.tailVel.x * dt, -0.024, 0.024);
       activeRear.tailOff.y = THREE.MathUtils.clamp(activeRear.tailOff.y + activeRear.tailVel.y * dt, -0.024, 0.024);
-      activeRear.tailPivot.position.set(
-        activeRear.tailBasePos.x + activeRear.tailOff.x,
-        activeRear.tailBasePos.y + activeRear.tailOff.y,
-        activeRear.tailBasePos.z
-      );
-      activeRear.tailPivot.rotation.set(
-        -activeRear.tailOff.y * 12.0,
-        activeRear.tailOff.x * 12.0,
-        0
-      );
+      if (activeRear.tailPivot?.visible) {
+        activeRear.tailPivot.position.set(
+          activeRear.tailBasePos.x + activeRear.tailOff.x,
+          activeRear.tailBasePos.y + activeRear.tailOff.y,
+          activeRear.tailBasePos.z
+        );
+        activeRear.tailPivot.rotation.set(
+          -activeRear.tailOff.y * 12.0,
+          activeRear.tailOff.x * 12.0,
+          0
+        );
+      }
+      if (activeRear.devilPivot?.visible) {
+        const swish = Math.sin(performance.now() * 0.0026) * 0.18;
+        activeRear.devilPivot.position.set(
+          activeRear.devilBasePos.x + activeRear.tailOff.x * 0.9,
+          activeRear.devilBasePos.y + activeRear.tailOff.y * 0.9,
+          activeRear.devilBasePos.z
+        );
+        activeRear.devilPivot.rotation.set(
+          -activeRear.tailOff.y * 10.0,
+          activeRear.tailOff.x * 14.0 + swish,
+          swish * 0.65
+        );
+      }
     }
   }
 }
