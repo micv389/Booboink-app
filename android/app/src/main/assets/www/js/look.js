@@ -1136,7 +1136,7 @@ float skinOcc = 1.0;
 #if defined( USE_COLOR_ALPHA ) || defined( USE_COLOR )
   // vColor.r = body AO * bikini contact shadow; vColor.g = exact pure body AO (zero bikini shadow)
   skinOcc = mix(vColor.r, vColor.g, uClearShade);
-  if (uFigureType > 0.5 && uAoLift > 0.001) {
+  if (uFigureType > 0.5 && uFigureType < 1.5 && uAoLift > 0.001) {
     float foldMask = smoothstep(-0.082, -0.056, vRest.y) * (1.0 - smoothstep(-0.025, 0.018, vRest.y));
     skinOcc = mix(skinOcc, 1.0, uAoLift * (0.45 + 0.55 * foldMask));
   }
@@ -1144,7 +1144,7 @@ float skinOcc = 1.0;
 #endif
 float areolaMask = 0.0;
 float montgomery = 0.0;
-if (uFigureType > 0.5) {
+if (uFigureType > 0.5 && uFigureType < 1.5) {
   vec3 ap = vec3(abs(vRest.x), vRest.y, vRest.z) - uAreolaCenter;
   float rAp = length(ap);
   float wobble = (lattice(vRest * 78.0).r - 0.5) * 0.0030 + (lattice(vRest * 185.0).g - 0.5) * 0.0013;
@@ -1163,7 +1163,7 @@ if (uFigureType > 0.5) {
     float dirBias = 0.72 + 0.35 * smoothstep(0.004, -0.008, ap.y);
     diffuseColor.rgb *= 1.0 - 0.28 * baseShadow * dirBias;
   }
-} else {
+} else if (uFigureType < 0.5) {
   // Subtle organic skin warmth across the fuller cheeks and soft natural lower-back transition
   float cheekWarm = exp(-pow((abs(vRest.x) - 0.078) / 0.065, 2.0)) * exp(-pow((vRest.y + 0.028) / 0.068, 2.0));
   diffuseColor.rgb *= mix(vec3(1.0), vec3(1.035, 0.985, 0.97), cheekWarm * 0.65);
@@ -1374,7 +1374,7 @@ export function materialFor(mesh, opts = {}) {
     const showNippleAO = figureKey === "front"
       && (boobsCut === "none" || boobsCut === "cutout" || sheer);
     const extraUniforms = {
-      uFigureType: { value: figureKey === "front" ? 1.0 : 0.0 },
+      uFigureType: { value: figureKey === "front" ? 1.0 : figureKey === "male" ? 2.0 : 0.0 },
       uClearShade: { value: clearShade ? 1.0 : 0.0 },
       uFreckleGain: { value: toneCfg.freckles },
       uAreolaRadius: { value: AREOLA_RADII[areolaSize] ?? AREOLA_RADII.medium },
@@ -1392,7 +1392,7 @@ export function materialFor(mesh, opts = {}) {
         color: SKIN_COLOR,
         roughness: SKIN_ROUGHNESS,
         normal: SKIN_PORES,
-        cacheTag: `skin_v14_${figureKey}`,
+        cacheTag: `skin_v15_${figureKey}`,
       },
       extraUniforms
     );
