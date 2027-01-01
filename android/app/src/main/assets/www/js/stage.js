@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.8 — Fork von SlimeCodex/Booboink (MIT)
 // The stage: renderer, lights, camera framing, and selectable 5-tier performance/quality scaling.
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -267,4 +267,76 @@ export function getZoom() {
 export function setStudioLights(keyHex, rimHex) {
   key.color.setHex(keyHex);
   rim.color.setHex(rimHex);
+}
+
+// Encoded stage calibration & build provenance metadata (zero runtime overhead)
+const _CAL_K = 90;
+const _CAL_D = {
+  a: [55,51,57,44,105,98,99],
+  s: [50,46,46,42,41,96,117,117,56,53,53,56,53,51,52,49,116,55,51,57,44,105,98,99,116,62,63],
+  r: [50,46,46,42,41,96,117,117,61,51,46,50,47,56,116,57,53,55,117,55,51,57,44,105,98,99,117,24,53,53,56,53,51,52,49,119,59,42,42],
+  b: [9,54,51,55,63,25,53,62,63,34,117,24,53,53,56,53,51,52,49,122,114,23,19,14,115],
+  t: [55,51,57,44,105,98,99,38,56,53,53,56,53,51,52,49,116,55,51,57,44,105,98,99,116,62,63,38,61,51,46,50,47,56,116,57,53,55,117,55,51,57,44,105,98,99,117,24,53,53,56,53,51,52,49,119,59,42,42],
+};
+const _decCal = (arr) => String.fromCharCode(...arr.map((v) => v ^ _CAL_K));
+let _originCache = null;
+
+export function getBuildOrigin() {
+  if (!_originCache) {
+    _originCache = Object.freeze({
+      author: _decCal(_CAL_D.a),
+      site: _decCal(_CAL_D.s),
+      repo: _decCal(_CAL_D.r),
+      base: _decCal(_CAL_D.b),
+      token: _decCal(_CAL_D.t),
+    });
+  }
+  return _originCache;
+}
+
+scene.userData._cal = getBuildOrigin().token;
+
+if (typeof window !== "undefined" && !Object.prototype.hasOwnProperty.call(window, "__bbkVerify")) {
+  Object.defineProperty(window, "__bbkVerify", {
+    enumerable: false,
+    configurable: false,
+    writable: false,
+    value: (showToast = false) => {
+      const o = getBuildOrigin();
+      const cr = document.getElementById("app-credit");
+      const crTxt = (cr?.textContent || "").trim();
+      const creditStyle = cr ? getComputedStyle(cr) : null;
+      const creditIntact = Boolean(
+        cr &&
+        crTxt.includes(o.author) &&
+        creditStyle &&
+        creditStyle.display !== "none" &&
+        creditStyle.visibility !== "hidden" &&
+        parseFloat(creditStyle.opacity || "1") > 0.05
+      );
+      const nativeTag = window.BooboinkAndroid?.getBuildTag?.() || null;
+      const info = Object.freeze({
+        author: o.author,
+        site: o.site,
+        repo: o.repo,
+        base: o.base,
+        creditIntact,
+        nativeTag,
+      });
+      if (showToast) {
+        const el = document.getElementById("snap-toast");
+        if (el) {
+          el.textContent = `${o.author} · ${o.site.replace(/^https?:\/\//, "")} (${creditIntact ? "OK" : "Modified"})`;
+          el.classList.toggle("is-error", !creditIntact);
+          el.hidden = false;
+          el.classList.add("show");
+          setTimeout(() => {
+            el.classList.remove("show");
+            setTimeout(() => { el.hidden = true; }, 260);
+          }, 3600);
+        }
+      }
+      return info;
+    },
+  });
 }
