@@ -3,6 +3,7 @@
 // anatomical front morph integration, booty bone sizing, volume-preserving squash/stretch, and 2-finger soft-poke.
 import * as THREE from "three";
 import { applyFrontMorph } from "./morph.js";
+import { getPhysicsSubstepHz } from "./stage.js";
 
 const OVERTRAVEL = 1.32, DEPTH_GAIN = 0.55, PRESS_IN = 0.010, DAMPING_SPREAD = 0.1;
 const CONTACT_STIFFNESS = 155, CONTACT_SOFT = 0.012, CONTACT_DRAG = 32, CONTACT_MAX = 0.024;
@@ -330,6 +331,20 @@ export function nudge(spring, vx, vy) {
   pushed = true;
 }
 
+export function impulseAll(vx, vy, vz = 0) {
+  if (!springs.length) return;
+  const sz = getFigureSize(activeFigKey);
+  const gain = THREE.MathUtils.clamp(0.55 + 0.45 * sz, 0.55, 1.32) * profile.drive;
+  for (let i = 0; i < springs.length; i++) {
+    const s = springs[i];
+    const spread = 1 + (i === 0 ? 0.06 : -0.06);
+    s.v.x += vx * gain * spread;
+    s.v.y += vy * gain * spread;
+    s.v.z += vz * gain;
+  }
+  pushed = true;
+}
+
 function advancePokes(dt) {
   const softK = (activeFigKey === "rear" ? 290 : 340) * (0.85 + 0.35 * currentSupport);
   const dampC = (activeFigKey === "rear" ? 22 : 20) * (0.78 + 0.35 * currentSupport) * Math.sqrt(profile.damp);
@@ -382,7 +397,7 @@ export function advance(dt) {
     }
   }
 
-  const n = Math.max(1, Math.round(dt * SUBSTEP_HZ));
+  const n = Math.max(1, Math.round(dt * Math.min(SUBSTEP_HZ, getPhysicsSubstepHz())));
   for (let i = 0; i < n; i++) step(dt / n);
   advancePokes(dt);
   pose();
