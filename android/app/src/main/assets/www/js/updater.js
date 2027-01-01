@@ -1,6 +1,7 @@
-// Booboink Universal Edition · micv389 · v2.5.0 — Fork von SlimeCodex/Booboink (MIT)
+import { onLangChange, t } from "./i18n.js";
+// Booboink Universal Edition · micv389 · v2.6.0 — Fork von SlimeCodex/Booboink (MIT)
 // Universal GitHub Update Checker & Notification UI (works on Desktop/Docker via /api/update and natively on Android WebView).
-const DEFAULT_VERSION = "2.5.0";
+const DEFAULT_VERSION = "2.6.0";
 const UPDATE_REPO = "micv389/Booboink-app";
 const CACHE_KEY = "booboink_update_cache_v1";
 const DISMISS_KEY = "booboink_update_dismissed_v1";
@@ -310,7 +311,7 @@ export function initUpdater() {
   }
 
   window.onAndroidApkUpdateProgress = (pct, msg, done, err) => {
-    showUpdateProgress(pct, err ? `Fehler: ${err}` : msg, Boolean(err));
+    showUpdateProgress(pct, err ? `${t("updErrorPrefix")}: ${err}` : msg, Boolean(err));
     const busy = !done && !err;
     if (dlBtn) dlBtn.disabled = busy;
     if (toastDownload) toastDownload.disabled = busy;
@@ -325,15 +326,15 @@ export function initUpdater() {
   function primaryDownload(st) {
     const mode = canDirectUpdate(st);
     const isAndr = Boolean(getBridge()) || /Android/i.test(navigator.userAgent || "");
-    if (mode === "android") return { url: st.android_asset.url, label: "Jetzt direkt updaten", mode };
-    if (mode === "server") return { url: st.recommended_asset?.url || st.release_url, label: "Jetzt direkt updaten", mode };
+    if (mode === "android") return { url: st.android_asset.url, label: t("updDirectBtn"), mode };
+    if (mode === "server") return { url: st.recommended_asset?.url || st.release_url, label: t("updDirectBtn"), mode };
     if (isAndr && st?.android_asset?.url) return { url: st.android_asset.url, label: "APK laden", mode: "link" };
     if (st?.recommended_asset?.url) {
       const n = st.recommended_asset.name || "";
       const lbl = n.endsWith(".exe") ? "Windows .exe laden"
         : n.endsWith(".apk") ? "APK laden"
         : n.endsWith(".tar.gz") ? "Linux-Paket laden"
-        : "Update laden";
+        : t("updDownload");
       return { url: st.recommended_asset.url, label: lbl, mode: "link" };
     }
     return { url: st?.release_url || `https://github.com/${UPDATE_REPO}/releases`, label: "Release öffnen", mode: "link" };
@@ -346,24 +347,24 @@ export function initUpdater() {
       try {
         if (dlBtn) dlBtn.disabled = true;
         if (toastDownload) toastDownload.disabled = true;
-        showUpdateProgress(5, `Lade Booboink v${st.latest_version || ""} herunter…`);
+        showUpdateProgress(5, t("updDlVer", st.latest_version || ""));
         getBridge().installApkUpdate(String(dl.url), String(st.latest_version || ""));
         return;
       } catch (e) {
-        showUpdateProgress(0, `Fehler: ${e?.message || e}`, true);
+        showUpdateProgress(0, `${t("updErrorPrefix")}: ${e?.message || e}`, true);
       }
     }
     if (dl.mode === "server") {
-      if (dlBtn) { dlBtn.disabled = true; dlBtn.textContent = "Update läuft…"; }
-      if (toastDownload) { toastDownload.disabled = true; toastDownload.textContent = "Lädt…"; }
-      showUpdateProgress(6, `Starte automatisches Update auf v${st.latest_version || ""}…`);
+      if (dlBtn) { dlBtn.disabled = true; dlBtn.textContent = t("updRunning"); }
+      if (toastDownload) { toastDownload.disabled = true; toastDownload.textContent = t("updLoading"); }
+      showUpdateProgress(6, t("updStartAuto", st.latest_version || ""));
       try {
         const resp = await fetch("/api/install_github_update", { method: "POST" });
         const d = await resp.json();
         if (!d.ok) {
-          showUpdateProgress(0, `Fehler: ${d.error || "Update fehlgeschlagen"}`, true);
-          if (dlBtn) { dlBtn.disabled = false; dlBtn.textContent = "Jetzt direkt updaten"; }
-          if (toastDownload) { toastDownload.disabled = false; toastDownload.textContent = "Updaten"; }
+          showUpdateProgress(0, `${t("updErrorPrefix")}: ${d.error || t("updFailed")}`, true);
+          if (dlBtn) { dlBtn.disabled = false; dlBtn.textContent = t("updDirectBtn"); }
+          if (toastDownload) { toastDownload.disabled = false; toastDownload.textContent = t("updUpdateShort"); }
           return;
         }
         if (selfUpdatePoll) clearInterval(selfUpdatePoll);
@@ -379,22 +380,22 @@ export function initUpdater() {
             }
             const au = hd.auto_update;
             if (au && au.status !== "idle") {
-              showUpdateProgress(au.percent || 0, au.status === "error" ? `Fehler: ${au.error}` : au.phase, au.status === "error");
+              showUpdateProgress(au.percent || 0, au.status === "error" ? `${t("updErrorPrefix")}: ${au.error}` : au.phase, au.status === "error");
               if (au.status === "error") {
                 clearInterval(selfUpdatePoll);
-                if (dlBtn) { dlBtn.disabled = false; dlBtn.textContent = "Jetzt direkt updaten"; }
-                if (toastDownload) { toastDownload.disabled = false; toastDownload.textContent = "Updaten"; }
+                if (dlBtn) { dlBtn.disabled = false; dlBtn.textContent = t("updDirectBtn"); }
+                if (toastDownload) { toastDownload.disabled = false; toastDownload.textContent = t("updUpdateShort"); }
               }
             }
           } catch {
-            showUpdateProgress(100, "Server startet mit neuer Version neu…");
+            showUpdateProgress(100, t("updRestarting"));
           }
         }, 900);
         return;
       } catch (e) {
-        showUpdateProgress(0, "Verbindungsfehler beim Starten des Updates", true);
-        if (dlBtn) { dlBtn.disabled = false; dlBtn.textContent = "Jetzt direkt updaten"; }
-        if (toastDownload) { toastDownload.disabled = false; toastDownload.textContent = "Updaten"; }
+        showUpdateProgress(0, t("updConnErr"), true);
+        if (dlBtn) { dlBtn.disabled = false; dlBtn.textContent = t("updDirectBtn"); }
+        if (toastDownload) { toastDownload.disabled = false; toastDownload.textContent = t("updUpdateShort"); }
         return;
       }
     }
@@ -416,7 +417,7 @@ export function initUpdater() {
 
     if (statusEl) {
       if (!st || !st.checked) {
-        statusEl.textContent = "Prüfe GitHub-Releases…";
+        statusEl.textContent = t("updChecking");
         statusEl.className = "update-status";
       } else if (st.error) {
         statusEl.textContent = st.error === "HTTP 404"
@@ -425,10 +426,10 @@ export function initUpdater() {
         statusEl.className = "update-status warn";
       } else if (hasUpdate) {
         const pub = st.published_at ? ` (${st.published_at})` : "";
-        statusEl.textContent = `Neu verfügbar: v${st.latest_version}${pub}`;
+        statusEl.textContent = t("updNewAvail", st.latest_version, pub);
         statusEl.className = "update-status avail";
       } else {
-        statusEl.textContent = `Aktuell (v${cur}) · Geprüft: ${st.checked_str || "gerade eben"}`;
+        statusEl.textContent = t("updUpToDate", cur, st.checked_str);
         statusEl.className = "update-status ok";
       }
     }
@@ -443,8 +444,8 @@ export function initUpdater() {
       const shouldShow = hasUpdate && (showToastEvenIfDismissed || dismissed !== st.latest_version);
       toast.hidden = !shouldShow;
       if (shouldShow) {
-        if (toastTitle) toastTitle.textContent = `Update v${st.latest_version} verfügbar`;
-        if (toastSub) toastSub.textContent = `Installiert: v${cur} → v${st.latest_version}`;
+        if (toastTitle) toastTitle.textContent = t("updToastTitle", st.latest_version);
+        if (toastSub) toastSub.textContent = t("updToastSub", cur, st.latest_version);
         if (toastDownload) toastDownload.textContent = dl.label;
       }
     }
@@ -467,7 +468,7 @@ export function initUpdater() {
   async function runCheck(force = false) {
     if (checkBtn) {
       checkBtn.disabled = true;
-      checkBtn.textContent = "Suche nach Updates…";
+      checkBtn.textContent = t("updSearching");
     }
     try {
       const st = await queryUpdateState(force);
@@ -475,7 +476,7 @@ export function initUpdater() {
     } finally {
       if (checkBtn) {
         checkBtn.disabled = false;
-        checkBtn.textContent = "Jetzt nach Updates suchen";
+        checkBtn.textContent = t("updCheckBtn");
       }
     }
   }
@@ -503,7 +504,7 @@ export function initUpdater() {
 
   if (tokenInput) {
     const existing = readLocalToken();
-    if (existing) tokenInput.placeholder = "Token gespeichert (neu eingeben zum Ändern)";
+    if (existing) tokenInput.placeholder = t("updTokenSavedChange");
   }
 
   async function saveToken(tok) {
@@ -531,7 +532,7 @@ export function initUpdater() {
     const val = (tokenInput?.value || "").trim();
     if (tokenInput) {
       tokenInput.value = "";
-      tokenInput.placeholder = val ? "Token gespeichert" : "ghp_... (nur bei privatem Repo)";
+      tokenInput.placeholder = val ? t("updTokenSaved") : t("updTokenPlaceholder");
     }
     if (tokenDetails) tokenDetails.open = false;
     saveToken(val);
