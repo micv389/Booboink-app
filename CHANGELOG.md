@@ -1,5 +1,13 @@
 # Verlauf / Changelog
 
+## v2.9.4 (01.01.2027)
+
+### Deutsch
+- **Kritischer Start-Fix (`anatomy.js`):** Behob einen `SyntaxError: Invalid or unexpected token` in `createDevilTailMaterial()` (zwei nicht maskierte Zeilenumbrüche in den GLSL-Ersetzungsstrings seit `v2.9.0`), sodass die App auf Android, Desktop und Webserver wieder sofort fehlerfrei startet.
+
+### English
+- **Critical Startup Fix (`anatomy.js`):** Fixed an `Uncaught SyntaxError: Invalid or unexpected token` in `createDevilTailMaterial()` caused by two unescaped newlines inside GLSL shader replacement strings introduced in `v2.9.0`, restoring instant clean startup across Android, Desktop, and Web.
+
 ## v2.9.3 (01.01.2027)
 
 ### Deutsch
