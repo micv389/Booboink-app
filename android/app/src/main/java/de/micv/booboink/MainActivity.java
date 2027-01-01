@@ -532,13 +532,23 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                 values.put(MediaStore.Images.Media.DISPLAY_NAME, safeName);
                 values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
                 values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Booboink");
+                values.put(MediaStore.Images.Media.IS_PENDING, 1);
                 Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
                 if (uri == null) return false;
                 try (OutputStream os = getContentResolver().openOutputStream(uri)) {
-                    if (os == null) return false;
+                    if (os == null) {
+                        getContentResolver().delete(uri, null, null);
+                        return false;
+                    }
                     os.write(bytes);
                     os.flush();
+                } catch (Exception writeErr) {
+                    getContentResolver().delete(uri, null, null);
+                    return false;
                 }
+                ContentValues done = new ContentValues();
+                done.put(MediaStore.Images.Media.IS_PENDING, 0);
+                getContentResolver().update(uri, done, null, null);
                 return true;
             } else {
                 File dir = new File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Booboink");
