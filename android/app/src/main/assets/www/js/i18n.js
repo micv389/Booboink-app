@@ -174,6 +174,7 @@ export const STRINGS = {
     optShimmy: "Eigenbewegung",
     optCounters: "Zähler anzeigen",
     optFps: "FPS anzeigen",
+    optWatermark: "Screenshot-Wasserzeichen",
     optMaleMode: "Mann-Modus (Gag-Button)",
 
     // Online & Race
@@ -388,6 +389,7 @@ export const STRINGS = {
     optShimmy: "Idle Motion",
     optCounters: "Show Counters",
     optFps: "Show FPS",
+    optWatermark: "Screenshot Watermark",
     optMaleMode: "Man Mode (Gag Button)",
 
     // Online & Race
