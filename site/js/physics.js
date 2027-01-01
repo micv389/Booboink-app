@@ -86,9 +86,8 @@ export function setFigureSize(figKey, value, immediate = false) {
     updateSpringTuning();
     if (immediate) {
       if (activeFigKey === "front" && activeModel) {
-        if (applyFrontMorph(activeModel, clamped)) {
-          frontMorphHandler?.(activeModel, clamped);
-        }
+        const morphed = applyFrontMorph(activeModel, clamped);
+        frontMorphHandler?.(activeModel, clamped, morphed);
       } else if (activeFigKey === "male" && activeModel) {
         maleMorphHandler?.(activeModel, clamped);
       }
@@ -204,6 +203,20 @@ export function releaseHold(spring) {
 
 export function releaseAllHolds() {
   for (const s of springs) s.held = false;
+}
+
+function frontGrowParams(sz) {
+  // Exact v2.3.0 GPU bone-scaling for sizes > 100% (round, smooth, crease-free 3D volume!)
+  const d = Math.max(0, sz - 1.0);
+  if (d < 1e-4) return null;
+  return {
+    sProj: 1.0 + d * 0.90,
+    sWidth: 1.0 + d * 0.44,
+    sHeight: 1.0 + d * 0.60,
+    shiftZ: d * 0.010,
+    shiftX: d * 0.025,
+    shiftY: -d * 0.011,
+  };
 }
 
 function rearSizeParams(sz) {
@@ -365,9 +378,8 @@ export function advance(dt) {
   if (sizeChanged || supChanged) updateSpringTuning();
   if (sizeChanged && activeModel) {
     if (activeFigKey === "front") {
-      if (applyFrontMorph(activeModel, currentSizes.front)) {
-        frontMorphHandler?.(activeModel, currentSizes.front);
-      }
+      const morphed = applyFrontMorph(activeModel, currentSizes.front);
+      frontMorphHandler?.(activeModel, currentSizes.front, morphed);
     } else if (activeFigKey === "male") {
       maleMorphHandler?.(activeModel, currentSizes.male);
     }
@@ -381,11 +393,26 @@ export function advance(dt) {
 
 function effectiveContactGeometry() {
   const sz = getFigureSize(activeFigKey);
-  if (activeFigKey === "front" || activeFigKey === "male") {
+  if (activeFigKey === "male") {
     const d = sz - 1.0;
-    const effRadius = rig.radius * THREE.MathUtils.clamp(1.0 + d * 0.45, 0.64, 1.36);
-    const effGap = THREE.MathUtils.clamp(rig.gap - d * 0.008, 0.004, 0.028);
+    const effRadius = rig.radius * THREE.MathUtils.clamp(1.0 + d * 0.32, 0.72, 1.30);
+    const effGap = THREE.MathUtils.clamp(rig.gap - d * 0.006, 0.004, 0.028);
     const effContactMax = CONTACT_MAX * THREE.MathUtils.clamp(0.55 + 0.45 * sz, 0.55, 1.35);
+    return { sp: null, effRestGap: restGap, effRadius, effGap, effContactMax };
+  }
+  if (activeFigKey === "front") {
+    const sp = frontGrowParams(sz);
+    if (sp) {
+      const effRestGap = restGap + 2 * sp.shiftX;
+      const effRadius = rig.radius * sp.sWidth;
+      const effGap = Math.max(0.004, rig.gap + 2 * sp.shiftX - 2 * rig.radius * (sp.sWidth - 1));
+      const effContactMax = CONTACT_MAX * THREE.MathUtils.clamp(0.55 + 0.45 * sz, 0.55, 1.35);
+      return { sp, effRestGap, effRadius, effGap, effContactMax };
+    }
+    const d = sz - 1.0;
+    const effRadius = rig.radius * THREE.MathUtils.clamp(1.0 + d * 0.42, 0.68, 1.0);
+    const effGap = THREE.MathUtils.clamp(rig.gap - d * 0.012, 0.004, 0.032);
+    const effContactMax = CONTACT_MAX * THREE.MathUtils.clamp(0.55 + 0.45 * sz, 0.55, 1.0);
     return { sp: null, effRestGap: restGap, effRadius, effGap, effContactMax };
   }
   const sp = rearSizeParams(sz);
