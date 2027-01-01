@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.6.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.6.1 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: manages figures (Boobies, Booty + secret Male gag), tidy dropdown settings, reset confirmation,
 // online 24h country race, dynamic sizing, 3D anatomy, and quick HUD controls.
 import * as THREE from "three";
@@ -999,8 +999,15 @@ function syncOnlineControls(connState = null, msg = "") {
     const baseDir = pIdx >= 0 ? location.pathname.slice(0, pIdx + 1) : "/";
     onlineServerInput.value = HOSTED_WEB ? `${location.origin}${baseDir}race.php` : (settings.onlineServer || DEFAULT_ONLINE_SERVER);
   }
-  if (onlineServerDetails && HOSTED_WEB) {
-    onlineServerDetails.hidden = true;
+  if (HOSTED_WEB) {
+    if (onlineToggleBtn) onlineToggleBtn.hidden = true;
+    const secOnline = document.getElementById("section-online");
+    const secCounts = document.getElementById("section-counts");
+    const secUpdates = document.getElementById("section-updates");
+    if (secOnline) secOnline.hidden = true;
+    if (secCounts) secCounts.hidden = true;
+    if (secUpdates) secUpdates.hidden = true;
+    if (onlineServerDetails) onlineServerDetails.hidden = true;
   }
 }
 
@@ -1009,7 +1016,7 @@ onOnlineStatusChange(({ state, message }) => {
 });
 
 function setOnlineMode(nextOn) {
-  settings.onlineMode = Boolean(nextOn);
+  settings.onlineMode = HOSTED_WEB ? true : Boolean(nextOn);
   saveSettings();
   syncOnlineControls(settings.onlineMode ? "connecting" : "offline");
   configureOnlineRace({ active: settings.onlineMode, url: settings.onlineServer });
