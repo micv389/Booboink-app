@@ -1,5 +1,31 @@
 # Verlauf / Changelog
 
+## v2.7.0 (01.01.2027)
+
+### Deutsch
+- **Interaktive 24h-Länder-Rennleiste überarbeitet (`race.js`, `index.html`):**
+  - Kein fest eingeblendeter Kasten mehr über der Figur: unten läuft eine saubere, punktproportionale Flaggen-Rennstrecke bis zur Zielflagge mit Countdown.
+  - Ein Tipp (oder Hover am PC) auf beliebige Länderflaggen öffnet ein kompaktes Tooltip direkt über der Flagge mit Rang, Ländernamen, aktuellem Punktestand und Abstand zum nächsten Platz.
+- **Automatische Spracherkennung ohne manuelle Umschalter (`settings.js`, `i18n.js`, `main.js`, `index.html`):**
+  - Erkennt automatisch Deutsch für deutschsprachige Systeme (Deutschland, Österreich, Schweiz u. a., `de-*`) und schaltet weltweit ansonsten auf Englisch — die manuellen Sprach-Buttons auf dem Hauptbildschirm und in den Einstellungen wurden entfernt.
+- **Neues unteres HUD-Layout, Social-Buttons & dauerhafter System-Hinweis (`index.html`, `hud.js`, `main.js`, `input.js`):**
+  - **Zentrierte untere Leiste:** Links dezente runde Glas-Buttons zu **X (`x.com/micv389`)** und **GitHub (`github.com/micv389`)**, exakt in der Mitte der Figuren-Umschalter (**Po / Brüste** bzw. **Booty / Boobies**) und rechts **Ton**, **Zoom −** und **Zoom +**.
+  - **Dauerhafter, systemabhängiger Hinweis:** Der Hinweis-Text sitzt jetzt sauber mit freiem Abstand zwischen Rennleiste und unterer Button-Zeile ohne Quetschen und passt sich automatisch an Handy, Tablet oder Desktop-Maus an.
+- **Automatisches Saison-Banner oben links (`index.html`, `main.js`):**
+  - Zeigt unter den Zählern dezent als schräges Banner an, welches Saison-/Feiertagsthema gerade über die Kalender-Automatik aktiv ist (wird bei manueller Themenwahl automatisch ausgeblendet).
+
+### English
+- **Redesigned Interactive 24h Country Race Track (`race.js`, `index.html`):**
+  - Removed the permanently overlapping left score card in favor of a clean, score-proportional horizontal flag track toward the checkered finish flag & countdown.
+  - Tapping (or hovering on desktop) any flag reveals a compact glass tooltip directly above that flag with rank, country name, live score, and gap to the next rank.
+- **Automatic Language Detection (`settings.js`, `i18n.js`, `main.js`, `index.html`):**
+  - Automatically serves German for German-language devices/browsers (Germany, Austria, Switzerland, etc.) and English everywhere else, removing the manual language toggles from both the HUD and Settings.
+- **Unified Bottom HUD Dock, Social Buttons & Persistent System-Aware Hint (`index.html`, `hud.js`, `main.js`, `input.js`):**
+  - Single bottom control dock with subtle **X** & **GitHub** buttons on the left, centered figure switcher in the middle, and **Sound / Zoom `−` / `+`** on the right.
+  - Device-aware hint text stays cleanly visible in its own lane between the race track and bottom dock with zero overlap.
+- **Automatic Seasonal Ribbon Badge (`index.html`, `main.js`):**
+  - Displays a subtle angled ribbon below the counters indicating the active calendar-automatic season/holiday theme (automatically hidden when using a manual theme).
+
 ## v2.6.1 (01.01.2027)
 
 ### Deutsch
