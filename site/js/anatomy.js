@@ -590,10 +590,8 @@ function createDevilTailMaterial() {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uFade = fade;
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>
-uniform vec4 uFade;")
-      .replace("#include <dithering_fragment>", "#include <dithering_fragment>
-" + FADE);
+      .replace("#include <common>", "#include <common>\nuniform vec4 uFade;")
+      .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n" + FADE);
   };
   return mat;
 }
