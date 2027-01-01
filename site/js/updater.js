@@ -1,8 +1,8 @@
 import { onLangChange, t } from "./i18n.js";
 import { HOSTED_WEB } from "./settings.js";
-// Booboink Universal Edition · micv389 · v2.8.6 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.7 — Fork von SlimeCodex/Booboink (MIT)
 // Universal GitHub Update Checker & Notification UI (works on Desktop/Docker via /api/update and natively on Android WebView).
-const DEFAULT_VERSION = "2.8.6";
+const DEFAULT_VERSION = "2.8.7";
 const UPDATE_REPO = "micv389/Booboink-app";
 const CACHE_KEY = "booboink_update_cache_v1";
 const DISMISS_KEY = "booboink_update_dismissed_v1";
@@ -489,6 +489,9 @@ export function initUpdater() {
   });
   document.getElementById("btn-open-upstream")?.addEventListener("click", () => {
     openExternal("https://github.com/SlimeCodex/Booboink");
+  });
+  document.getElementById("btn-open-mirava")?.addEventListener("click", () => {
+    openExternal("https://github.com/0xMiraqle/MIRAVA");
   });
 
   // Public webserver visitors never update the app or enter private repo tokens:
