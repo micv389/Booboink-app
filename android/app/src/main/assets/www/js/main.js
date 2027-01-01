@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.7.3 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.7.4 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: manages figures (Boobies, Booty + secret Male gag), tidy dropdown settings, reset confirmation,
 // online 24h country race, dynamic sizing, 3D anatomy, and quick HUD controls.
 import * as THREE from "three";
@@ -261,7 +261,7 @@ async function show(next) {
     if (figKey === "front" || figKey === "rear") lastFemaleFigure = next;
     snowInitializedFor = null;
     scene.add(active);
-    frameModel(figure.frame, figKey === "front" ? (1 + Math.max(0, settings.breastSize - 1) * 0.22) : 1);
+    frameModel(figure.frame, figKey === "front" ? (1 + Math.max(0, settings.breastSize - 1) * 0.24) : 1);
     resetGrip(figure.grip);
     setFigureSize("front", settings.breastSize, true);
     setFigureSize("rear", settings.bootySize, true);
@@ -326,11 +326,13 @@ function applyAutoSeasonIfEnabled(forceSyncUI = false) {
 
 applyAutoSeasonIfEnabled(false);
 
-onFrontMorphApplied((model, sz) => {
-  syncFrontAnatomyAnchors(model);
-  modes?.invalidateLookGeometryCache(model);
+onFrontMorphApplied((model, sz, morphed = true) => {
+  if (morphed) {
+    syncFrontAnatomyAnchors(model);
+    modes?.invalidateLookGeometryCache(model);
+  }
   if (activeKey() === "front") {
-    setFrameScale(1 + Math.max(0, (sz ?? settings.breastSize) - 1) * 0.22);
+    setFrameScale(1 + Math.max(0, (sz ?? settings.breastSize) - 1) * 0.24);
   }
 });
 
