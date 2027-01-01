@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.7.5 (01.01.2027)
+
+### Deutsch
+- **3D-Stoffdraperie, Clipping-Schutz & weichere Stoffbewegung (`physics.js`, `figures.js`):**
+  - Nahtlos verschweißte 3D-Stoffgeometrie ohne getrennte Nahtkanten und mit gleichmäßigem radialem Abstand rund um Hüften und Oberschenkel — verhindert zuverlässig jedes Durchscheinen oder Clipping der Haut bei starken Bewegungen.
+  - Natürlicher, weich fallender Stoff-Sitz statt hautenger Konturierung sowie ruhigere, gekoppelte Gewichts- und Schwingphysik direkt durch den Stoff.
+
+### English
+- **Natural 3D Cloth Draping, Anti-Clipping & Smooth Fabric Motion (`physics.js`, `figures.js`):**
+  - Unified seamless welded 3D garment surface with uniform radial clearance across front and flanks, completely preventing skin poke-through during vigorous dragging or shaking.
+  - Soft, naturally draped cloth contour with smoother, well-damped internal weight motion visible through the fabric.
+
 ## v2.7.4 (01.01.2027)
 
 ### Deutsch
