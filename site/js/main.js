@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.8 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.9 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -30,7 +30,7 @@ import { DEFAULT_ONLINE_SERVER, HOSTED_WEB, settings, saveSettings } from "./set
 import { arrive, setBreathingEnabled, setDanceEnabled, setShimmyEnabled, shimmy, triggerHop, triggerShake } from "./shimmy.js";
 import {
   OFF, camera, easeZoom, frameModel, getActiveQualityTier, getZoom,
-  renderer, scene, setFadeStrength, setFrameScale, setQualityMode, setStudioLights, setZoom,
+  renderer, scene, setFadeStrength, setFrameScale, setQualityMode, setStageShift, setStudioLights, setZoom,
 } from "./stage.js";
 import { dress, ornaments, swingBell } from "./christmas.js";
 import { fall, shakeSnow, startSnow } from "./snow.js";
@@ -479,6 +479,21 @@ function hideResetConfirm() {
   if (resetCountersBtn) resetCountersBtn.hidden = false;
 }
 
+const DESKTOP_SIDEBAR_MQ = matchMedia("(min-width: 1024px) and (min-aspect-ratio: 11/10)");
+
+function syncDesktopStageShift(immediate = false) {
+  const isOpen = sheet.classList.contains("open");
+  if (!isOpen || !DESKTOP_SIDEBAR_MQ.matches) {
+    setStageShift(0, immediate);
+    return;
+  }
+  const rect = sheet.getBoundingClientRect();
+  const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const panelW = rect.width > 120 ? rect.width : Math.min(28.5 * rootPx, Math.max(23.5 * rootPx, innerWidth * 0.26));
+  const occupied = panelW + rootPx * 2.2;
+  setStageShift(occupied * 0.5, immediate);
+}
+
 function setSheetOpen(open) {
   document.body.classList.toggle("settings-open", open);
   sheet.classList.toggle("open", open);
@@ -490,7 +505,24 @@ function setSheetOpen(open) {
     closeAllPickers();
     hideResetConfirm();
   }
+  syncDesktopStageShift(false);
 }
+
+addEventListener("resize", () => syncDesktopStageShift(true));
+
+// Desktop keyboard shortcuts: Esc closes Settings, S toggles Settings, Space triggers Hop
+addEventListener("keydown", (e) => {
+  const tag = e.target?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable) return;
+  if (e.key === "Escape" && sheet.classList.contains("open")) {
+    setSheetOpen(false);
+  } else if ((e.key === "s" || e.key === "S") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    setSheetOpen(!sheet.classList.contains("open"));
+  } else if (e.code === "Space" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    triggerHop();
+  }
+});
 
 window.__handleBack = () => {
   if (sheet.classList.contains("open")) {
