@@ -1,12 +1,11 @@
-// Booboink Universal Edition · micv389 · v2.7.4 — Fork von SlimeCodex/Booboink (MIT)
-// Hybrid anatomical breast sizing:
-// - Sizes < 100% (35%..99%): exact body.py SDF projection onto two smooth petite targets (68% & 35%)
-//   with true per-vertex occlusion AO recomputation across body, cups, bands & ties (zero creases, zero under-cup roll).
-// - Sizes >= 100% (100%..175%): restores exact rest geometry so native GPU bone-scaling in physics.js
-//   delivers completely smooth, round, full 3D volume without ridges or cleavage pinching.
+// Booboink Universal Edition · micv389 · v2.7.7 — Fork von SlimeCodex/Booboink (MIT)
+// Full 5-stop anatomical breast resizing (35%, 68%, 100%, 138%, 175%) built directly from body.py & bikini.py:
+// - Smooth body.py SDF projection for both smaller (35%/68%) and larger (138%/175%, with full upper cleavage!) sizes
+// - Tailored proportional bikini cup resizing (cup_left, cup_right) preserving original gathers, hems & relief
+// - Exact bikini.py lay() taut string solver for center tie, neck straps & side bands anchored to morphed cup corners
+// - True per-vertex occlusion AO recomputation (no phantom shifted bikini shadows, no dark crease lines on small sizes).
 import * as THREE from "three";
 
-// Exact chest wall sections from model/booboink/body.py: [height(y), halfWidth(a), halfDepth(b), yCenter(yc)]
 const CHEST = [
   [-0.19, 0.120, 0.086, -0.006],
   [-0.12, 0.126, 0.090, -0.002],
@@ -17,7 +16,7 @@ const CHEST = [
   [ 0.21, 0.140, 0.078,  0.030],
 ];
 
-// Build fast 1D lookup table for profile(z_py) on [-0.20, +0.22] (256 samples -> identical to body.py to <0.01mm & 20x faster!)
+// Fast 256-entry 1D lookup table for body.py profile(z_py)
 const LUT_N = 256;
 const LUT_MIN = -0.20;
 const LUT_MAX = 0.22;
@@ -56,6 +55,10 @@ const LUT_YC = new Float64Array(LUT_N);
 }
 
 const AREOLA_REST = new THREE.Vector3(0.0892, -0.0182, 0.1445);
+const STRING_R = 0.0021;
+const STRING_OFF = STRING_R * 1.32;
+const NECK_TOP_L = [0.058, 0.1610, 0.0634];
+const NECK_TOP_R = [-0.058, 0.1610, 0.0634];
 
 export const morphUniforms = {
   uAreolaCenter: { value: AREOLA_REST.clone() },
@@ -103,7 +106,6 @@ function wallPy(x, y, z) {
 const YAW = (8.0 * Math.PI) / 180;
 const CYAW = Math.cos(YAW), SYAW = Math.sin(YAW);
 
-// Exact body.py skin SDF factory (evaluated directly in Three.js coordinates: x=x, y_py=-z, z_py=y)
 function makeSkinSdf(cfg) {
   const { rx, ry, rzTop, rzBot, bx, bz, embed, droop, sag, blendFold, blendUpper } = cfg;
   const cx = bx, cy = frontPy(bz) + embed, cz = bz;
@@ -144,50 +146,88 @@ function makeSkinSdf(cfg) {
   };
 }
 
-const SDF_ORIG = makeSkinSdf({
-  rx: 0.078, ry: 0.078, rzTop: 0.075, rzBot: 0.064,
-  bx: 0.082, bz: 0.0, embed: 0.022, droop: 0.012, sag: 0.005,
-  blendFold: 0.012, blendUpper: 0.093,
-});
-const SDF_MID = makeSkinSdf({
-  rx: 0.068, ry: 0.059, rzTop: 0.064, rzBot: 0.054,
-  bx: 0.079, bz: 0.004, embed: 0.019, droop: 0.007, sag: 0.002,
-  blendFold: 0.020, blendUpper: 0.090,
-});
-const SDF_PETITE = makeSkinSdf({
+// 5 smooth anatomical stops: 35% (XS), 68% (S), 100% (M orig), 138% (L full), 175% (XXL full upper cleavage!)
+const CFG_35 = {
   rx: 0.056, ry: 0.040, rzTop: 0.052, rzBot: 0.044,
   bx: 0.076, bz: 0.008, embed: 0.016, droop: 0.002, sag: 0.000,
-  blendFold: 0.028, blendUpper: 0.085,
-});
+  blendFold: 0.028, blendUpper: 0.082, cupSx: 0.72, cupSy: 0.70, cupCy: 0.008,
+};
+const CFG_68 = {
+  rx: 0.068, ry: 0.059, rzTop: 0.064, rzBot: 0.054,
+  bx: 0.079, bz: 0.004, embed: 0.019, droop: 0.007, sag: 0.002,
+  blendFold: 0.020, blendUpper: 0.088, cupSx: 0.86, cupSy: 0.85, cupCy: 0.004,
+};
+const CFG_100 = {
+  rx: 0.078, ry: 0.078, rzTop: 0.075, rzBot: 0.064,
+  bx: 0.082, bz: 0.000, embed: 0.022, droop: 0.012, sag: 0.005,
+  blendFold: 0.012, blendUpper: 0.093, cupSx: 1.00, cupSy: 1.00, cupCy: 0.000,
+};
+const CFG_138 = {
+  rx: 0.091, ry: 0.096, rzTop: 0.088, rzBot: 0.075,
+  bx: 0.088, bz: 0.001, embed: 0.022, droop: 0.013, sag: 0.006,
+  blendFold: 0.010, blendUpper: 0.093, cupSx: 1.15, cupSy: 1.14, cupCy: 0.001,
+};
+const CFG_175 = {
+  rx: 0.103, ry: 0.113, rzTop: 0.099, rzBot: 0.086,
+  bx: 0.094, bz: 0.002, embed: 0.022, droop: 0.015, sag: 0.007,
+  blendFold: 0.009, blendUpper: 0.092, cupSx: 1.28, cupSy: 1.26, cupCy: 0.002,
+};
 
-function projectBufferOntoSdf(srcPos, targetSdf, prevSdf, rounds = 10) {
+const SDF_35  = makeSkinSdf(CFG_35);
+const SDF_68  = makeSkinSdf(CFG_68);
+const SDF_100 = makeSkinSdf(CFG_100);
+const SDF_138 = makeSkinSdf(CFG_138);
+const SDF_175 = makeSkinSdf(CFG_175);
+
+function sdfGradAt(sdfFn, x, y, z, out) {
+  const eps = 4e-4;
+  const gx = sdfFn(x + eps, y, z) - sdfFn(x - eps, y, z);
+  const gy = sdfFn(x, y + eps, z) - sdfFn(x, y - eps, z);
+  const gz = sdfFn(x, y, z + eps) - sdfFn(x, y, z - eps);
+  const gl = Math.hypot(gx, gy, gz) + 1e-12;
+  out[0] = gx / gl;
+  out[1] = gy / gl;
+  out[2] = gz / gl;
+}
+
+const _g3 = new Float64Array(3);
+
+function projectPointToSdf(x, y, z, targetSdf, offset = STRING_OFF, rounds = 8) {
+  let px = x, py = y, pz = z;
+  for (let r = 0; r < rounds; r++) {
+    const val = targetSdf(px, py, pz) - offset;
+    if (Math.abs(val) < 4e-5) break;
+    sdfGradAt(targetSdf, px, py, pz, _g3);
+    const step = THREE.MathUtils.clamp(val, -0.010, 0.010);
+    px -= _g3[0] * step;
+    py -= _g3[1] * step;
+    pz -= _g3[2] * step;
+  }
+  return [px, py, pz];
+}
+
+function projectBodySmooth(srcPos, origPos, targetSdf, prevSdf, rounds = 13) {
   const out = new Float32Array(srcPos);
   const count = srcPos.length / 3;
-  const eps = 4e-4;
 
   for (let i = 0; i < count; i++) {
     const i3 = i * 3;
-    const x0 = srcPos[i3], y0 = srcPos[i3 + 1], z0 = srcPos[i3 + 2];
-    // Skip untouched torso borders (back edge, upper collar, lower stomach) for speed & pinned continuity
-    if (z0 < -0.015 || y0 > 0.148 || y0 < -0.118) continue;
+    const ox = origPos[i3], oy = origPos[i3 + 1], oz = origPos[i3 + 2];
+    const edgeW = smoothstep(0.164, 0.138, oy) * smoothstep(-0.134, -0.112, oy) * smoothstep(-0.019, 0.004, oz);
+    if (edgeW <= 1e-4) continue;
 
-    const h0 = Math.max(0, prevSdf(x0, y0, z0));
-    const val0 = targetSdf(x0, y0, z0) - h0;
-    if (Math.abs(val0) < 1e-4) continue;
+    let px = srcPos[i3], py = srcPos[i3 + 1], pz = srcPos[i3 + 2];
+    const h0 = Math.max(0, prevSdf(px, py, pz));
+    const isMid = Math.abs(ox) < 1e-4;
 
-    let px = x0, py = y0, pz = z0;
-    const isMid = Math.abs(x0) < 1e-4;
     for (let r = 0; r < rounds; r++) {
       const val = targetSdf(px, py, pz) - h0;
       if (Math.abs(val) < 5e-5) break;
-      const gx = targetSdf(px + eps, py, pz) - targetSdf(px - eps, py, pz);
-      const gy = targetSdf(px, py + eps, pz) - targetSdf(px, py - eps, pz);
-      const gz = targetSdf(px, py, pz + eps) - targetSdf(px, py, pz - eps);
-      const gl = Math.hypot(gx, gy, gz) + 1e-12;
-      const step = THREE.MathUtils.clamp(val, -0.012, 0.012) / gl;
-      px -= gx * step;
-      py -= gy * step;
-      pz -= gz * step;
+      sdfGradAt(targetSdf, px, py, pz, _g3);
+      const step = THREE.MathUtils.clamp(val, -0.010, 0.010) * edgeW;
+      px -= _g3[0] * step;
+      py -= _g3[1] * step;
+      pz -= _g3[2] * step;
       if (isMid) px = 0;
     }
     out[i3] = px;
@@ -195,6 +235,212 @@ function projectBufferOntoSdf(srcPos, targetSdf, prevSdf, rounds = 10) {
     out[i3 + 2] = pz;
   }
   return out;
+}
+
+// Tailored cup projection: scales cup footprint cleanly around breast center before projecting onto target SDF!
+function projectCupTailored(cupOrig, side, targetCfg, targetSdf, origSdf, rounds = 14) {
+  const out = new Float32Array(cupOrig.length);
+  const count = cupOrig.length / 3;
+  const c0x = side * CFG_100.bx, c0y = -0.010, c0z = 0.095;
+  const c1x = side * targetCfg.bx;
+  const c1y = -0.010 + targetCfg.cupCy;
+  const c1z = 0.095 + (targetCfg.ry - CFG_100.ry) * 0.55;
+  const sx = targetCfg.cupSx, sy = targetCfg.cupSy, sz = 0.5 * (sx + sy);
+
+  for (let i = 0; i < count; i++) {
+    const i3 = i * 3;
+    const ox = cupOrig[i3], oy = cupOrig[i3 + 1], oz = cupOrig[i3 + 2];
+    const h0 = Math.max(0.0005, origSdf(ox, oy, oz));
+
+    let px = c1x + (ox - c0x) * sx;
+    let py = c1y + (oy - c0y) * sy;
+    let pz = c1z + (oz - c0z) * sz;
+
+    for (let r = 0; r < rounds; r++) {
+      const val = targetSdf(px, py, pz) - h0;
+      if (Math.abs(val) < 4e-5) break;
+      sdfGradAt(targetSdf, px, py, pz, _g3);
+      const step = THREE.MathUtils.clamp(val, -0.010, 0.010);
+      px -= _g3[0] * step;
+      py -= _g3[1] * step;
+      pz -= _g3[2] * step;
+    }
+    out[i3] = px;
+    out[i3 + 1] = py;
+    out[i3 + 2] = pz;
+  }
+  return out;
+}
+
+// Exact bikini.py lay() taut-string solver on targetSdf
+function layPolyline(a, b, n, targetSdf, freeHanging = false) {
+  const p = new Float64Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    p[i * 3] = a[0] + (b[0] - a[0]) * t;
+    p[i * 3 + 1] = a[1] + (b[1] - a[1]) * t;
+    p[i * 3 + 2] = a[2] + (b[2] - a[2]) * t;
+  }
+  const tmp = new Float64Array(n * 3);
+  const outerRounds = freeHanging ? 6 : 8;
+  const innerPush = freeHanging ? 1 : 6;
+
+  for (let r = 0; r < outerRounds; r++) {
+    for (let k = 0; k < innerPush; k++) {
+      for (let i = 1; i < n - 1; i++) {
+        const i3 = i * 3;
+        const d = targetSdf(p[i3], p[i3 + 1], p[i3 + 2]) - STRING_OFF;
+        if (d < 0) {
+          sdfGradAt(targetSdf, p[i3], p[i3 + 1], p[i3 + 2], _g3);
+          p[i3] -= _g3[0] * d;
+          p[i3 + 1] -= _g3[1] * d;
+          p[i3 + 2] -= _g3[2] * d;
+        }
+      }
+    }
+    tmp.set(p);
+    for (let i = 1; i < n - 1; i++) {
+      const i3 = i * 3;
+      p[i3] = (tmp[i3 - 3] + 2 * tmp[i3] + tmp[i3 + 3]) * 0.25;
+      p[i3 + 1] = (tmp[i3 - 2] + 2 * tmp[i3 + 1] + tmp[i3 + 4]) * 0.25;
+      p[i3 + 2] = (tmp[i3 - 1] + 2 * tmp[i3 + 2] + tmp[i3 + 5]) * 0.25;
+    }
+  }
+  for (let k = 0; k < 3; k++) {
+    for (let i = 1; i < n - 1; i++) {
+      const i3 = i * 3;
+      const d = targetSdf(p[i3], p[i3 + 1], p[i3 + 2]) - STRING_OFF;
+      if (d < 0) {
+        sdfGradAt(targetSdf, p[i3], p[i3 + 1], p[i3 + 2], _g3);
+        p[i3] -= _g3[0] * d;
+        p[i3 + 1] -= _g3[1] * d;
+        p[i3 + 2] -= _g3[2] * d;
+      }
+    }
+  }
+  return p;
+}
+
+function buildPolyTable(poly) {
+  const n = poly.length / 3;
+  const cum = new Float64Array(n);
+  const segLen = new Float64Array(n - 1);
+  const tan = new Float64Array((n - 1) * 3);
+  let acc = 0;
+  for (let i = 0; i < n - 1; i++) {
+    const i3 = i * 3;
+    const dx = poly[i3 + 3] - poly[i3];
+    const dy = poly[i3 + 4] - poly[i3 + 1];
+    const dz = poly[i3 + 5] - poly[i3 + 2];
+    const len = Math.hypot(dx, dy, dz) + 1e-12;
+    segLen[i] = len;
+    tan[i3] = dx / len;
+    tan[i3 + 1] = dy / len;
+    tan[i3 + 2] = dz / len;
+    acc += len;
+    cum[i + 1] = acc;
+  }
+  return { poly, n, cum, segLen, tan, total: acc + 1e-12 };
+}
+
+function samplePolyTable(tbl, u, outPos, outTan) {
+  const s = THREE.MathUtils.clamp(u, 0, 1) * tbl.total;
+  let lo = 0, hi = tbl.n - 2;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (tbl.cum[mid] <= s) lo = mid;
+    else hi = mid - 1;
+  }
+  const f = THREE.MathUtils.clamp((s - tbl.cum[lo]) / tbl.segLen[lo], 0, 1);
+  const i3 = lo * 3;
+  outPos[0] = tbl.poly[i3] + (tbl.poly[i3 + 3] - tbl.poly[i3]) * f;
+  outPos[1] = tbl.poly[i3 + 1] + (tbl.poly[i3 + 4] - tbl.poly[i3 + 1]) * f;
+  outPos[2] = tbl.poly[i3 + 2] + (tbl.poly[i3 + 5] - tbl.poly[i3 + 2]) * f;
+  outTan[0] = tbl.tan[i3];
+  outTan[1] = tbl.tan[i3 + 1];
+  outTan[2] = tbl.tan[i3 + 2];
+}
+
+function buildCordBinding(posArr, vertIndices, poly0) {
+  const tbl = buildPolyTable(poly0);
+  const D = 180;
+  const pDense = new Float64Array(D * 3);
+  const tDense = new Float64Array(D * 3);
+  const pTmp = new Float64Array(3), tTmp = new Float64Array(3);
+  for (let k = 0; k < D; k++) {
+    samplePolyTable(tbl, k / (D - 1), pTmp, tTmp);
+    pDense[k * 3] = pTmp[0]; pDense[k * 3 + 1] = pTmp[1]; pDense[k * 3 + 2] = pTmp[2];
+    tDense[k * 3] = tTmp[0]; tDense[k * 3 + 1] = tTmp[1]; tDense[k * 3 + 2] = tTmp[2];
+  }
+
+  const m = vertIndices.length;
+  const uArr = new Float32Array(m);
+  const r0Arr = new Float32Array(m * 3);
+  const t0Arr = new Float32Array(m * 3);
+
+  for (let idx = 0; idx < m; idx++) {
+    const vi = vertIndices[idx];
+    const v3 = vi * 3;
+    const vx = posArr[v3], vy = posArr[v3 + 1], vz = posArr[v3 + 2];
+    let bestK = 0, bestD2 = Infinity;
+    for (let k = 0; k < D; k++) {
+      const k3 = k * 3;
+      const dx = vx - pDense[k3], dy = vy - pDense[k3 + 1], dz = vz - pDense[k3 + 2];
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        bestK = k;
+      }
+    }
+    const b3 = bestK * 3;
+    uArr[idx] = bestK / (D - 1);
+    r0Arr[idx * 3] = vx - pDense[b3];
+    r0Arr[idx * 3 + 1] = vy - pDense[b3 + 1];
+    r0Arr[idx * 3 + 2] = vz - pDense[b3 + 2];
+    t0Arr[idx * 3] = tDense[b3];
+    t0Arr[idx * 3 + 1] = tDense[b3 + 1];
+    t0Arr[idx * 3 + 2] = tDense[b3 + 2];
+  }
+  return { vertIndices, uArr, r0Arr, t0Arr };
+}
+
+function remapCordInto(outArr, binding, polyNew) {
+  const tbl = buildPolyTable(polyNew);
+  const { vertIndices, uArr, r0Arr, t0Arr } = binding;
+  const pN = new Float64Array(3), tN = new Float64Array(3);
+
+  for (let idx = 0; idx < vertIndices.length; idx++) {
+    samplePolyTable(tbl, uArr[idx], pN, tN);
+    const j3 = idx * 3;
+    const rx = r0Arr[j3], ry = r0Arr[j3 + 1], rz = r0Arr[j3 + 2];
+    const t0x = t0Arr[j3], t0y = t0Arr[j3 + 1], t0z = t0Arr[j3 + 2];
+    const t1x = tN[0], t1y = tN[1], t1z = tN[2];
+
+    // Minimal Rodrigues rotation from t0 -> t1
+    const ax = t0y * t1z - t0z * t1y;
+    const ay = t0z * t1x - t0x * t1z;
+    const az = t0x * t1y - t0y * t1x;
+    const aLen = Math.hypot(ax, ay, az);
+    let rrx = rx, rry = ry, rrz = rz;
+    if (aLen > 1e-6) {
+      const kx = ax / aLen, ky = ay / aLen, kz = az / aLen;
+      const dot = THREE.MathUtils.clamp(t0x * t1x + t0y * t1y + t0z * t1z, -1, 1);
+      const ang = Math.acos(dot);
+      const ca = Math.cos(ang), sa = Math.sin(ang), omc = 1 - ca;
+      const kdr = kx * rx + ky * ry + kz * rz;
+      const cx = ky * rz - kz * ry;
+      const cy = kz * rx - kx * rz;
+      const cz = kx * ry - ky * rx;
+      rrx = rx * ca + cx * sa + kx * kdr * omc;
+      rry = ry * ca + cy * sa + ky * kdr * omc;
+      rrz = rz * ca + cz * sa + kz * kdr * omc;
+    }
+
+    const v3 = vertIndices[idx] * 3;
+    outArr[v3] = pN[0] + rrx;
+    outArr[v3 + 1] = pN[1] + rry;
+    outArr[v3 + 2] = pN[2] + rrz;
+  }
 }
 
 const OCC_PROBES = [
@@ -209,19 +455,14 @@ function computeTargetAo(posArr, sdfFn, baseColorArr, itemSize, isNormUint16) {
   const count = posArr.length / 3;
   const out = isNormUint16 ? new Uint16Array(baseColorArr) : new Float32Array(baseColorArr);
   const scale = isNormUint16 ? 65535 : 1;
-  const invScale = 1 / scale;
-  const eps = 4e-4;
 
   for (let i = 0; i < count; i++) {
     const i3 = i * 3;
     const px = posArr[i3], py = posArr[i3 + 1], pz = posArr[i3 + 2];
-    if (pz < 0.01 || py > 0.145 || py < -0.115) continue;
+    if (pz < 0.005 || py > 0.150 || py < -0.118) continue;
 
-    const gx = sdfFn(px + eps, py, pz) - sdfFn(px - eps, py, pz);
-    const gy = sdfFn(px, py + eps, pz) - sdfFn(px, py - eps, pz);
-    const gz = sdfFn(px, py, pz + eps) - sdfFn(px, py, pz - eps);
-    const gl = Math.hypot(gx, gy, gz) + 1e-12;
-    const nx = gx / gl, ny = gy / gl, nz = gz / gl;
+    sdfGradAt(sdfFn, px, py, pz, _g3);
+    const nx = _g3[0], ny = _g3[1], nz = _g3[2];
 
     let occ = 0;
     for (let k = 0; k < OCC_PROBES.length; k++) {
@@ -229,110 +470,215 @@ function computeTargetAo(posArr, sdfFn, baseColorArr, itemSize, isNormUint16) {
       const s = sdfFn(px + nx * h, py + ny * h, pz + nz * h);
       occ += w * THREE.MathUtils.clamp((h - s) / h - 0.05, 0, 1);
     }
-    const newPureAo = THREE.MathUtils.clamp(1.0 - 0.7 * occ, 0.05, 1.0);
+    const newAo = THREE.MathUtils.clamp(1.0 - 0.7 * occ, 0.05, 1.0);
 
+    // Use clean recomputed body AO for both R & G at non-100% sizes so old 100%-position bikini shadow stripes
+    // never appear misaligned on resized cups or bare skin!
     const ci = i * itemSize;
-    const origR = baseColorArr[ci] * invScale;
-    const origG = baseColorArr[ci + 1] * invScale;
-    // Preserve bikini contact shadow ratio (origR / origG) cleanly while replacing the fold AO!
-    const clothShadowRatio = origG > 0.02 ? THREE.MathUtils.clamp(origR / origG, 0.35, 1.0) : 1.0;
-    const newR = THREE.MathUtils.clamp(newPureAo * clothShadowRatio, 0.05, 1.0);
-
-    out[ci] = isNormUint16 ? Math.round(newR * scale) : newR;
-    out[ci + 1] = isNormUint16 ? Math.round(newPureAo * scale) : newPureAo;
+    const val = isNormUint16 ? Math.round(newAo * scale) : newAo;
+    out[ci] = val;
+    out[ci + 1] = val;
   }
   return out;
 }
 
-const cache = new WeakMap();
-const MORPH_MESHES = ["body", "cup_left", "cup_right", "bands", "ties"];
-
-function findAreolaIndex(posArr) {
-  let bestIdx = 0, bestD2 = Infinity;
+function findNearestVertex(posArr, tx, ty, tz) {
+  let best = 0, bestD2 = Infinity;
   const count = posArr.length / 3;
   for (let i = 0; i < count; i++) {
-    const x = posArr[i * 3], y = posArr[i * 3 + 1], z = posArr[i * 3 + 2];
-    if (x < 0.04) continue;
-    const dx = x - AREOLA_REST.x, dy = y - AREOLA_REST.y, dz = z - AREOLA_REST.z;
+    const i3 = i * 3;
+    const dx = posArr[i3] - tx, dy = posArr[i3 + 1] - ty, dz = posArr[i3 + 2] - tz;
     const d2 = dx * dx + dy * dy + dz * dz;
-    if (d2 < bestD2) {
-      bestD2 = d2;
-      bestIdx = i;
-    }
+    if (d2 < bestD2) { bestD2 = d2; best = i; }
   }
-  return bestIdx;
+  return best;
 }
+
+function getPt(arr, vi) {
+  const i3 = vi * 3;
+  return [arr[i3], arr[i3 + 1], arr[i3 + 2]];
+}
+
+const cache = new WeakMap();
 
 export function prepareFrontMorph(model) {
   if (!model) return null;
   if (cache.has(model)) return cache.get(model);
 
-  const entries = [];
-  let areolaIdx = 0;
-  let bodyEntry = null;
-
-  for (const name of MORPH_MESHES) {
+  const names = ["body", "cup_left", "cup_right", "ties", "bands"];
+  const map = {};
+  for (const name of names) {
     const mesh = model.getObjectByName(name);
     if (!mesh?.geometry?.attributes?.position) continue;
     const geo = mesh.geometry;
     const pos = geo.attributes.position;
     const norm = geo.attributes.normal;
     const col = name === "body" ? geo.attributes.color : null;
-
-    const basePos = new Float32Array(pos.array);
-    const baseNorm = norm ? new Float32Array(norm.array) : null;
-    const baseCol = col ? (col.array instanceof Uint16Array ? new Uint16Array(col.array) : new Float32Array(col.array)) : null;
-
-    const entry = {
+    map[name] = {
       name,
       mesh,
       geo,
-      basePos,
-      baseNorm,
-      baseCol,
+      basePos: new Float32Array(pos.array),
+      baseNorm: norm ? new Float32Array(norm.array) : null,
+      baseCol: col ? (col.array instanceof Uint16Array ? new Uint16Array(col.array) : new Float32Array(col.array)) : null,
       isUint16Col: col ? (col.array instanceof Uint16Array) : false,
       colItemSize: col ? col.itemSize : 4,
-      midPos: null,
-      petPos: null,
-      midCol: null,
-      petCol: null,
+      stopsPos: {},
+      stopsCol: {},
     };
-    entries.push(entry);
-    if (name === "body") {
-      bodyEntry = entry;
-      areolaIdx = findAreolaIndex(basePos);
+  }
+  if (!map.body) return null;
+
+  const areolaIdx = findNearestVertex(map.body.basePos, AREOLA_REST.x, AREOLA_REST.y, AREOLA_REST.z);
+
+  // Locate exact corner vertices on cup_left & cup_right where cords meet the cups (<0.5mm exact match!)
+  const corners = {
+    neckL: map.cup_left ? findNearestVertex(map.cup_left.basePos, 0.0874, 0.0669, 0.1053) : 0,
+    innerL: map.cup_left ? findNearestVertex(map.cup_left.basePos, 0.0304, -0.0460, 0.0966) : 0,
+    outerL: map.cup_left ? findNearestVertex(map.cup_left.basePos, 0.1422, -0.0439, 0.0766) : 0,
+    neckR: map.cup_right ? findNearestVertex(map.cup_right.basePos, -0.0874, 0.0669, 0.1053) : 0,
+    innerR: map.cup_right ? findNearestVertex(map.cup_right.basePos, -0.0304, -0.0460, 0.0966) : 0,
+    outerR: map.cup_right ? findNearestVertex(map.cup_right.basePos, -0.1422, -0.0439, 0.0766) : 0,
+  };
+
+  // Precompute original 100% cord bindings once (fast, <3ms)
+  let cordBindings = null;
+  if (map.cup_left && map.cup_right && map.ties && map.bands) {
+    const cL0 = map.cup_left.basePos, cR0 = map.cup_right.basePos;
+    const t0 = map.ties.basePos, b0 = map.bands.basePos;
+    const idxCenter = [], idxNeckL = [], idxNeckR = [], idxBandL = [], idxBandR = [];
+    for (let i = 0; i < t0.length / 3; i++) {
+      const x = t0[i * 3], y = t0[i * 3 + 1];
+      if (y < 0.0) idxCenter.push(i);
+      else if (x > 0.0) idxNeckL.push(i);
+      else idxNeckR.push(i);
     }
+    for (let i = 0; i < b0.length / 3; i++) {
+      if (b0[i * 3] > 0.0) idxBandL.push(i);
+      else idxBandR.push(i);
+    }
+    const bandEndL0 = projectPointToSdf(0.1362, -0.0439, -0.0045, SDF_100, STRING_OFF);
+    const bandEndR0 = projectPointToSdf(-0.1362, -0.0439, -0.0045, SDF_100, STRING_OFF);
+
+    cordBindings = {
+      center: buildCordBinding(t0, idxCenter, layPolyline(getPt(cL0, corners.innerL), getPt(cR0, corners.innerR), 24, SDF_100, true)),
+      neckL: buildCordBinding(t0, idxNeckL, layPolyline(getPt(cL0, corners.neckL), NECK_TOP_L, 50, SDF_100, false)),
+      neckR: buildCordBinding(t0, idxNeckR, layPolyline(getPt(cR0, corners.neckR), NECK_TOP_R, 50, SDF_100, false)),
+      bandL: buildCordBinding(b0, idxBandL, layPolyline(getPt(cL0, corners.outerL), bandEndL0, 40, SDF_100, false)),
+      bandR: buildCordBinding(b0, idxBandR, layPolyline(getPt(cR0, corners.outerR), bandEndR0, 40, SDF_100, false)),
+    };
   }
 
-  const state = { entries, bodyEntry, areolaIdx, builtTargets: false, appliedSize: 1.0 };
+  // Register 100% rest stop
+  for (const e of Object.values(map)) {
+    e.stopsPos[100] = e.basePos;
+    if (e.baseCol) e.stopsCol[100] = e.baseCol;
+  }
+
+  const state = {
+    map,
+    entries: Object.values(map),
+    areolaIdx,
+    corners,
+    cordBindings,
+    builtSmall: false,
+    builtLarge: false,
+    appliedSize: 1.0,
+  };
   cache.set(model, state);
   return state;
 }
 
-function ensurePetiteTargets(state) {
-  if (state.builtTargets) return;
-  state.builtTargets = true;
-  for (const e of state.entries) {
-    e.midPos = projectBufferOntoSdf(e.basePos, SDF_MID, SDF_ORIG, 10);
-    e.petPos = projectBufferOntoSdf(e.midPos, SDF_PETITE, SDF_MID, 10);
-    if (e.name === "body" && e.baseCol) {
-      e.midCol = computeTargetAo(e.midPos, SDF_MID, e.baseCol, e.colItemSize, e.isUint16Col);
-      e.petCol = computeTargetAo(e.petPos, SDF_PETITE, e.baseCol, e.colItemSize, e.isUint16Col);
-    }
+function buildStop(state, key, prevKey, cfg, sdfFn, prevSdf) {
+  const { map, corners, cordBindings } = state;
+  const bodyE = map.body;
+  const bPos = projectBodySmooth(bodyE.stopsPos[prevKey], bodyE.basePos, sdfFn, prevSdf, 13);
+  bodyE.stopsPos[key] = bPos;
+  if (bodyE.baseCol) {
+    bodyE.stopsCol[key] = computeTargetAo(bPos, sdfFn, bodyE.baseCol, bodyE.colItemSize, bodyE.isUint16Col);
   }
+
+  if (map.cup_left) {
+    map.cup_left.stopsPos[key] = projectCupTailored(map.cup_left.basePos, 1, cfg, sdfFn, SDF_100, 14);
+  }
+  if (map.cup_right) {
+    map.cup_right.stopsPos[key] = projectCupTailored(map.cup_right.basePos, -1, cfg, sdfFn, SDF_100, 14);
+  }
+
+  if (cordBindings && map.cup_left && map.cup_right && map.ties && map.bands) {
+    const cL = map.cup_left.stopsPos[key];
+    const cR = map.cup_right.stopsPos[key];
+    const outerL = getPt(cL, corners.outerL);
+    const outerR = getPt(cR, corners.outerR);
+    const beL = projectPointToSdf(0.138, outerL[1], -0.005, sdfFn, STRING_OFF);
+    beL[2] = -0.005;
+    const beR = [-beL[0], beL[1], beL[2]];
+
+    const pCenter = layPolyline(getPt(cL, corners.innerL), getPt(cR, corners.innerR), 24, sdfFn, true);
+    const pNeckL = layPolyline(getPt(cL, corners.neckL), NECK_TOP_L, 50, sdfFn, false);
+    const pNeckR = layPolyline(getPt(cR, corners.neckR), NECK_TOP_R, 50, sdfFn, false);
+    const pBandL = layPolyline(outerL, beL, 40, sdfFn, false);
+    const pBandR = layPolyline(outerR, beR, 40, sdfFn, false);
+
+    const tOut = new Float32Array(map.ties.basePos);
+    remapCordInto(tOut, cordBindings.center, pCenter);
+    remapCordInto(tOut, cordBindings.neckL, pNeckL);
+    remapCordInto(tOut, cordBindings.neckR, pNeckR);
+    map.ties.stopsPos[key] = tOut;
+
+    const bOut = new Float32Array(map.bands.basePos);
+    remapCordInto(bOut, cordBindings.bandL, pBandL);
+    remapCordInto(bOut, cordBindings.bandR, pBandR);
+    map.bands.stopsPos[key] = bOut;
+  }
+}
+
+function ensureSmallStops(state) {
+  if (state.builtSmall) return;
+  state.builtSmall = true;
+  buildStop(state, 68, 100, CFG_68, SDF_68, SDF_100);
+  buildStop(state, 35, 68, CFG_35, SDF_35, SDF_68);
+}
+
+function ensureLargeStops(state) {
+  if (state.builtLarge) return;
+  state.builtLarge = true;
+  buildStop(state, 138, 100, CFG_138, SDF_138, SDF_100);
+  buildStop(state, 175, 138, CFG_175, SDF_175, SDF_138);
 }
 
 export function applyFrontMorph(model, sz) {
   const state = prepareFrontMorph(model);
   if (!state) return false;
-  // Morph only applies for sz < 1.0; for sz >= 1.0 we stay cleanly at exact 1.0 rest pose
-  // so native GPU bone-scaling in physics.js handles 100%..175% with zero creases!
-  const effSz = THREE.MathUtils.clamp(Math.min(1.0, Number(sz) || 1.0), 0.35, 1.0);
-  if (Math.abs(effSz - state.appliedSize) < 0.0005) return false;
-  state.appliedSize = effSz;
+  const clamped = THREE.MathUtils.clamp(Number(sz) || 1.0, 0.35, 1.75);
+  if (Math.abs(clamped - state.appliedSize) < 0.0005) return false;
+  state.appliedSize = clamped;
 
-  const isRest = effSz >= 0.9992;
-  if (!isRest) ensurePetiteTargets(state);
+  const isRest = Math.abs(clamped - 1.0) < 0.0008;
+  let kFrom = 100, kTo = 100, t = 0;
+
+  if (!isRest) {
+    if (clamped < 1.0) {
+      ensureSmallStops(state);
+      if (clamped >= 0.68) {
+        kFrom = 100; kTo = 68;
+        t = (1.0 - clamped) / (1.0 - 0.68);
+      } else {
+        kFrom = 68; kTo = 35;
+        t = (0.68 - clamped) / (0.68 - 0.35);
+      }
+    } else {
+      ensureLargeStops(state);
+      if (clamped <= 1.38) {
+        kFrom = 100; kTo = 138;
+        t = (clamped - 1.0) / (1.38 - 1.0);
+      } else {
+        kFrom = 138; kTo = 175;
+        t = (clamped - 1.38) / (1.75 - 1.38);
+      }
+    }
+  }
+  const omt = 1.0 - t;
 
   for (const e of state.entries) {
     const posAttr = e.geo.attributes.position;
@@ -352,24 +698,18 @@ export function applyFrontMorph(model, sz) {
       continue;
     }
 
-    let fromP, toP, fromC, toC, t;
-    if (effSz >= 0.68) {
-      t = (1.0 - effSz) / (1.0 - 0.68);
-      fromP = e.basePos; toP = e.midPos;
-      fromC = e.baseCol; toC = e.midCol;
-    } else {
-      t = (0.68 - effSz) / (0.68 - 0.35);
-      fromP = e.midPos; toP = e.petPos;
-      fromC = e.midCol; toC = e.petCol;
+    const fromP = e.stopsPos[kFrom];
+    const toP = e.stopsPos[kTo];
+    if (fromP && toP) {
+      for (let i = 0; i < arr.length; i++) {
+        arr[i] = fromP[i] * omt + toP[i] * t;
+      }
+      posAttr.needsUpdate = true;
+      e.geo.computeVertexNormals();
     }
-    const omt = 1.0 - t;
 
-    for (let i = 0; i < arr.length; i++) {
-      arr[i] = fromP[i] * omt + toP[i] * t;
-    }
-    posAttr.needsUpdate = true;
-    e.geo.computeVertexNormals();
-
+    const fromC = e.stopsCol[kFrom];
+    const toC = e.stopsCol[kTo];
     if (fromC && toC && e.geo.attributes.color) {
       const cArr = e.geo.attributes.color.array;
       const stride = e.colItemSize;
@@ -384,14 +724,10 @@ export function applyFrontMorph(model, sz) {
     }
   }
 
-  // Lock painted areola center directly to the exact morphed anchor vertex (0.000mm drift with 3D nipples!)
-  if (state.bodyEntry) {
-    const pArr = state.bodyEntry.geo.attributes.position.array;
-    const a3 = state.areolaIdx * 3;
-    morphUniforms.uAreolaCenter.value.set(Math.abs(pArr[a3]), pArr[a3 + 1], pArr[a3 + 2]);
-  } else {
-    morphUniforms.uAreolaCenter.value.copy(AREOLA_REST);
-  }
+  // Lock painted areola center directly to the exact morphed vertex (0.000mm drift with 3D nipples!)
+  const bodyPos = state.map.body.geo.attributes.position.array;
+  const a3 = state.areolaIdx * 3;
+  morphUniforms.uAreolaCenter.value.set(Math.abs(bodyPos[a3]), bodyPos[a3 + 1], bodyPos[a3 + 2]);
   morphUniforms.uAoLift.value = 0.0;
   return true;
 }
