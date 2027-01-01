@@ -1,8 +1,9 @@
-// Booboink Universal Edition · micv389 · v2.7.5 — Fork von SlimeCodex/Booboink (MIT)
-// Naturally draped 3D male shorts/briefs (boxer, athletic briefs, swim trunks, micro) over a continuous athletic torso/thighs:
-// - Seamless welded 3D body & single welded 3D garment (zero overlapping leg-sleeve seams, zero skin clipping at any pose)
-// - Soft, organic, non-vacuum-sealed cloth pouch drape scaling naturally from 40% to 185%
-// - Wide Gaussian perimeter-locked skinning weights so soft movement shifts naturally *through* the fabric without tearing.
+// Booboink Universal Edition · micv389 · v2.8.6 — Fork von SlimeCodex/Booboink (MIT)
+// Sculpted 3D SDF + Surface Nets male figure & underwear (Boxer-Briefs, Sport-Slip, Badehose, Knapper Slip):
+// - Complete athletic torso (lower abs, iliac V-line, subtle navel) seamlessly joined to TWO genuine separated 3D thighs
+//   with a real open inner-thigh gap and 5-tap ambient occlusion (zero flat skin bridge, zero edge cutoff)
+// - True 3D tubular underwear generated from the clothed SDF with exact triangle-clipped hems, stitched trim UVs,
+//   naturally draped pouch scaling from 40% to 185%, and perimeter-locked Gaussian skinning weights.
 import * as THREE from "three";
 
 export const MALE_CUTS = {
@@ -17,100 +18,378 @@ function smoothstep(e0, e1, x) {
   return t * t * (3 - 2 * t);
 }
 
-function torsoHalfWidth(y) {
-  return 0.156 + 0.011 * Math.exp(-Math.pow((y + 0.055) / 0.085, 2)) - 0.012 * smoothstep(0.02, 0.16, y);
+function smin(a, b, k) {
+  const h = THREE.MathUtils.clamp(0.5 + 0.5 * (b - a) / k, 0, 1);
+  return b + (a - b) * h - k * h * (1 - h);
 }
 
-// Single seamless athletic male lower-torso, hips & bifurcating thighs surface
-function maleBodySurface(theta, y) {
-  const a = torsoHalfWidth(y);
-  const b = 0.092 + 0.005 * Math.exp(-Math.pow((y + 0.035) / 0.095, 2));
-  const s = Math.sin(theta), c = Math.cos(theta);
-  const p = 2.35;
-  const denom = Math.pow(Math.pow(Math.abs(s), p) + Math.pow(Math.abs(c), p) + 1e-12, 1 / p);
-  const x = (a * s) / denom;
-  const zTorso = (b * c) / denom;
+function smax(a, b, k) {
+  return -smin(-a, -b, k);
+}
 
-  const front = smoothstep(0.15, 0.70, c);
+// ============================================================
+// 1. Analytical 3D SDF of Athletic Male Torso + Pelvis + Two Separated Thighs
+// ============================================================
+function maleBodySdf(x, y, z) {
   const ax = Math.abs(x);
 
-  // Athletic lower abdomen & iliac V-line
-  const vX = 0.056 + 0.42 * Math.max(0, y + 0.022);
-  const vLine = -0.0032 * Math.exp(-Math.pow((ax - vX) / 0.017, 2))
-    * smoothstep(-0.03, 0.03, y) * (1 - smoothstep(0.08, 0.15, y)) * front;
-  const abMid = -0.0020 * Math.exp(-Math.pow(x / 0.015, 2)) * smoothstep(0.0, 0.09, y) * front;
+  // Lower torso -> subtle athletic waist taper -> solid hips
+  const dyH = (y + 0.052) / 0.085;
+  const dyW = (y - 0.095) / 0.075;
+  const aTorso = 0.154 + 0.011 * Math.exp(-(dyH * dyH)) - 0.009 * Math.exp(-(dyW * dyW)) + 0.012 * smoothstep(0.10, 0.22, y);
+  const dyB = (y + 0.035) / 0.090;
+  const bTorso = 0.094 + 0.006 * Math.exp(-(dyB * dyB)) + 0.004 * smoothstep(0.08, 0.22, y);
+  const dyZ = (y + 0.02) / 0.12;
+  const zcTorso = -0.004 + 0.006 * Math.exp(-(dyZ * dyZ));
 
-  // Smooth bifurcation into two rounded thighs below y = -0.100
-  const tLeg = smoothstep(-0.100, -0.175, y);
-  const thU = THREE.MathUtils.clamp((ax - 0.082) / 0.077, -0.995, 0.995);
-  const zThigh = 0.090 * Math.pow(Math.max(0, 1 - thU * thU), 0.56) * (c >= 0 ? 1 : -1);
+  const u = ax / aTorso;
+  const v = Math.abs(z - zcTorso) / bTorso;
+  const up = Math.pow(u, 2.45);
+  const vp = Math.pow(v, 2.45);
+  const q = Math.max(Math.pow(up + vp, 1 / 2.45), 1e-4);
+  const gu = Math.pow(u, 1.45) / aTorso;
+  const gv = Math.pow(v, 1.45) / bTorso;
+  const g = Math.pow(q, -1.45) * Math.hypot(gu, gv) + 1e-9;
+  const dCyl = (q - 1) / g;
 
-  // Inner-thigh gap deepens smoothly below the crotch arch (y < -0.118)
-  const gapT = smoothstep(-0.118, -0.170, y);
-  const valley = 0.068 * Math.exp(-Math.pow(x / 0.024, 2)) * gapT * smoothstep(-0.1, 0.4, c);
+  const px = ax / 0.042;
+  const pelvY = -0.118 - 0.014 * Math.exp(-(px * px));
+  const dTorso = smax(dCyl, pelvY - y, 0.040);
 
-  // Subtle inguinal crease
-  const groinY = -0.122 + 0.56 * Math.max(0, ax - 0.032);
-  const groin = -0.0025 * Math.exp(-Math.pow((y - groinY) / 0.016, 2))
-    * smoothstep(0.032, 0.065, ax) * (1 - smoothstep(0.118, 0.156, ax)) * front;
+  // Two distinct rounded athletic 3D thighs with natural taper & open inner-thigh gap
+  const tDn = THREE.MathUtils.clamp((-0.075 - y) / 0.20, 0, 1.2);
+  const thighCx = 0.088 + 0.005 * tDn;
+  const thighCz = -0.002 - 0.004 * tDn;
+  const rxTh = 0.076 - 0.011 * tDn;
+  const rzTh = 0.083 - 0.012 * tDn;
+  const qx = (ax - (thighCx + 0.010)) / 0.042;
+  const quadBump = 0.0045 * Math.exp(-(qx * qx)) * smoothstep(-0.08, -0.15, y) * smoothstep(0.0, 0.06, z);
+  const rxE = rxTh + quadBump * 0.5;
+  const rzE = rzTh + quadBump;
+  const dxT = (ax - thighCx) / rxE;
+  const dzT = (z - thighCz) / rzE;
+  const dyTop = Math.max(0, y + 0.040) / 0.070;
+  const k0 = Math.sqrt(dxT * dxT + dzT * dzT + dyTop * dyTop);
+  const k1 = Math.sqrt((dxT / rxE) * (dxT / rxE) + (dzT / rzE) * (dzT / rzE) + (dyTop / 0.070) * (dyTop / 0.070)) + 1e-9;
+  const dThighs = (k0 * (k0 - 1)) / k1;
 
-  const z = zTorso * (1 - tLeg * 0.48) + zThigh * (tLeg * 0.48) - valley + vLine + abMid + groin;
-  return { x, z, gapT };
+  const kJoin = 0.014 + 0.028 * smoothstep(0.045, 0.135, ax);
+  let d = smin(dTorso, dThighs, kJoin);
+
+  // Front athletic surface sculpting (Adonis V-line, obliques, lower abs, soft navel dimple, groin crease)
+  if (z > 0.018) {
+    const front = smoothstep(0.02, 0.075, z);
+    const vx = 0.056 + 0.44 * Math.max(0, y + 0.030);
+    const dv = (ax - vx) / 0.016;
+    d += 0.0032 * Math.exp(-(dv * dv)) * smoothstep(-0.035, 0.020, y) * (1 - smoothstep(0.095, 0.165, y)) * front;
+
+    const dob = (ax - (vx + 0.028)) / 0.025;
+    d -= 0.0030 * Math.exp(-(dob * dob)) * smoothstep(0.01, 0.07, y) * (1 - smoothstep(0.14, 0.21, y)) * front;
+
+    const dla = ax / 0.012;
+    d += 0.0020 * Math.exp(-(dla * dla)) * smoothstep(0.015, 0.085, y) * front;
+
+    const dab = (ax - 0.034) / 0.024;
+    d -= 0.0022 * Math.exp(-(dab * dab)) * smoothstep(0.035, 0.095, y) * (1 - smoothstep(0.175, 0.22, y)) * front;
+
+    const rNavel = Math.hypot(ax / 0.0095, (y - 0.112) / 0.0125);
+    d += 0.0044 * Math.exp(-(rNavel * rNavel) * 1.35) * front;
+    const nr = (rNavel - 1.20) / 0.48;
+    d -= 0.0008 * Math.exp(-(nr * nr)) * front;
+
+    const grY = -0.116 + 0.62 * Math.max(0, ax - 0.030);
+    const dgr = (y - grY) / 0.014;
+    d += 0.0022 * Math.exp(-(dgr * dgr)) * smoothstep(0.032, 0.062, ax) * (1 - smoothstep(0.125, 0.158, ax)) * front;
+  }
+
+  return d;
 }
 
-function shortsTopY(theta, cut) {
-  const aT = Math.abs(theta);
-  const dip = 0.008 * (1 - smoothstep(0.06 * Math.PI, 0.36 * Math.PI, aT));
-  const base = cut === "micro" ? 0.010 : cut === "briefs" ? 0.024 : 0.032;
-  return base - dip;
-}
-
-function shortsBotY(theta, cut, bulgeSize) {
-  const aT = Math.abs(theta);
+function makeClothedSdf(bulgeSize) {
   const s = THREE.MathUtils.clamp(Number(bulgeSize) || 1.0, 0.40, 1.85);
-  const crotchY = -0.130 - Math.max(0, s - 1.0) * 0.010;
-  if (cut === "boxer") {
-    const legDrop = smoothstep(0.04 * Math.PI, 0.16 * Math.PI, aT);
-    return crotchY - 0.052 * legDrop;
-  }
-  if (cut === "swim") {
-    const legDrop = smoothstep(0.04 * Math.PI, 0.16 * Math.PI, aT);
-    const outerRise = 0.014 * smoothstep(0.28 * Math.PI, 0.54 * Math.PI, aT);
-    return crotchY - 0.026 * legDrop + outerRise;
-  }
-  if (cut === "micro") {
-    return crotchY + 0.118 * smoothstep(0.07 * Math.PI, 0.34 * Math.PI, aT);
-  }
-  // briefs (athletic V-leg cut)
-  return crotchY + 0.094 * smoothstep(0.08 * Math.PI, 0.38 * Math.PI, aT);
-}
-
-// Smooth, natural, rounded jersey drape over the groin (never vacuum-sealed, never sharp-edged!)
-function drapedPouchDz(x, y, vNorm, bulgeSize, cut) {
-  const s = THREE.MathUtils.clamp(Number(bulgeSize) || 1.0, 0.40, 1.85);
-  const amp = 0.0085 + 0.0195 * Math.pow((s - 0.30) / 0.70, 1.05);
   const rad = 0.80 + 0.22 * s;
-
   const cy = -0.068 - (s - 1.0) * 0.008;
-  const rx = 0.058 * rad;
-  const ryUp = 0.056 * (0.86 + 0.16 * s);
-  const ryDn = 0.056 * (0.86 + 0.18 * s);
-  const dy = y - cy;
-  const ry = dy >= 0 ? ryUp : ryDn;
+  const cz = 0.072 + (s - 0.65) * 0.015;
+  const rx = 0.052 * rad;
+  const ry = 0.054 * (0.84 + 0.18 * s);
+  const rz = 0.030 + 0.023 * Math.pow((s - 0.25) / 0.75, 0.95);
+  const cx2 = 0.004 * rad;
+  const cy2 = cy - 0.016 * (0.85 + 0.18 * s);
+  const cz2 = cz + 0.003;
+  const rx2 = 0.038 * rad;
+  const ry2 = 0.040 * (0.84 + 0.18 * s);
+  const rz2 = rz * 0.88;
 
-  const r2 = (x / rx) * (x / rx) + (dy / ry) * (dy / ry);
-  const mainDome = Math.exp(-r2 * 1.12);
+  const invRx = 1 / rx, invRy = 1 / ry, invRz = 1 / rz;
+  const invRx2 = invRx * invRx, invRy2 = invRy * invRy, invRz2 = invRz * invRz;
+  const invRxB = 1 / rx2, invRyB = 1 / ry2, invRzB = 1 / rz2;
+  const invRxB2 = invRxB * invRxB, invRyB2 = invRyB * invRyB, invRzB2 = invRzB * invRzB;
 
-  // Soft lower-front fullness (subtle +4mm organic drape offset for natural fabric fall)
-  const cxW = 0.004 * rad;
-  const cyW = cy - 0.016 * (0.85 + 0.18 * s);
-  const r2W = Math.pow((x - cxW) / (0.042 * rad), 2) + Math.pow((y - cyW) / (0.044 * rad), 2);
-  const weightDome = Math.exp(-r2W * 1.25);
+  return function clothSdf(x, y, z) {
+    const db = maleBodySdf(x, y, z) - 0.0040;
+    if (z < -0.025 || y > 0.055 || y < -0.175) return db;
 
-  const cutMul = (cut === "briefs" || cut === "micro") ? 1.06 : 1.00;
-  const botCurve = smoothstep(0.0, 0.26, vNorm);
-  const topCurve = smoothstep(0.018, -0.020, y);
-  return amp * (0.68 * mainDome + 0.36 * weightDome) * cutMul * topCurve * (0.18 + 0.82 * botCurve);
+    const a1 = x * invRx, a2 = (y - cy) * invRy, a3 = (z - cz) * invRz;
+    const k0 = Math.sqrt(a1 * a1 + a2 * a2 + a3 * a3);
+    const b1 = x * invRx2, b2 = (y - cy) * invRy2, b3 = (z - cz) * invRz2;
+    const dp1 = (k0 * (k0 - 1)) / (Math.sqrt(b1 * b1 + b2 * b2 + b3 * b3) + 1e-9);
+
+    const c1 = (x - cx2) * invRxB, c2 = (y - cy2) * invRyB, c3 = (z - cz2) * invRzB;
+    const k02 = Math.sqrt(c1 * c1 + c2 * c2 + c3 * c3);
+    const d1 = (x - cx2) * invRxB2, d2 = (y - cy2) * invRyB2, d3 = (z - cz2) * invRzB2;
+    const dp2 = (k02 * (k02 - 1)) / (Math.sqrt(d1 * d1 + d2 * d2 + d3 * d3) + 1e-9);
+
+    const dp = smin(dp1, dp2, 0.022);
+    const frontBlend = 0.028 * smoothstep(-0.02, 0.05, z) + 0.004;
+    return smin(db, dp, frontBlend);
+  };
+}
+
+function sdfGradAt(sdfFn, x, y, z, out) {
+  const eps = 4e-4;
+  const gx = sdfFn(x + eps, y, z) - sdfFn(x - eps, y, z);
+  const gy = sdfFn(x, y + eps, z) - sdfFn(x, y - eps, z);
+  const gz = sdfFn(x, y, z + eps) - sdfFn(x, y, z - eps);
+  const gl = Math.hypot(gx, gy, gz) + 1e-12;
+  out[0] = gx / gl;
+  out[1] = gy / gl;
+  out[2] = gz / gl;
+}
+
+const _g3 = new Float64Array(3);
+
+// ============================================================
+// 2. Fast Surface Nets Isosurface Mesher (watertight, bifurcated, ~10-15ms!)
+// ============================================================
+const SN_EDGES = [
+  [0, 1], [2, 3], [4, 5], [6, 7],
+  [0, 2], [1, 3], [4, 6], [5, 7],
+  [0, 4], [1, 5], [2, 6], [3, 7],
+];
+const SN_COFF = [
+  [0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0],
+  [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1],
+];
+
+function surfaceNets(sdfFn, xMin, xMax, yMin, yMax, zMin, zMax, nx, ny, nz) {
+  const sx = nx + 1, sy = ny + 1, sz = nz + 1;
+  const dx = (xMax - xMin) / nx;
+  const dy = (yMax - yMin) / ny;
+  const dz = (zMax - zMin) / nz;
+  const syz = sy * sz;
+  const F = new Float32Array(sx * sy * sz);
+
+  for (let i = 0; i < sx; i++) {
+    const x = xMin + i * dx;
+    const iOff = i * syz;
+    for (let j = 0; j < sy; j++) {
+      const y = yMin + j * dy;
+      const ijOff = iOff + j * sz;
+      for (let k = 0; k < sz; k++) {
+        F[ijOff + k] = sdfFn(x, y, zMin + k * dz);
+      }
+    }
+  }
+
+  const csyz = ny * nz;
+  const cellToV = new Int32Array(nx * ny * nz).fill(-1);
+  const vList = [];
+  const cVals = new Float32Array(8);
+
+  for (let i = 0; i < nx; i++) {
+    const bx = xMin + i * dx;
+    for (let j = 0; j < ny; j++) {
+      const by = yMin + j * dy;
+      for (let k = 0; k < nz; k++) {
+        const bz = zMin + k * dz;
+        let hasNeg = false, hasPos = false;
+        for (let c = 0; c < 8; c++) {
+          const co = SN_COFF[c];
+          const val = F[(i + co[0]) * syz + (j + co[1]) * sz + (k + co[2])];
+          cVals[c] = val;
+          if (val <= 0) hasNeg = true;
+          else hasPos = true;
+        }
+        if (!hasNeg || !hasPos) continue;
+
+        let px = 0, py = 0, pz = 0, cnt = 0;
+        for (let e = 0; e < 12; e++) {
+          const e0 = SN_EDGES[e][0], e1 = SN_EDGES[e][1];
+          const v0 = cVals[e0], v1 = cVals[e1];
+          if ((v0 <= 0) === (v1 <= 0)) continue;
+          const t = v0 / (v0 - v1);
+          const o0 = SN_COFF[e0], o1 = SN_COFF[e1];
+          px += bx + (o0[0] + t * (o1[0] - o0[0])) * dx;
+          py += by + (o0[1] + t * (o1[1] - o0[1])) * dy;
+          pz += bz + (o0[2] + t * (o1[2] - o0[2])) * dz;
+          cnt++;
+        }
+        const inv = cnt > 0 ? 1 / cnt : 1;
+        let vx = px * inv, vy = py * inv, vz = pz * inv;
+        // 2 Newton steps onto exact sdf == 0
+        for (let r = 0; r < 2; r++) {
+          const f0 = sdfFn(vx, vy, vz);
+          if (Math.abs(f0) < 3e-5) break;
+          sdfGradAt(sdfFn, vx, vy, vz, _g3);
+          vx -= _g3[0] * f0;
+          vy -= _g3[1] * f0;
+          vz -= _g3[2] * f0;
+        }
+        cellToV[i * csyz + j * nz + k] = vList.length / 3;
+        vList.push(vx, vy, vz);
+      }
+    }
+  }
+
+  const tris = [];
+  // X-edges
+  for (let i = 0; i < nx; i++) {
+    for (let j = 1; j < ny; j++) {
+      for (let k = 1; k < nz; k++) {
+        const f0 = F[i * syz + j * sz + k];
+        const f1 = F[(i + 1) * syz + j * sz + k];
+        if ((f0 <= 0) === (f1 <= 0)) continue;
+        const a = cellToV[i * csyz + (j - 1) * nz + (k - 1)];
+        const b = cellToV[i * csyz + j * nz + (k - 1)];
+        const c = cellToV[i * csyz + j * nz + k];
+        const d = cellToV[i * csyz + (j - 1) * nz + k];
+        if (a < 0 || b < 0 || c < 0 || d < 0) continue;
+        if (f0 > 0) tris.push(a, c, b, a, d, c);
+        else tris.push(a, b, c, a, c, d);
+      }
+    }
+  }
+  // Y-edges
+  for (let i = 1; i < nx; i++) {
+    for (let j = 0; j < ny; j++) {
+      for (let k = 1; k < nz; k++) {
+        const f0 = F[i * syz + j * sz + k];
+        const f1 = F[i * syz + (j + 1) * sz + k];
+        if ((f0 <= 0) === (f1 <= 0)) continue;
+        const a = cellToV[(i - 1) * csyz + j * nz + (k - 1)];
+        const b = cellToV[i * csyz + j * nz + (k - 1)];
+        const c = cellToV[i * csyz + j * nz + k];
+        const d = cellToV[(i - 1) * csyz + j * nz + k];
+        if (a < 0 || b < 0 || c < 0 || d < 0) continue;
+        if (f0 <= 0) tris.push(a, c, b, a, d, c);
+        else tris.push(a, b, c, a, c, d);
+      }
+    }
+  }
+  // Z-edges
+  for (let i = 1; i < nx; i++) {
+    for (let j = 1; j < ny; j++) {
+      for (let k = 0; k < nz; k++) {
+        const f0 = F[i * syz + j * sz + k];
+        const f1 = F[i * syz + j * sz + (k + 1)];
+        if ((f0 <= 0) === (f1 <= 0)) continue;
+        const a = cellToV[(i - 1) * csyz + (j - 1) * nz + k];
+        const b = cellToV[i * csyz + (j - 1) * nz + k];
+        const c = cellToV[i * csyz + j * nz + k];
+        const d = cellToV[(i - 1) * csyz + j * nz + k];
+        if (a < 0 || b < 0 || c < 0 || d < 0) continue;
+        if (f0 > 0) tris.push(a, c, b, a, d, c);
+        else tris.push(a, b, c, a, c, d);
+      }
+    }
+  }
+
+  return { verts: vList, tris };
+}
+
+// Exact triangle clipping keeping valFn(x, y, z) >= 0 (creates razor-smooth garment edges!)
+function clipMeshByScalar(vertsIn, trisIn, valFn) {
+  const nV = vertsIn.length / 3;
+  const vals = new Float32Array(nV);
+  for (let i = 0; i < nV; i++) {
+    vals[i] = valFn(vertsIn[i * 3], vertsIn[i * 3 + 1], vertsIn[i * 3 + 2]);
+  }
+  const verts = vertsIn.slice();
+  const edgeCache = new Map();
+  const outTris = [];
+
+  function interpV(a, b) {
+    const lo = a < b ? a : b;
+    const hi = a < b ? b : a;
+    const key = lo * 1048576 + hi;
+    const hit = edgeCache.get(key);
+    if (hit !== undefined) return hit;
+    const va = vals[a], vb = vals[b];
+    const den = va - vb;
+    const t = Math.abs(den) > 1e-12 ? va / den : 0.5;
+    const omt = 1 - t;
+    const a3 = a * 3, b3 = b * 3;
+    const idx = verts.length / 3;
+    verts.push(
+      vertsIn[a3] * omt + vertsIn[b3] * t,
+      vertsIn[a3 + 1] * omt + vertsIn[b3 + 1] * t,
+      vertsIn[a3 + 2] * omt + vertsIn[b3 + 2] * t
+    );
+    edgeCache.set(key, idx);
+    return idx;
+  }
+
+  for (let i = 0; i < trisIn.length; i += 3) {
+    const a = trisIn[i], b = trisIn[i + 1], c = trisIn[i + 2];
+    const ia = vals[a] >= 0 ? 1 : 0;
+    const ib = vals[b] >= 0 ? 1 : 0;
+    const ic = vals[c] >= 0 ? 1 : 0;
+    const cnt = ia + ib + ic;
+    if (cnt === 3) {
+      outTris.push(a, b, c);
+    } else if (cnt === 1) {
+      let i0, o1, o2;
+      if (ia) { i0 = a; o1 = b; o2 = c; }
+      else if (ib) { i0 = b; o1 = c; o2 = a; }
+      else { i0 = c; o1 = a; o2 = b; }
+      outTris.push(i0, interpV(i0, o1), interpV(i0, o2));
+    } else if (cnt === 2) {
+      let o0, i1, i2;
+      if (!ia) { o0 = a; i1 = b; i2 = c; }
+      else if (!ib) { o0 = b; i1 = c; i2 = a; }
+      else { o0 = c; i1 = a; i2 = b; }
+      const m1 = interpV(i1, o0);
+      const m2 = interpV(i2, o0);
+      outTris.push(i1, i2, m2, i1, m2, m1);
+    }
+  }
+  return { verts, tris: outTris };
+}
+
+function compactMesh(vertsIn, trisIn) {
+  const nV = vertsIn.length / 3;
+  const remap = new Int32Array(nV).fill(-1);
+  const newVerts = [];
+  const newTris = new Uint32Array(trisIn.length);
+  for (let i = 0; i < trisIn.length; i++) {
+    const oldV = trisIn[i];
+    let nv = remap[oldV];
+    if (nv < 0) {
+      nv = newVerts.length / 3;
+      remap[oldV] = nv;
+      newVerts.push(vertsIn[oldV * 3], vertsIn[oldV * 3 + 1], vertsIn[oldV * 3 + 2]);
+    }
+    newTris[i] = nv;
+  }
+  return { pos: new Float32Array(newVerts), idx: newTris };
+}
+
+function garmentBoundsY(x, z, cut) {
+  const ax = Math.abs(x);
+  const d = ax / 0.09;
+  const dip = 0.008 * Math.exp(-(d * d)) * smoothstep(0.0, 0.06, z);
+  const topY = (cut === "micro" ? 0.014 : cut === "briefs" ? 0.026 : 0.036) - dip;
+  let botY;
+  if (cut === "boxer") {
+    botY = -0.172;
+  } else if (cut === "swim") {
+    botY = -0.146 + 0.012 * smoothstep(0.11, 0.17, ax);
+  } else if (cut === "micro") {
+    botY = -0.128 + 0.112 * smoothstep(0.028, 0.138, ax);
+  } else {
+    botY = -0.132 + 0.096 * smoothstep(0.032, 0.148, ax);
+  }
+  return { topY, botY };
 }
 
 function packTop4(w5) {
@@ -122,218 +401,175 @@ function packTop4(w5) {
   };
 }
 
+const BODY_OCC_PROBES = [
+  [0.004, 0.35],
+  [0.010, 0.25],
+  [0.020, 0.20],
+  [0.035, 0.12],
+  [0.050, 0.08],
+];
+
+// ============================================================
+// 3. Build Sculpted 3D Body, Tubular Garment & Athletic Waistband Geometries
+// ============================================================
 function buildBodyGeometry() {
-  const cols = 68, rows = 72;
-  const W = cols + 1, H = rows + 1, total = W * H;
-  const pos = new Float32Array(total * 3);
-  const col = new Float32Array(total * 4);
-  const uv = new Float32Array(total * 2);
-  const sIdx = new Uint16Array(total * 4);
-  const sWgt = new Float32Array(total * 4);
-  const indices = [];
+  const sn = surfaceNets(maleBodySdf, -0.195, 0.195, -0.268, 0.218, -0.122, 0.132, 46, 56, 28);
+  const { pos, idx } = compactMesh(sn.verts, sn.tris);
+  const n = pos.length / 3;
+  const norm = new Float32Array(n * 3);
+  const col = new Float32Array(n * 4);
+  const uv = new Float32Array(n * 2);
+  const sIdx = new Uint16Array(n * 4);
+  const sWgt = new Float32Array(n * 4);
 
-  let p = 0, c = 0, u = 0, sk = 0;
-  for (let j = 0; j <= rows; j++) {
-    const v = j / rows;
-    const y = THREE.MathUtils.lerp(-0.225, 0.175, v);
-    for (let i = 0; i <= cols; i++) {
-      const tu = i / cols;
-      const theta = THREE.MathUtils.lerp(-0.58 * Math.PI, 0.58 * Math.PI, tu);
-      const { x, z, gapT } = maleBodySurface(theta, y);
+  for (let i = 0; i < n; i++) {
+    const i3 = i * 3;
+    const x = pos[i3], y = pos[i3 + 1], z = pos[i3 + 2];
+    sdfGradAt(maleBodySdf, x, y, z, _g3);
+    norm[i3] = _g3[0]; norm[i3 + 1] = _g3[1]; norm[i3 + 2] = _g3[2];
 
-      pos[p++] = x; pos[p++] = y; pos[p++] = z;
-      uv[u++] = tu; uv[u++] = v;
-
-      const thighAO = 1 - 0.42 * Math.exp(-Math.pow(x / 0.028, 2)) * gapT;
-      const flankAO = 1 - 0.16 * smoothstep(0.36 * Math.PI, 0.58 * Math.PI, Math.abs(theta));
-      const ao = THREE.MathUtils.clamp(thighAO * flankAO, 0.42, 1.0);
-      col[c++] = ao; col[c++] = ao; col[c++] = ao; col[c++] = 1.0;
-
-      // Body torso/thighs stay 100% anchored to root -> skin can NEVER poke through moving fabric!
-      sIdx[sk] = 0; sWgt[sk] = 1;
-      sk += 4;
+    // True 5-tap ambient occlusion (natural inner-thigh depth, navel & iliac crease shading!)
+    let occ = 0;
+    for (let k = 0; k < BODY_OCC_PROBES.length; k++) {
+      const h = BODY_OCC_PROBES[k][0], w = BODY_OCC_PROBES[k][1];
+      const s = maleBodySdf(x + _g3[0] * h, y + _g3[1] * h, z + _g3[2] * h);
+      occ += w * THREE.MathUtils.clamp((h - s) / h - 0.05, 0, 1);
     }
-  }
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const a = j * W + i, b = a + 1, d = a + W, e = d + 1;
-      indices.push(a, b, e, a, e, d);
-    }
+    const ao = THREE.MathUtils.clamp(1.0 - 0.72 * occ, 0.16, 1.0);
+    const c4 = i * 4;
+    col[c4] = ao; col[c4 + 1] = ao; col[c4 + 2] = ao; col[c4 + 3] = 1.0;
+
+    uv[i * 2] = Math.atan2(x, z + 0.04) / (2 * Math.PI) + 0.5;
+    uv[i * 2 + 1] = (y + 0.268) / 0.486;
+
+    // Body stays 100% anchored to root -> skin NEVER pokes through moving cloth!
+    sIdx[c4] = 0; sWgt[c4] = 1;
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("normal", new THREE.BufferAttribute(norm, 3));
   geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
   geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
   geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(sIdx, 4));
   geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(sWgt, 4));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
   return geo;
 }
 
 function buildShortsGeometry(cut, bulgeSize) {
-  const cols = 76, rows = 60;
-  const W = cols + 1, H = rows + 1, total = W * H;
   const s = THREE.MathUtils.clamp(Number(bulgeSize) || 1.0, 0.40, 1.85);
   const rad = 0.80 + 0.22 * s;
+  const clothSdf = makeClothedSdf(s);
 
-  const xs = new Float32Array(total);
-  const ys = new Float32Array(total);
-  const zs = new Float32Array(total);
-  const zsMin = new Float32Array(total);
-  const thetas = new Float32Array(total);
-  const frontMs = new Float32Array(total);
+  const sn = surfaceNets(clothSdf, -0.195, 0.195, -0.190, 0.058, -0.120, 0.210, 46, 38, 34);
+  const c1 = clipMeshByScalar(sn.verts, sn.tris, (x, y, z) => y - garmentBoundsY(x, z, cut).botY);
+  const c2 = clipMeshByScalar(c1.verts, c1.tris, (x, y, z) => garmentBoundsY(x, z, cut).topY - y);
+  const { pos, idx } = compactMesh(c2.verts, c2.tris);
 
-  for (let j = 0; j <= rows; j++) {
-    const v = j / rows;
-    for (let i = 0; i <= cols; i++) {
-      const idx = j * W + i;
-      const tu = i / cols;
-      const theta = THREE.MathUtils.lerp(-0.58 * Math.PI, 0.58 * Math.PI, tu);
-      const yTop = shortsTopY(theta, cut);
-      const yBot = shortsBotY(theta, cut, s);
-      const y = yBot + (yTop - yBot) * v;
+  const n = pos.length / 3;
+  const norm = new Float32Array(n * 3);
+  const col = new Float32Array(n * 4);
+  const uv = new Float32Array(n * 2);
+  const sIdx = new Uint16Array(n * 4);
+  const sWgt = new Float32Array(n * 4);
 
-      const { x: bx, z: bz } = maleBodySurface(theta, y);
-      const st = Math.sin(theta), ct = Math.cos(theta);
-      const frontM = smoothstep(0.05, 0.45, ct);
-      const dzPouch = drapedPouchDz(bx, y, v, s, cut);
+  for (let i = 0; i < n; i++) {
+    const i3 = i * 3;
+    let x = pos[i3], y = pos[i3 + 1], z = pos[i3 + 2];
 
-      // Uniform radial outward thickness (+3.6mm) all around front AND flanks -> zero flank z-fighting!
-      const hemTuck = -0.0010 * (Math.exp(-v * 20) + Math.exp(-(1 - v) * 20));
-      const thick = 0.0036 + hemTuck;
-      const xCloth = bx + st * thick;
-      const zMin = bz + ct * 0.0028;
-      // Smoothly round the underside crotch edge backward
-      const crotchUnder = -0.009 * Math.exp(-Math.pow(theta / (0.14 * Math.PI), 2)) * Math.exp(-v * 10) * frontM;
-      const zCloth = Math.max(zMin, bz + ct * thick + dzPouch * frontM + crotchUnder);
-
-      xs[idx] = xCloth;
-      ys[idx] = y;
-      zs[idx] = zCloth;
-      zsMin[idx] = zMin;
-      thetas[idx] = theta;
-      frontMs[idx] = frontM;
+    // Snap clipped boundary vertices tightly onto clothSdf == 0
+    const f0 = clothSdf(x, y, z);
+    sdfGradAt(clothSdf, x, y, z, _g3);
+    if (Math.abs(f0) > 1e-4) {
+      x -= _g3[0] * f0;
+      z -= _g3[2] * f0;
+      pos[i3] = x; pos[i3 + 2] = z;
+      sdfGradAt(clothSdf, x, y, z, _g3);
     }
-  }
+    norm[i3] = _g3[0]; norm[i3 + 1] = _g3[1]; norm[i3 + 2] = _g3[2];
 
-  // 4-pass jersey cloth relaxation for ultra-smooth natural fabric drape
-  let zCur = zs;
-  let zTmp = new Float32Array(total);
-  for (let iter = 0; iter < 4; iter++) {
-    for (let j = 0; j < H; j++) {
-      const jm = Math.max(0, j - 1), jp = Math.min(H - 1, j + 1);
-      for (let i = 0; i < W; i++) {
-        const im = Math.max(0, i - 1), ip = Math.min(W - 1, i + 1);
-        const idx = j * W + i;
-        const blur = (
-          4 * zCur[idx]
-          + 2 * (zCur[jm * W + i] + zCur[jp * W + i] + zCur[j * W + im] + zCur[j * W + ip])
-          + zCur[jm * W + im] + zCur[jm * W + ip] + zCur[jp * W + im] + zCur[jp * W + ip]
-        ) / 16;
-        zTmp[idx] = Math.max(zsMin[idx], zCur[idx] * 0.50 + blur * 0.50);
-      }
-    }
-    const sw = zCur; zCur = zTmp; zTmp = sw;
-  }
+    // Exact metric edge distance for stitched hem & contrast trim (TRIM_RANGE = [0.02, 0.04] in look.js!)
+    const { topY, botY } = garmentBoundsY(x, z, cut);
+    const dBot = Math.max(0, y - botY);
+    const dTop = Math.max(0, topY - y);
+    const dEdge = Math.min(dBot, dTop);
+    const trimR = THREE.MathUtils.clamp(dEdge / 0.02, 0, 1);
+    const trimG = THREE.MathUtils.clamp(dBot / 0.04, 0, 1);
 
-  const pos = new Float32Array(total * 3);
-  const col = new Float32Array(total * 4);
-  const uv = new Float32Array(total * 2);
-  const sIdx = new Uint16Array(total * 4);
-  const sWgt = new Float32Array(total * 4);
-  const indices = [];
+    const c4 = i * 4;
+    col[c4] = trimR; col[c4 + 1] = trimG; col[c4 + 2] = 0; col[c4 + 3] = 1.0;
 
-  const seamX = 0.052 * rad;
-  let p = 0, c = 0, u = 0, sk = 0;
-  for (let j = 0; j <= rows; j++) {
-    const v = j / rows;
-    for (let i = 0; i <= cols; i++) {
-      const idx = j * W + i;
-      const tu = i / cols;
-      const x = xs[idx], y = ys[idx], z = zCur[idx], theta = thetas[idx], frontM = frontMs[idx];
+    // Distortion-free front/side cloth UV (no center seam!)
+    uv[i * 2] = Math.atan2(x, Math.max(0.01, z + 0.09)) * 0.48 + 0.5;
+    uv[i * 2 + 1] = (y + 0.185) * 3.6;
 
-      pos[p++] = x; pos[p++] = y; pos[p++] = z;
-      uv[u++] = tu * 1.25;
-      uv[u++] = v * 0.85;
+    // Perimeter-locked smooth Gaussian bone weights (strictly 0 on waistband, leg cuffs, V-hem & back!)
+    const frontM = smoothstep(0.02, 0.075, z);
+    const perim = smoothstep(0.014, 0.050, dBot) * smoothstep(0.012, 0.044, dTop) * smoothstep(0.115, 0.048, Math.abs(x));
+    const rW = Math.hypot(x / (0.068 * rad), (y + 0.072) / (0.068 * (0.85 + 0.18 * s)));
+    const wEnv = THREE.MathUtils.clamp(Math.exp(-(rW * rW) * 1.15) * perim * frontM, 0, 0.90);
 
-      const ax = Math.abs(x);
-      const edgeDist = Math.min(v, 1 - v);
-      const trimR = smoothstep(0.0, 0.075, edgeDist);
-      const seamAO = 1 - 0.055 * Math.exp(-Math.pow((ax - seamX) / 0.005, 2))
-        * smoothstep(-0.13, -0.09, y) * (1 - smoothstep(-0.01, 0.015, y)) * frontM;
-      const underAO = 1 - 0.16 * Math.exp(-Math.pow(theta / (0.18 * Math.PI), 2)) * Math.exp(-v * 7.5) * frontM;
-      const flankAO = 1 - 0.14 * smoothstep(0.38 * Math.PI, 0.58 * Math.PI, Math.abs(theta));
-      const ao = THREE.MathUtils.clamp(seamAO * underAO * flankAO, 0.65, 1.0);
-      col[c++] = trimR; col[c++] = ao; col[c++] = ao; col[c++] = 1.0;
-
-      // Wide, ultra-smooth Gaussian bone weights (strictly 0 on waistband, bottom hem & outer legs/hips!)
-      const perim = smoothstep(0.14, 0.36, v) * smoothstep(0.92, 0.68, v) * smoothstep(0.36 * Math.PI, 0.14 * Math.PI, Math.abs(theta));
-      const rW = Math.hypot(x / (0.068 * rad), (y + 0.074) / (0.068 * (0.85 + 0.18 * s)));
-      const wEnv = THREE.MathUtils.clamp(Math.exp(-(rW * rW) * 1.15) * perim * frontM, 0, 0.90);
-
-      if (wEnv <= 1e-4) {
-        sIdx[sk] = 0; sWgt[sk] = 1;
-      } else {
-        // Upper-mid pouch driven smoothly by bulge_shaft, lower fullness gently lagging on bulge_sac
-        const splitY = -0.078 - (s - 1.0) * 0.006;
-        const lowShare = smoothstep(splitY + 0.026, splitY - 0.026, y);
-        const wUpper = wEnv * (1 - lowShare * 0.62);
-        const wLower = wEnv * (lowShare * 0.62);
-        const tipU = wUpper * smoothstep(-0.045, -0.095, y) * 0.38;
-        const tipL = wLower * smoothstep(-0.075, -0.125, y) * 0.42;
-        const baseU = wUpper - tipU;
-        const baseL = wLower - tipL;
-        const wRoot = Math.max(0, 1 - (baseU + tipU + baseL + tipL));
-        const pk = packTop4([wRoot, baseU, tipU, baseL, tipL]);
-        for (let k = 0; k < 4; k++) { sIdx[sk + k] = pk.j[k]; sWgt[sk + k] = pk.w[k]; }
-      }
-      sk += 4;
-    }
-  }
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const a = j * W + i, b = a + 1, d = a + W, e = d + 1;
-      indices.push(a, b, e, a, e, d);
+    if (wEnv <= 1e-4) {
+      sIdx[c4] = 0; sWgt[c4] = 1;
+    } else {
+      const splitY = -0.078 - (s - 1.0) * 0.006;
+      const lowShare = smoothstep(splitY + 0.026, splitY - 0.026, y);
+      const wUpper = wEnv * (1 - lowShare * 0.62);
+      const wLower = wEnv * (lowShare * 0.62);
+      const tipU = wUpper * smoothstep(-0.045, -0.095, y) * 0.38;
+      const tipL = wLower * smoothstep(-0.075, -0.125, y) * 0.42;
+      const baseU = wUpper - tipU;
+      const baseL = wLower - tipL;
+      const wRoot = Math.max(0, 1 - (baseU + tipU + baseL + tipL));
+      const pk = packTop4([wRoot, baseU, tipU, baseL, tipL]);
+      for (let k = 0; k < 4; k++) { sIdx[c4 + k] = pk.j[k]; sWgt[c4 + k] = pk.w[k]; }
     }
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("normal", new THREE.BufferAttribute(norm, 3));
   geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
   geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
   geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(sIdx, 4));
   geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(sWgt, 4));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
   return geo;
 }
 
 function buildWaistbandGeometry(cut) {
-  const cols = 64, rows = 8;
+  const cols = 72, rows = 8;
   const W = cols + 1, H = rows + 1, total = W * H;
-  const bandH = 0.024;
+  const bandH = 0.026;
   const pos = new Float32Array(total * 3);
   const uv = new Float32Array(total * 2);
   const sIdx = new Uint16Array(total * 4);
   const sWgt = new Float32Array(total * 4);
   const indices = [];
 
+  const baseY = cut === "micro" ? 0.014 : cut === "briefs" ? 0.026 : 0.036;
   let p = 0, u = 0, sk = 0;
   for (let j = 0; j <= rows; j++) {
     const v = j / rows;
+    const off = 0.0052 + 0.0016 * Math.sin(Math.PI * v);
     for (let i = 0; i <= cols; i++) {
       const tu = i / cols;
-      const theta = THREE.MathUtils.lerp(-0.58 * Math.PI, 0.58 * Math.PI, tu);
-      const y = shortsTopY(theta, cut) - 0.004 + v * bandH;
-      const { x: bx, z: bz } = maleBodySurface(theta, y);
-      const thick = 0.0048 + 0.0018 * Math.sin(Math.PI * v);
-      const x = bx + Math.sin(theta) * thick;
-      const z = bz + Math.cos(theta) * thick;
+      const theta = THREE.MathUtils.lerp(-Math.PI, Math.PI, tu);
+      const st = Math.sin(theta), ct = Math.cos(theta);
+      const d = (0.15 * st) / 0.09;
+      const y = baseY - 0.008 * Math.exp(-(d * d)) * smoothstep(0.0, 0.4, ct) - 0.004 + v * bandH;
+      let x = 0.165 * st, z = 0.105 * ct;
+      for (let r = 0; r < 8; r++) {
+        const f0 = maleBodySdf(x, y, z) - off;
+        if (Math.abs(f0) < 4e-5) break;
+        sdfGradAt(maleBodySdf, x, y, z, _g3);
+        const step = THREE.MathUtils.clamp(f0, -0.012, 0.012);
+        x -= _g3[0] * step;
+        z -= _g3[2] * step;
+      }
       pos[p++] = x; pos[p++] = y; pos[p++] = z;
       uv[u++] = tu * 4; uv[u++] = v;
-
       sIdx[sk] = 0; sWgt[sk] = 1;
       sk += 4;
     }
@@ -344,6 +580,7 @@ function buildWaistbandGeometry(cut) {
       indices.push(a, b, e, a, e, d);
     }
   }
+
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
