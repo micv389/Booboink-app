@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.2 — Fork von SlimeCodex/Booboink (MIT)
 // Complete German & English localization with live switching and zero mixed strings.
 import { settings } from "./settings.js";
 
@@ -82,6 +82,10 @@ export const STRINGS = {
     optDanceMode: "Tanz-Modus (120 BPM)",
     btnHop: "Hüpfen",
     btnShake: "Schütteln",
+    btnDanceTitle: "Tanz-Modus (120 BPM)",
+    seasonPillAuto: (lbl) => `Auto · ${lbl}`,
+    seasonPillOff: "Saison-Auto",
+    seasonPillTitle: "Kalender-Automatik ein-/ausschalten",
     lblBackground: "Hintergrund-Szene",
     lblQuality: "Grafik & Leistung",
     qual_auto: "Auto",
@@ -287,6 +291,10 @@ export const STRINGS = {
     optDanceMode: "Dance Mode (120 BPM)",
     btnHop: "Hop",
     btnShake: "Shake",
+    btnDanceTitle: "Dance Mode (120 BPM)",
+    seasonPillAuto: (lbl) => `Auto · ${lbl}`,
+    seasonPillOff: "Season Auto",
+    seasonPillTitle: "Toggle automatic seasonal outfits",
     lblBackground: "Scene Background",
     lblQuality: "Graphics & Performance",
     qual_auto: "Auto",
