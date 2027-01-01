@@ -1,7 +1,8 @@
 import { onLangChange, t } from "./i18n.js";
-// Booboink Universal Edition · micv389 · v2.6.0 — Fork von SlimeCodex/Booboink (MIT)
+import { HOSTED_WEB } from "./settings.js";
+// Booboink Universal Edition · micv389 · v2.6.1 — Fork von SlimeCodex/Booboink (MIT)
 // Universal GitHub Update Checker & Notification UI (works on Desktop/Docker via /api/update and natively on Android WebView).
-const DEFAULT_VERSION = "2.6.0";
+const DEFAULT_VERSION = "2.6.1";
 const UPDATE_REPO = "micv389/Booboink-app";
 const CACHE_KEY = "booboink_update_cache_v1";
 const DISMISS_KEY = "booboink_update_dismissed_v1";
@@ -483,18 +484,29 @@ export function initUpdater() {
 
   const syncVerTags = (v) => { for (const el of document.querySelectorAll("[data-app-ver]")) el.textContent = `v${v}`; };
   syncVerTags(getCurrentVersion());
+  document.getElementById("btn-open-fork")?.addEventListener("click", () => {
+    openExternal(`https://github.com/${UPDATE_REPO}`);
+  });
+  document.getElementById("btn-open-upstream")?.addEventListener("click", () => {
+    openExternal("https://github.com/SlimeCodex/Booboink");
+  });
+
+  // Public webserver visitors never update the app or enter private repo tokens:
+  // hide all update UI elements and skip GitHub API checks completely.
+  if (HOSTED_WEB) {
+    const updSec = document.getElementById("section-updates");
+    if (updSec) updSec.hidden = true;
+    if (toast) toast.hidden = true;
+    if (gearDot) gearDot.hidden = true;
+    return;
+  }
+
   if (verEl) verEl.textContent = `v${getCurrentVersion()} · ${detectClientPlatform()}`;
 
   checkBtn?.addEventListener("click", () => runCheck(true));
   dlBtn?.addEventListener("click", () => triggerOneClickUpdate());
   releaseBtn?.addEventListener("click", () => {
     openExternal(latestState?.release_url || `https://github.com/${UPDATE_REPO}/releases`);
-  });
-  document.getElementById("btn-open-fork")?.addEventListener("click", () => {
-    openExternal(`https://github.com/${UPDATE_REPO}`);
-  });
-  document.getElementById("btn-open-upstream")?.addEventListener("click", () => {
-    openExternal("https://github.com/SlimeCodex/Booboink");
   });
   toastDownload?.addEventListener("click", () => triggerOneClickUpdate());
   toastClose?.addEventListener("click", () => {
