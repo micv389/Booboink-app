@@ -1,0 +1,452 @@
+// Booboink Universal Edition · micv389 · v2.6.0 — Fork von SlimeCodex/Booboink (MIT)
+// Complete German & English localization with live switching and zero mixed strings.
+import { settings } from "./settings.js";
+
+const listeners = new Set();
+
+export function getLang() {
+  return settings.lang === "en" ? "en" : "de";
+}
+
+export function getLocale() {
+  return getLang() === "en" ? "en-US" : "de-DE";
+}
+
+export function onLangChange(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export function notifyLangChange() {
+  const lang = getLang();
+  document.documentElement.lang = lang;
+  applyDomI18n();
+  for (const fn of listeners) {
+    try { fn(lang); } catch {}
+  }
+}
+
+export const STRINGS = {
+  de: {
+    // Main HUD
+    boinks: "Boinks",
+    jiggles: "Wackler",
+    online: "Online",
+    offline: "Offline",
+    offlineErr: "Offline!",
+    onlineGlobal: "ONLINE · GLOBAL",
+    connecting: "VERBINDE…",
+    hint: "Schüttle das Handy oder zieh daran",
+    forkOf: "Fork von SlimeCodex/Booboink (MIT)",
+    settings: "Einstellungen",
+    close: "Schließen",
+    language: "Sprache",
+    switchLangTitle: "Sprache wechseln (Deutsch / Englisch)",
+    onlineToggleTitle: "Online / Offline umschalten",
+    soundOnTitle: "Ton ausschalten",
+    soundOffTitle: "Ton einschalten",
+    zoomOutTitle: "Herauszoomen",
+    zoomInTitle: "Hineinzoomen",
+    zoomResetTitle: "Zurücksetzen",
+    sizeDefaultTitle: "Standard (100%)",
+    smaller: "Kleiner",
+    bigger: "Größer",
+
+    // Figures
+    fig_front: "Brüste",
+    fig_rear: "Po",
+    fig_male: "Mann",
+
+    // Window Opacity
+    winOpacity: "Fenster-Transparenz",
+    opTransparent: "Transparent",
+    opMedium: "Mittel",
+    opSolid: "Deckend",
+
+    // Groups
+    grpAppearance: "Aussehen & Kleidung",
+    grpPhysics: "Physik & Größen",
+    grpDetails: "Brust-Details",
+    grpView: "Ansicht, Zoom & Sensor",
+    grpOptions: "Optionen",
+    grpOnline: "Online & 24h-Länder-Rennen",
+    grpSystem: "System & GitHub-Updates",
+    grpCounts: "Gespeicherter Zählerstand",
+    grpInfo: "Info & Lizenz",
+
+    // Appearance controls
+    autoSeason: "Kalender-Automatik (Saison & Feiertage)",
+    seasonActive: (label, range) => `Aktiv: ${label} (${range})`,
+    seasonManual: (label) => `Manuell · Heute wäre: ${label}`,
+    lblTheme: "Saison / Kostüm",
+    lblBoobsCut: "Brüste-Kleidung",
+    lblBootyCut: "Po-Kleidung",
+    lblMaleCut: "Mann-Hose (Gag)",
+    lblPattern: "Stoff-Muster",
+    lblFinish: "Stoff-Finish",
+    lblSkin: "Hautfarbe",
+    lblColor: "Stoff-Farbe",
+
+    // Physics & Sizes
+    lblPhysStyle: "Physik-Stil",
+    phys_firm: "Straff",
+    phys_natural: "Natürlich",
+    phys_soft: "Weich",
+    phys_bouncy: "Bounce",
+    lblBreastSize: "Brustgröße",
+    lblBootySize: "Po-Größe",
+    lblBulgeSize: "Beulen-Größe (Mann-Modus)",
+
+    // Chest details
+    lblAreola: "Vorhof-Größe",
+    lblNipSize: "Nippel-Größe",
+    lblNipLen: "Nippel-Länge",
+    sz_small: "Klein",
+    sz_medium: "Mittel",
+    sz_large: "Groß",
+    sz_flat: "Flach",
+    sz_short: "Kurz",
+    sz_long: "Lang",
+
+    // View, Zoom, Sensor
+    lblLook: "Ansicht / Effekt-Filter",
+    lblZoom: "Zoom",
+    lblSensor: "Bewegungssensor",
+    sens_gentle: "Sanft",
+    sens_normal: "Normal",
+    sens_strong: "Stark",
+
+    // Options
+    optBunnyTail: "Hasenschwanz (3D-Ostern)",
+    optSnow: "Schnee",
+    optSound: "Ton (Boink & Glöckchen)",
+    optVibrate: "Vibration",
+    optShimmy: "Eigenbewegung",
+    optCounters: "Zähler anzeigen",
+    optFps: "FPS anzeigen",
+    optMaleMode: "Mann-Modus (Gag-Button)",
+
+    // Online & Race
+    optOnline: "Online-Modus (Globale Zahlen & 24h-Rennen)",
+    onlineOffMsg: "Offline · Lokale Zähler aktiv",
+    onlineConnMsg: "Verbinde mit Server…",
+    onlineConnected: (country) => `Verbunden (${country})`,
+    onlineErrMsg: (err) => `Server nicht erreichbar (${err || "Offline"})`,
+    onlineServerSummary: "Online-Server URL (Standard: booboink.micv389.de)",
+    onlineServerResetTitle: "Standard-Server",
+    raceRank1: "Platz 1 heute!",
+    raceActive: "24h-Rennen aktiv",
+    raceUnknown: "Unbekannt",
+
+    // Updater
+    updAvailable: "Update verfügbar",
+    updDownload: "Laden",
+    updInstalledVer: "Installierte Version",
+    updChecking: "Prüfe GitHub-Releases…",
+    updSearching: "Suche nach Updates…",
+    updDirectBtn: "Jetzt direkt updaten",
+    updCheckBtn: "Jetzt nach Updates suchen",
+    updReleasesBtn: "GitHub Releases",
+    updTokenSummary: "Privat-Repo Token (optional)",
+    updTokenPlaceholder: "ghp_... (optional)",
+    updTokenSaved: "Token gespeichert",
+    updTokenSavedChange: "Token gespeichert (neu eingeben zum Ändern)",
+    updSave: "Speichern",
+    updClearTokenTitle: "Token löschen",
+    updRunning: "Update läuft…",
+    updLoading: "Lädt…",
+    updUpdateShort: "Updaten",
+    updAndroidBtn: "Android-App direkt updaten",
+    updNewAvail: (v, pub) => `Neu verfügbar: v${v}${pub}`,
+    updUpToDate: (cur, when) => `Aktuell (v${cur}) · Geprüft: ${when || "gerade eben"}`,
+    updToastTitle: (v) => `Update v${v} verfügbar`,
+    updToastSub: (cur, v) => `Installiert: v${cur} → v${v}`,
+    updErrorPrefix: "Fehler",
+    updFailed: "Update fehlgeschlagen",
+    updConnErr: "Verbindungsfehler beim Starten des Updates",
+    updRestarting: "Server startet mit neuer Version neu…",
+    updStartAuto: (v) => `Starte automatisches Update auf v${v}…`,
+    updDlVer: (v) => `Lade Booboink v${v} herunter…`,
+    updNoRelease404: "Kein öffentliches Release gefunden (bei privatem Repo Token hinterlegen)",
+    updErrGeneric: (e) => `Update-Prüfung: ${e}`,
+
+    // Saved counts & reset confirm
+    countsLocalSummary: (b, j) => `Lokal gespeichert: ${b} Boinks · ${j} Wackler`,
+    btnResetCounts: "Zähler auf 0 zurücksetzen",
+    resetConfirmTxt: "Wirklich alle lokalen Zähler auf 0 setzen?",
+    btnCancel: "Abbrechen",
+    btnResetConfirm: "Ja, auf 0 setzen",
+
+    // Info & Secret
+    infoSummary: "Lizenz, Herkunft & Komponenten",
+    infoP1: "<strong>Universal Edition (Webserver, Docker, PC &amp; Android):</strong> Entwickelt von <strong>micv389</strong> unter der <strong>MIT-Lizenz</strong>.",
+    infoP2: "<strong>Original-Projekt:</strong> Basiert auf den 3D-Basismodellen (<code>booboink.glb</code>, <code>booty.glb</code>) und der Feder-Physik von <strong>SlimeCodex/Booboink</strong> (MIT-Lizenz).",
+    infoPrivacy: "<strong>Datenschutz:</strong> Im Offline-Modus 100 % lokal; im Online-Modus werden nur anonyme Zähler und der Ländercode an den konfigurierten Server übertragen.",
+    btnFork: "Fork (micv389)",
+    btnUpstream: "Original (MIT)",
+    secretAlready: "Geheimer Modus ist unter „Optionen“ freigeschaltet.",
+    secretCountdown: (rem) => `Noch ${rem}× tippen…`,
+    secretUnlockedMsg: "Geheimer Schalter „Mann-Modus (Gag)“ unter „Optionen“ freigeschaltet!",
+  },
+
+  en: {
+    // Main HUD
+    boinks: "Boinks",
+    jiggles: "Jiggles",
+    online: "Online",
+    offline: "Offline",
+    offlineErr: "Offline!",
+    onlineGlobal: "ONLINE · GLOBAL",
+    connecting: "CONNECTING…",
+    hint: "Shake the phone, or drag & hold",
+    forkOf: "Fork of SlimeCodex/Booboink (MIT)",
+    settings: "Settings",
+    close: "Close",
+    language: "Language",
+    switchLangTitle: "Switch language (German / English)",
+    onlineToggleTitle: "Toggle Online / Offline",
+    soundOnTitle: "Mute sound",
+    soundOffTitle: "Enable sound",
+    zoomOutTitle: "Zoom out",
+    zoomInTitle: "Zoom in",
+    zoomResetTitle: "Reset",
+    sizeDefaultTitle: "Default (100%)",
+    smaller: "Smaller",
+    bigger: "Larger",
+
+    // Figures
+    fig_front: "Boobies",
+    fig_rear: "Booty",
+    fig_male: "Man",
+
+    // Window Opacity
+    winOpacity: "Window Transparency",
+    opTransparent: "Transparent",
+    opMedium: "Medium",
+    opSolid: "Solid",
+
+    // Groups
+    grpAppearance: "Appearance & Clothing",
+    grpPhysics: "Physics & Sizes",
+    grpDetails: "Chest Details",
+    grpView: "View, Zoom & Sensor",
+    grpOptions: "Options",
+    grpOnline: "Online & 24h Country Race",
+    grpSystem: "System & GitHub Updates",
+    grpCounts: "Saved Counters",
+    grpInfo: "Info & License",
+
+    // Appearance controls
+    autoSeason: "Calendar Auto-Switch (Seasons & Holidays)",
+    seasonActive: (label, range) => `Active: ${label} (${range})`,
+    seasonManual: (label) => `Manual · Today would be: ${label}`,
+    lblTheme: "Season / Costume",
+    lblBoobsCut: "Boobies Outfit",
+    lblBootyCut: "Booty Outfit",
+    lblMaleCut: "Man Shorts (Gag)",
+    lblPattern: "Fabric Pattern",
+    lblFinish: "Fabric Finish",
+    lblSkin: "Skin Tone",
+    lblColor: "Fabric Color",
+
+    // Physics & Sizes
+    lblPhysStyle: "Physics Style",
+    phys_firm: "Firm",
+    phys_natural: "Natural",
+    phys_soft: "Soft",
+    phys_bouncy: "Bouncy",
+    lblBreastSize: "Breast Size",
+    lblBootySize: "Booty Size",
+    lblBulgeSize: "Bulge Size (Man Mode)",
+
+    // Chest details
+    lblAreola: "Areola Size",
+    lblNipSize: "Nipple Size",
+    lblNipLen: "Nipple Length",
+    sz_small: "Small",
+    sz_medium: "Medium",
+    sz_large: "Large",
+    sz_flat: "Flat",
+    sz_short: "Short",
+    sz_long: "Long",
+
+    // View, Zoom, Sensor
+    lblLook: "View / Visual Filter",
+    lblZoom: "Zoom",
+    lblSensor: "Motion Sensor",
+    sens_gentle: "Gentle",
+    sens_normal: "Normal",
+    sens_strong: "Strong",
+
+    // Options
+    optBunnyTail: "Bunny Tail (3D Easter)",
+    optSnow: "Snow",
+    optSound: "Sound (Boink & Bell)",
+    optVibrate: "Vibration",
+    optShimmy: "Idle Motion",
+    optCounters: "Show Counters",
+    optFps: "Show FPS",
+    optMaleMode: "Man Mode (Gag Button)",
+
+    // Online & Race
+    optOnline: "Online Mode (Global Totals & 24h Race)",
+    onlineOffMsg: "Offline · Local counters active",
+    onlineConnMsg: "Connecting to server…",
+    onlineConnected: (country) => `Connected (${country})`,
+    onlineErrMsg: (err) => `Server unreachable (${err || "Offline"})`,
+    onlineServerSummary: "Online Server URL (Default: booboink.micv389.de)",
+    onlineServerResetTitle: "Default server",
+    raceRank1: "#1 today!",
+    raceActive: "24h race active",
+    raceUnknown: "Unknown",
+
+    // Updater
+    updAvailable: "Update available",
+    updDownload: "Update",
+    updInstalledVer: "Installed Version",
+    updChecking: "Checking GitHub releases…",
+    updSearching: "Checking for updates…",
+    updDirectBtn: "Update now",
+    updCheckBtn: "Check for updates",
+    updReleasesBtn: "GitHub Releases",
+    updTokenSummary: "Private Repo Token (optional)",
+    updTokenPlaceholder: "ghp_... (optional)",
+    updTokenSaved: "Token saved",
+    updTokenSavedChange: "Token saved (re-enter to change)",
+    updSave: "Save",
+    updClearTokenTitle: "Clear token",
+    updRunning: "Updating…",
+    updLoading: "Loading…",
+    updUpdateShort: "Update",
+    updAndroidBtn: "Update Android app now",
+    updNewAvail: (v, pub) => `New version: v${v}${pub}`,
+    updUpToDate: (cur, when) => `Up to date (v${cur}) · Checked: ${when || "just now"}`,
+    updToastTitle: (v) => `Update v${v} available`,
+    updToastSub: (cur, v) => `Installed: v${cur} → v${v}`,
+    updErrorPrefix: "Error",
+    updFailed: "Update failed",
+    updConnErr: "Connection error starting update",
+    updRestarting: "Server restarting with new version…",
+    updStartAuto: (v) => `Starting automatic update to v${v}…`,
+    updDlVer: (v) => `Downloading Booboink v${v}…`,
+    updNoRelease404: "No public release found (add token for private repo)",
+    updErrGeneric: (e) => `Update check: ${e}`,
+
+    // Saved counts & reset confirm
+    countsLocalSummary: (b, j) => `Saved locally: ${b} Boinks · ${j} Jiggles`,
+    btnResetCounts: "Reset counters to 0",
+    resetConfirmTxt: "Really reset all local counters to 0?",
+    btnCancel: "Cancel",
+    btnResetConfirm: "Yes, reset to 0",
+
+    // Info & Secret
+    infoSummary: "License, Origin & Components",
+    infoP1: "<strong>Universal Edition (Webserver, Docker, PC &amp; Android):</strong> Developed by <strong>micv389</strong> under the <strong>MIT License</strong>.",
+    infoP2: "<strong>Original Project:</strong> Based on the 3D base models (<code>booboink.glb</code>, <code>booty.glb</code>) and spring physics by <strong>SlimeCodex/Booboink</strong> (MIT License).",
+    infoPrivacy: "<strong>Privacy:</strong> 100% local in Offline mode; Online mode only sends anonymous counter deltas and country code to your configured server.",
+    btnFork: "Fork (micv389)",
+    btnUpstream: "Original (MIT)",
+    secretAlready: "Secret mode is unlocked under “Options”.",
+    secretCountdown: (rem) => `${rem} more taps…`,
+    secretUnlockedMsg: "Secret toggle “Man Mode (Gag)” unlocked under “Options”!",
+  },
+};
+
+export const OPTION_LABELS = {
+  boobsCut: {
+    de: { bikini: "Bikini", micro: "Knapp", bandeau: "Bandeau", underboob: "Underboob", cutout: "Cutout", sidecut: "Sideboob", sling: "Sling", xtape: "X-Tape", pasties: "Pasties", none: "Ohne" },
+    en: { bikini: "Bikini", micro: "Micro", bandeau: "Bandeau", underboob: "Underboob", cutout: "Cutout", sidecut: "Sideboob", sling: "Sling", xtape: "X-Tape", pasties: "Pasties", none: "None" },
+  },
+  bootyCut: {
+    de: { bikini: "Bikini", cheeky: "Knapp", brazilian: "Brazilian", tanga: "Tanga", string: "String", gstring: "G-String", strappy: "Strappy", heartcut: "Herz-Cut", keyhole: "Keyhole", none: "Ohne" },
+    en: { bikini: "Bikini", cheeky: "Cheeky", brazilian: "Brazilian", tanga: "Tanga", string: "String", gstring: "G-String", strappy: "Strappy", heartcut: "Heart Cut", keyhole: "Keyhole", none: "None" },
+  },
+  maleCut: {
+    de: { boxer: "Boxer-Briefs", briefs: "Sport-Slip", swim: "Badehose", micro: "Knapper Slip" },
+    en: { boxer: "Boxer Briefs", briefs: "Athletic Briefs", swim: "Swim Trunks", micro: "Micro Briefs" },
+  },
+  theme: {
+    de: {
+      standard: "Standard", spring: "Frühling", summer: "Sommer", autumn: "Herbst", winter: "Winter",
+      christmas: "Weihnachten", newyear: "Silvester", carnival: "Karneval", valentine: "Valentinstag",
+      stpatrick: "St. Patrick", easter: "Ostern", flowerpower: "Flower Power", pride: "Pride / Fest",
+      oktoberfest: "Oktoberfest", halloween: "Halloween", lunarnewyear: "Lunar New Year",
+      sakura: "Sakura (Japan)", cincodemayo: "Cinco de Mayo", midsommar: "Midsommar", july4: "4th of July",
+      bastille: "Bastille Day", diwali: "Diwali", diadelosmuertos: "Día de Muertos",
+      thanksgiving: "Thanksgiving", sailor: "Matrose", cowgirl: "Cowgirl", safari: "Safari",
+      cyber: "Cyber Neon", latex: "Leder / Lack",
+    },
+    en: {
+      standard: "Standard", spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter",
+      christmas: "Christmas", newyear: "New Year", carnival: "Carnival", valentine: "Valentine's Day",
+      stpatrick: "St. Patrick's", easter: "Easter", flowerpower: "Flower Power", pride: "Pride / Festival",
+      oktoberfest: "Oktoberfest", halloween: "Halloween", lunarnewyear: "Lunar New Year",
+      sakura: "Sakura (Japan)", cincodemayo: "Cinco de Mayo", midsommar: "Midsummer", july4: "4th of July",
+      bastille: "Bastille Day", diwali: "Diwali", diadelosmuertos: "Día de Muertos",
+      thanksgiving: "Thanksgiving", sailor: "Sailor", cowgirl: "Cowgirl", safari: "Safari",
+      cyber: "Cyber Neon", latex: "Leather / Latex",
+    },
+  },
+  pattern: {
+    de: {
+      solid: "Uni", floral: "Blumen", snowflakes: "Eiskristall", stars: "Sterne", tartan: "Herbst-Karo",
+      confetti: "Konfetti", clovers: "Kleeblatt", leopard: "Leopard", zebra: "Zebra", cow: "Kuh",
+      gingham: "Dirndl-Karo", stripes: "Streifen", dots: "Punkte", hearts: "Herzen", cobweb: "Spinnennetz",
+      camo: "Camo", rainbow: "Regenbogen", snake: "Schlange", seigaiha: "Gold-Wellen",
+      starsstripes: "Stars & Stripes", fiesta: "Fiesta", tricolore: "Tricolore",
+    },
+    en: {
+      solid: "Solid", floral: "Floral", snowflakes: "Snowflakes", stars: "Stars", tartan: "Autumn Tartan",
+      confetti: "Confetti", clovers: "Clovers", leopard: "Leopard", zebra: "Zebra", cow: "Cow Print",
+      gingham: "Gingham", stripes: "Stripes", dots: "Polka Dots", hearts: "Hearts", cobweb: "Cobweb",
+      camo: "Camo", rainbow: "Rainbow", snake: "Snakeskin", seigaiha: "Gold Waves",
+      starsstripes: "Stars & Stripes", fiesta: "Fiesta", tricolore: "Tricolore",
+    },
+  },
+  finish: {
+    de: { auto: "Kostüm", fabric: "Stoff", velvet: "Samt", satin: "Satin", lace: "Spitze", fishnet: "Netz", latex: "Latex", glitter: "Glitzer" },
+    en: { auto: "Theme Auto", fabric: "Fabric", velvet: "Velvet", satin: "Satin", lace: "Lace", fishnet: "Fishnet", latex: "Latex", glitter: "Glitter" },
+  },
+  skinTone: {
+    de: { porcelain: "Porzellan", fair: "Hell", medium: "Natur", olive: "Oliv", caramel: "Karamell", brown: "Braun", deep: "Dunkel" },
+    en: { porcelain: "Porcelain", fair: "Fair", medium: "Natural", olive: "Olive", caramel: "Caramel", brown: "Brown", deep: "Deep" },
+  },
+  color: {
+    de: { red: "Rot", black: "Schwarz", pink: "Pink", coral: "Koralle", orange: "Kürbis", gold: "Gold", ice: "Eisblau", blue: "Blau", turquoise: "Türkis", emerald: "Smaragd", purple: "Lila", white: "Weiß" },
+    en: { red: "Red", black: "Black", pink: "Pink", coral: "Coral", orange: "Orange", gold: "Gold", ice: "Ice Blue", blue: "Blue", turquoise: "Turquoise", emerald: "Emerald", purple: "Purple", white: "White" },
+  },
+  look: {
+    de: { studio: "Studio", thermal: "Wärmebild", mesh: "Gitter", xray: "Röntgen", metal: "Flüssigmetall", bubble: "Seifenblase", jelly: "Gelee", stress: "Spannung", touch: "Berührung" },
+    en: { studio: "Studio", thermal: "Thermal", mesh: "Mesh", xray: "X-ray", metal: "Liquid metal", bubble: "Soap bubble", jelly: "Jelly", stress: "Stress map", touch: "Touch heat" },
+  },
+};
+
+export function t(key, ...args) {
+  const dict = STRINGS[getLang()] ?? STRINGS.de;
+  const val = dict[key] ?? STRINGS.de[key] ?? key;
+  return typeof val === "function" ? val(...args) : val;
+}
+
+export function optionLabel(group, key, fallback = key) {
+  const lang = getLang();
+  return OPTION_LABELS[group]?.[lang]?.[key] ?? OPTION_LABELS[group]?.de?.[key] ?? fallback;
+}
+
+export function figureLabel(figKey) {
+  return t(`fig_${figKey}`);
+}
+
+export function applyDomI18n() {
+  for (const el of document.querySelectorAll("[data-i18n]")) {
+    el.textContent = t(el.dataset.i18n);
+  }
+  for (const el of document.querySelectorAll("[data-i18n-html]")) {
+    el.innerHTML = t(el.dataset.i18nHtml);
+  }
+  for (const el of document.querySelectorAll("[data-i18n-title]")) {
+    el.title = t(el.dataset.i18nTitle);
+  }
+  for (const el of document.querySelectorAll("[data-i18n-aria]")) {
+    el.setAttribute("aria-label", t(el.dataset.i18nAria));
+  }
+}
