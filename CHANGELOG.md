@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v2.9.8 (02.01.2027)
+
+### Deutsch
+- **PNG-Metadaten & Build-Integrität (`screenshot.js`, `stage.js`, `booboink.py`, `MainActivity.java`):**
+  - Exportierte PNG-Screenshots enthalten ab sofort standardkonforme PNG-`tEXt`-Metadaten (*Software, Author, Source, URL, Copyright*) sowie eine nahtlose Build-Zuordnung über Web, Desktop und Android hinweg — ohne sichtbare Änderungen an der Oberfläche oder der Bildqualität.
+
+### English
+- **PNG Metadata & Build Integrity (`screenshot.js`, `stage.js`, `booboink.py`, `MainActivity.java`):**
+  - Exported PNG screenshots now include standards-compliant PNG `tEXt` metadata (*Software, Author, Source, URL, Copyright*) alongside consistent cross-platform build metadata across Web, Desktop, and Android with zero visual or performance impact.
+
 ## v2.9.7 (02.01.2027)
 
 ### Deutsch
