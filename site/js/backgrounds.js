@@ -1,18 +1,18 @@
-// Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.8.2 — Fork von SlimeCodex/Booboink (MIT)
 // 10 crisp procedural atmospheric backdrops rendered onto #bg-canvas (zero image bloat, zero per-frame GPU cost)
 // with matching 3D key/rim light tints and live miniature preview cards for the Scene settings tab.
 
 export const BACKGROUNDS = {
   studio:      { label: "Studio",        key: null,     rim: null,     fade: 1.00 },
-  beach:       { label: "Strand",        key: 0xfff6e4, rim: 0x9ce7ff, fade: 0.72 },
-  sunset:      { label: "Sunset",        key: 0xffd2a8, rim: 0xff82a9, fade: 0.76 },
-  pool:        { label: "Pool",          key: 0xf4fcff, rim: 0x67e8f9, fade: 0.72 },
-  neon:        { label: "Neon-City",     key: 0xffe6f8, rim: 0x38bdf8, fade: 0.80 },
-  club:        { label: "Red Club",      key: 0xffd8d8, rim: 0xff2e54, fade: 0.82 },
-  nightbridge: { label: "Nachtbrücke",   key: 0xe6efff, rim: 0x60a5fa, fade: 0.80 },
-  bedroom:     { label: "Schlafzimmer",  key: 0xffe7cc, rim: 0xffb36b, fade: 0.78 },
-  nebula:      { label: "Nebula",        key: 0xf3e8ff, rim: 0xc084fc, fade: 0.82 },
-  resort:      { label: "Resort",        key: 0xfff0dd, rim: 0x34d399, fade: 0.76 },
+  beach:       { label: "Strand",        key: 0xfff6e4, rim: 0x9ce7ff, fade: 1.00 },
+  sunset:      { label: "Sunset",        key: 0xffd2a8, rim: 0xff82a9, fade: 1.00 },
+  pool:        { label: "Pool",          key: 0xf4fcff, rim: 0x67e8f9, fade: 1.00 },
+  neon:        { label: "Neon-City",     key: 0xffe6f8, rim: 0x38bdf8, fade: 1.00 },
+  club:        { label: "Red Club",      key: 0xffd8d8, rim: 0xff2e54, fade: 1.00 },
+  nightbridge: { label: "Nachtbrücke",   key: 0xe6efff, rim: 0x60a5fa, fade: 1.00 },
+  bedroom:     { label: "Schlafzimmer",  key: 0xffe7cc, rim: 0xffb36b, fade: 1.00 },
+  nebula:      { label: "Nebula",        key: 0xf3e8ff, rim: 0xc084fc, fade: 1.00 },
+  resort:      { label: "Resort",        key: 0xfff0dd, rim: 0x34d399, fade: 1.00 },
 };
 
 function mulberry32(seed) {
@@ -150,15 +150,13 @@ export function paintBackdrop(canvas, key = "studio") {
     ctx.fillStyle = sea;
     ctx.fillRect(0, h * 0.60, w, h * 0.40);
 
-    ctx.save();
-    for (let i = 0; i < 24; i++) {
-      const t = i / 24;
-      const ry = h * (0.62 + t * 0.34);
-      const rw = (0.28 - t * 0.14 + rng() * 0.08) * w;
-      ctx.fillStyle = `rgba(255, 198, 122, ${(0.34 * (1 - t * 0.65)).toFixed(3)})`;
-      ctx.fillRect(sx - rw * 0.5 + (rng() - 0.5) * w * 0.05, ry, rw, Math.max(1.5, h * 0.005));
-    }
-    ctx.restore();
+    const shimmer = ctx.createRadialGradient(sx, h * 0.72, 0, sx, h * 0.76, minD * 0.48);
+    shimmer.addColorStop(0, "rgba(255, 190, 118, 0.38)");
+    shimmer.addColorStop(0.55, "rgba(220, 96, 118, 0.16)");
+    shimmer.addColorStop(1, "rgba(220, 96, 118, 0)");
+    ctx.fillStyle = shimmer;
+    ctx.fillRect(0, h * 0.60, w, h * 0.40);
+    drawBokeh(ctx, w, h, rng, 28, ["rgba(255,198,122,A)", "rgba(255,126,148,A)"], 0.015, 0.065, 0.62, 0.94, 0.55);
     drawPalmSilhouette(ctx, w * 0.10, h * 0.72, minD / 320, 1);
     drawPalmSilhouette(ctx, w * 0.90, h * 0.74, minD / 340, -1);
   } else if (key === "pool") {
@@ -233,18 +231,20 @@ export function paintBackdrop(canvas, key = "studio") {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
+    const horizon = ctx.createRadialGradient(w * 0.5, h * 0.64, 0, w * 0.5, h * 0.64, Math.max(w, h) * 0.62);
+    horizon.addColorStop(0, "rgba(56, 130, 246, 0.28)");
+    horizon.addColorStop(0.5, "rgba(30, 64, 145, 0.14)");
+    horizon.addColorStop(1, "rgba(6, 16, 36, 0)");
+    ctx.fillStyle = horizon;
+    ctx.fillRect(0, 0, w, h);
     ctx.save();
-    ctx.strokeStyle = "rgba(147, 197, 253, 0.32)";
-    ctx.lineWidth = Math.max(1.2, minD * 0.004);
+    ctx.strokeStyle = "rgba(147, 197, 253, 0.18)";
+    ctx.lineWidth = Math.max(1.2, minD * 0.003);
     ctx.beginPath();
-    ctx.moveTo(0, h * 0.56);
-    ctx.quadraticCurveTo(w * 0.25, h * 0.26, w * 0.50, h * 0.52);
-    ctx.quadraticCurveTo(w * 0.75, h * 0.26, w, h * 0.56);
+    ctx.moveTo(0, h * 0.68);
+    ctx.quadraticCurveTo(w * 0.25, h * 0.44, w * 0.50, h * 0.64);
+    ctx.quadraticCurveTo(w * 0.75, h * 0.44, w, h * 0.68);
     ctx.stroke();
-    ctx.fillStyle = "rgba(10, 18, 36, 0.85)";
-    ctx.fillRect(w * 0.24, h * 0.25, w * 0.022, h * 0.42);
-    ctx.fillRect(w * 0.74, h * 0.25, w * 0.022, h * 0.42);
-    ctx.fillRect(0, h * 0.56, w, h * 0.032);
     ctx.restore();
 
     drawBokeh(ctx, w, h, rng, 52, ["rgba(255,205,120,A)", "rgba(96,165,250,A)", "rgba(255,95,125,A)"], 0.012, 0.075, 0.45, 0.94, 0.85);
