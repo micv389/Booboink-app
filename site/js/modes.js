@@ -10,7 +10,7 @@ import { pokeUniforms, springs } from "./physics.js";
 import { fragmentShader, vertexShader } from "./shaders.js";
 import { fade, thermalCamera } from "./stage.js";
 import { strainGeometry } from "./strain.js";
-import { words } from "./words.js";
+import { optionLabel } from "./i18n.js";
 
 export const LOOKS = [
   ["STUDIO", ""],
@@ -62,7 +62,7 @@ export function getLookMode() {
 }
 
 export function getLookLabels() {
-  return LOOKS.map(([name], index) => ({ index, key: name.toLowerCase(), label: words[name.toLowerCase()] ?? name }));
+  return LOOKS.map(([name], index) => { const key = name.toLowerCase(); return { index, key, label: optionLabel("look", key, name) }; });
 }
 
 export function enableLooks(model, figure) {
