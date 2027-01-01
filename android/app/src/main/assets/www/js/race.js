@@ -1,5 +1,8 @@
-// Booboink Universal Edition · micv389 · v2.7.0 — Fork von SlimeCodex/Booboink (MIT)
-// Live online sync & interactive 24-hour country race track (boobo.ink style: clean proportional flag track + tap/hover tooltip).
+// Booboink Universal Edition · micv389 · v2.7.6 — Fork von SlimeCodex/Booboink (MIT)
+// High-efficiency live online sync & interactive 24-hour country race track:
+// - 3.8s smart delta batching (instant local counter feedback, minimal server write load)
+// - Adaptive polling with jitter (13.5s active -> 38s idle after 60s inactivity) + reset after every POST
+// - ETag / 304 Not Modified revalidation + exponential backoff respecting Retry-After on 429/503.
 import { getLang, getLocale, onLangChange, t } from "./i18n.js";
 import { DEFAULT_ONLINE_SERVER, HOSTED_WEB } from "./settings.js";
 import {
@@ -11,8 +14,14 @@ import {
   takePendingOnlineDeltas,
 } from "./totals.js";
 
-const POLL_MS = 8500;
-const FLUSH_DEBOUNCE_MS = 1500;
+const FLUSH_DEBOUNCE_MS = 3800;
+const POLL_ACTIVE_MS = 13500;
+const POLL_ACTIVE_JITTER_MS = 1500;
+const POLL_IDLE_MS = 38000;
+const POLL_IDLE_JITTER_MS = 4000;
+const IDLE_AFTER_MS = 60000;
+const BACKOFF_BASE_MS = 8000;
+const BACKOFF_MAX_MS = 60000;
 const MAX_FLAGS_TOP = 5;
 const TOOLTIP_AUTO_HIDE_MS = 6500;
 
@@ -28,10 +37,15 @@ let clockTimer = null;
 let tooltipTimer = null;
 let inFlight = false;
 let lastState = null;
+let lastEtag = "";
 let resetTargetMs = 0;
 let statusListener = null;
 let selectedCode = null;
 let pendingCheerCount = 0;
+let lastActivityAt = Date.now();
+let errorStreak = 0;
+let backoffUntilMs = 0;
+let lastPointerPingAt = 0;
 
 const regionNameCache = {};
 function countryLabel(cc) {
@@ -71,6 +85,14 @@ export function resolveRaceEndpoint(customUrl = serverUrl) {
     return clean.endsWith("/") ? `${clean}race.php` : clean;
   }
   return DEFAULT_ONLINE_SERVER;
+}
+
+function isSameOriginEndpoint(endpoint) {
+  try {
+    return new URL(endpoint, location.href).origin === location.origin;
+  } catch {
+    return false;
+  }
 }
 
 function flagBaseOrigin() {
@@ -363,14 +385,63 @@ function renderRaceUi(data) {
   }
 }
 
+function noteActivity() {
+  const now = Date.now();
+  const wasIdle = (now - lastActivityAt) >= IDLE_AFTER_MS;
+  lastActivityAt = now;
+  if (enabled && wasIdle && !document.hidden && errorStreak === 0) {
+    scheduleNextPoll(2500);
+  }
+}
+
 addEventListener("pointerdown", (e) => {
+  const now = Date.now();
+  if (now - lastPointerPingAt > 5000) {
+    lastPointerPingAt = now;
+    noteActivity();
+  }
   if (!selectedCode) return;
   if (e.target?.closest?.("#race-bar")) return;
   hideTooltip();
 }, { passive: true });
 
+function computeNextPollDelay() {
+  const now = Date.now();
+  if (backoffUntilMs > now) {
+    return Math.max(2500, backoffUntilMs - now);
+  }
+  const idle = (now - lastActivityAt) >= IDLE_AFTER_MS;
+  const base = idle ? POLL_IDLE_MS : POLL_ACTIVE_MS;
+  const jitter = idle ? POLL_IDLE_JITTER_MS : POLL_ACTIVE_JITTER_MS;
+  return Math.round(base + (Math.random() * 2 - 1) * jitter);
+}
+
+function scheduleNextPoll(overrideMs = null) {
+  if (pollTimer) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+  if (!enabled) return;
+  const delay = typeof overrideMs === "number" ? Math.max(1000, overrideMs) : computeNextPollDelay();
+  pollTimer = setTimeout(() => {
+    pollTimer = null;
+    if (!enabled) return;
+    if (document.hidden) {
+      scheduleNextPoll(POLL_IDLE_MS);
+      return;
+    }
+    syncWithServer(true);
+  }, delay);
+}
+
 async function syncWithServer(sendDeltas = false) {
   if (!enabled || inFlight) return;
+  const now = Date.now();
+  if (backoffUntilMs > now) {
+    scheduleNextPoll(backoffUntilMs - now);
+    return;
+  }
+
   inFlight = true;
   const endpoint = resolveRaceEndpoint();
   const cc = guessClientCountry();
@@ -390,17 +461,59 @@ async function syncWithServer(sendDeltas = false) {
       });
     } else {
       const sep = endpoint.includes("?") ? "&" : "?";
-      resp = await fetch(`${endpoint}${sep}country=${encodeURIComponent(cc)}&t=${Date.now()}`, {
+      const sameOrigin = isSameOriginEndpoint(endpoint);
+      let url = `${endpoint}${sep}country=${encodeURIComponent(cc)}`;
+      const hdrs = {};
+      if (lastEtag) {
+        if (sameOrigin) {
+          hdrs["If-None-Match"] = lastEtag;
+        } else {
+          // Cross-origin: pass ETag as query param to avoid CORS OPTIONS preflight overhead!
+          url += `&etag=${encodeURIComponent(lastEtag)}`;
+        }
+      }
+      resp = await fetch(url, {
         method: "GET",
-        cache: "no-store",
+        headers: hdrs,
+        cache: "no-cache",
       });
+    }
+
+    // 304 Not Modified: nothing changed on server — zero JSON parsing & zero DOM rebuild!
+    if (resp.status === 304) {
+      errorStreak = 0;
+      backoffUntilMs = 0;
+      const hdrTag = resp.headers?.get?.("ETag");
+      if (hdrTag) lastEtag = hdrTag;
+      setOnlineConnectionState(true);
+      renderCountdownOnly();
+      if (lastState) {
+        emitStatus("connected", t("onlineConnected", countryLabel(lastState.country)));
+      }
+      return;
+    }
+
+    // Backoff cleanly on server overload (429 / 503) respecting Retry-After
+    if (resp.status === 429 || resp.status === 503) {
+      const retrySec = Math.min(60, Math.max(3, parseInt(resp.headers?.get?.("Retry-After") || "0", 10) || 0));
+      errorStreak = Math.min(5, errorStreak + 1);
+      const waitMs = retrySec > 0
+        ? retrySec * 1000 + Math.round(Math.random() * 1500)
+        : Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * Math.pow(2, errorStreak - 1)) + Math.round(Math.random() * 2000);
+      backoffUntilMs = Date.now() + waitMs;
+      throw new Error(`HTTP ${resp.status}`);
     }
 
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
     if (!data || data.ok === false) throw new Error(data?.error || "Invalid response");
 
+    errorStreak = 0;
+    backoffUntilMs = 0;
     pendingCheerCount = 0;
+    const newEtag = resp.headers?.get?.("ETag") || data.etag || "";
+    if (newEtag) lastEtag = String(newEtag);
+
     lastState = data;
     resetTargetMs = Date.now() + Math.max(0, Number(data.reset_in) || 0) * 1000;
     applyServerTotals(data.boinks, data.jiggles, true);
@@ -410,26 +523,35 @@ async function syncWithServer(sendDeltas = false) {
     if (deltas.boinks > 0 || deltas.jiggles > 0) {
       restorePendingOnlineDeltas(deltas);
     }
+    if (backoffUntilMs <= Date.now()) {
+      errorStreak = Math.min(5, errorStreak + 1);
+      const waitMs = Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * Math.pow(2, errorStreak - 1)) + Math.round(Math.random() * 1500);
+      backoffUntilMs = Date.now() + waitMs;
+    }
     setOnlineConnectionState(false);
     if (!lastState && raceWrap) raceWrap.hidden = true;
     emitStatus("error", t("onlineErrMsg", err?.message || t("offline")));
   } finally {
     inFlight = false;
+    // Always reset next poll cleanly after every POST or GET (no redundant immediate GET!)
+    scheduleNextPoll();
   }
 }
 
 function scheduleFlush() {
   if (!enabled) return;
+  lastActivityAt = Date.now();
   pendingCheerCount++;
   const meNode = trackEl?.querySelector(".race-node.is-me .race-flag-ring");
   if (meNode) {
     meNode.animate([{ transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: 190, easing: "ease-out" });
   }
   if (flushTimer) return;
+  const waitMs = Math.max(FLUSH_DEBOUNCE_MS, backoffUntilMs - Date.now());
   flushTimer = setTimeout(() => {
     flushTimer = null;
     syncWithServer(true);
-  }, FLUSH_DEBOUNCE_MS);
+  }, waitMs);
 }
 
 onOnlineDelta(scheduleFlush);
@@ -443,28 +565,37 @@ export function configureOnlineRace({ active, url }) {
   enabled = want;
   setOnlineDisplayMode(want);
 
-  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
   if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
   if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
 
   if (!want) {
+    lastEtag = "";
+    errorStreak = 0;
+    backoffUntilMs = 0;
     hideTooltip();
     if (raceWrap) raceWrap.hidden = true;
     emitStatus("offline", t("onlineOffMsg"));
     return;
   }
 
-  if (prevUrl !== serverUrl) lastState = null;
+  if (prevUrl !== serverUrl) {
+    lastState = null;
+    lastEtag = "";
+  }
+  errorStreak = 0;
+  backoffUntilMs = 0;
+  lastActivityAt = Date.now();
   emitStatus("connecting", t("onlineConnMsg"));
   syncWithServer(false);
-  pollTimer = setInterval(() => {
-    if (!document.hidden) syncWithServer(true);
-  }, POLL_MS);
   clockTimer = setInterval(renderCountdownOnly, 15000);
 }
 
 export function refreshOnlineRaceNow() {
-  if (enabled) syncWithServer(true);
+  if (!enabled) return;
+  errorStreak = 0;
+  backoffUntilMs = 0;
+  syncWithServer(true);
 }
 
 export function cheer() {}
@@ -484,6 +615,7 @@ addEventListener("visibilitychange", () => {
       }
     }
   } else {
+    lastActivityAt = Date.now();
     syncWithServer(false);
   }
 });
