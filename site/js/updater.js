@@ -1,8 +1,8 @@
 import { onLangChange, t } from "./i18n.js";
 import { HOSTED_WEB } from "./settings.js";
-// Booboink Universal Edition · micv389 · v2.9.1 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.2 — Fork von SlimeCodex/Booboink (MIT)
 // Universal GitHub Update Checker & Notification UI (works on Desktop/Docker via /api/update and natively on Android WebView).
-const DEFAULT_VERSION = "2.9.1";
+const DEFAULT_VERSION = "2.9.2";
 const UPDATE_REPO = "micv389/Booboink-app";
 const CACHE_KEY = "booboink_update_cache_v1";
 const DISMISS_KEY = "booboink_update_dismissed_v1";
@@ -491,14 +491,68 @@ export function initUpdater() {
     openExternal("https://github.com/0xMiraqle/MIRAVA");
   });
 
-  // Public webserver visitors never update the app or enter private repo tokens:
-  // hide all update UI elements and skip GitHub API checks completely.
+  // Public webserver visitors never self-update the server, but get a tailored App / Desktop download hint:
+  const dlSec = document.getElementById("section-downloads");
+  const dlBanner = document.getElementById("download-banner");
   if (HOSTED_WEB) {
     const updSec = document.getElementById("section-updates");
     if (updSec) updSec.hidden = true;
     if (toast) toast.hidden = true;
     if (gearDot) gearDot.hidden = true;
+
+    const releasesUrl = `https://github.com/${UPDATE_REPO}/releases/latest`;
+    const ua = navigator.userAgent || "";
+    const platKey = /Android/i.test(ua) ? "android"
+      : /iPhone|iPad|iPod/i.test(ua) ? "ios"
+      : /Win/i.test(ua) ? "windows"
+      : /Mac/i.test(ua) ? "macos"
+      : "linux";
+
+    const bTitle = document.getElementById("dl-banner-title");
+    const bSub = document.getElementById("dl-banner-sub");
+    const bBtn = document.getElementById("dl-banner-btn");
+    const bClose = document.getElementById("dl-banner-close");
+    const dlCardBtn = document.getElementById("btn-web-dl-primary");
+    const dlAllBtn = document.getElementById("btn-web-dl-all");
+    const dlCardDesc = document.getElementById("web-dl-desc");
+
+    const titleKey = `webDlTitle_${platKey}`;
+    const subKey = `webDlSub_${platKey}`;
+    const btnKey = `webDlBtn_${platKey}`;
+
+    if (bTitle) bTitle.textContent = t(titleKey);
+    if (bSub) bSub.textContent = t(subKey);
+    if (bBtn) {
+      bBtn.textContent = t(btnKey);
+      bBtn.addEventListener("click", () => openExternal(releasesUrl));
+    }
+    if (dlSec) dlSec.hidden = false;
+    if (dlCardDesc) dlCardDesc.textContent = t("webDlCardDesc");
+    if (dlCardBtn) {
+      dlCardBtn.textContent = t(btnKey);
+      dlCardBtn.addEventListener("click", () => openExternal(releasesUrl));
+    }
+    dlAllBtn?.addEventListener("click", () => openExternal(releasesUrl));
+
+    const DL_DISMISS_KEY = "booboink_web_dl_dismissed_v1";
+    const DISMISS_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+    let dismissedUntil = 0;
+    try { dismissedUntil = Number(localStorage.getItem(DL_DISMISS_KEY) || "0"); } catch { /* ignore */ }
+
+    bClose?.addEventListener("click", () => {
+      if (dlBanner) dlBanner.hidden = true;
+      try { localStorage.setItem(DL_DISMISS_KEY, String(Date.now() + DISMISS_TTL_MS)); } catch { /* ignore */ }
+    });
+
+    if (dlBanner && Date.now() > dismissedUntil) {
+      setTimeout(() => {
+        if (dlBanner) dlBanner.hidden = false;
+      }, 2200);
+    }
     return;
+  } else {
+    if (dlSec) dlSec.hidden = true;
+    if (dlBanner) dlBanner.hidden = true;
   }
 
   if (verEl) verEl.textContent = `v${getCurrentVersion()} · ${detectClientPlatform()}`;
