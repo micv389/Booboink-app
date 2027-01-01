@@ -10,7 +10,7 @@ import { camera, metresPerPixel, view } from "./stage.js";
 
 const SHAKE_GAIN = 1.5, TILT_GAIN = 0.35, GRAVITY_BLEND = 0.04;
 const DRAG_GAIN = 5.4, DRAG_MEMORY_MS = 1000;
-const UI_IGNORE = "button, a, input, select, label, dialog, summary, #settings-sheet, #settings-backdrop, #gear-btn, #top-right-bar, #online-toggle-btn, #bottom-bar, #quick-controls, #counters, #race-bar, #race-my-card, #update-toast";
+const UI_IGNORE = "button, a, input, select, label, dialog, summary, #settings-sheet, #settings-backdrop, #gear-btn, #top-right-bar, #online-toggle-btn, #bottom-bar, #quick-controls, #lang-toggle-btn, #counters, #race-bar, #race-my-card, #update-toast";
 
 let grip = { reach: 0, top: Infinity };
 let activeModel = null, activeBody = null;
