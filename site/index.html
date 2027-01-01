@@ -1,4 +1,4 @@
-<!-- Booboink Universal Edition · micv389 · v2.8.1 — Fork von SlimeCodex/Booboink (MIT) -->
+<!-- Booboink Universal Edition · micv389 · v2.8.2 — Fork von SlimeCodex/Booboink (MIT) -->
 <!doctype html>
 <html lang="de">
 <head>
@@ -1216,7 +1216,7 @@
     color: #cbd5e1;
     margin-top: 0.28rem;
   }
-  /* Tidy Settings Dropdowns & Collapsible Groups (v2.8.1) */
+  /* Tidy Settings Dropdowns & Collapsible Groups (v2.8.2) */
   .set-group {
     border-radius: 1rem;
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1366,7 +1366,7 @@
   #secret-tap-hint[hidden] { display: none; }
 
 
-  /* v2.8.1 Backdrop Canvas, Shutter Flash, Snap Toast, Camera Button & 4-Tab Visual Settings */
+  /* v2.8.2 Backdrop Canvas, Shutter Flash, Snap Toast, Camera Button & 4-Tab Visual Settings */
   #bg-canvas {
     position: fixed;
     inset: 0;
@@ -1670,6 +1670,76 @@
     color: #d6c5e0;
   }
 
+  /* v2.8.2 Interactive Season-Auto Pill, Floating Right-Edge Motion Controls & Clean Settings Overlay */
+  #season-ribbon {
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.14s ease, opacity 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  }
+  #season-ribbon:active { transform: scale(0.94); }
+  #season-ribbon.is-manual {
+    --ribbon-bg: rgba(30, 14, 24, 0.56);
+    border-color: rgba(255, 255, 255, 0.20);
+    color: rgba(232, 218, 240, 0.78);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  }
+  #season-ribbon.is-manual::before {
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: none;
+  }
+
+  #stage-actions {
+    position: fixed;
+    right: 0.78rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.52rem;
+    z-index: 12;
+    transition: opacity 0.2s ease;
+  }
+  .stage-act-btn {
+    width: 2.55rem;
+    height: 2.55rem;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(30, 14, 24, 0.46);
+    color: rgba(248, 240, 252, 0.92);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.26);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.13s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .stage-act-btn:active { transform: scale(0.90); background: rgba(196, 35, 70, 0.48); }
+  .stage-act-btn.is-active {
+    background: rgba(196, 35, 70, 0.85);
+    border-color: rgba(255, 195, 212, 0.78);
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(196, 35, 70, 0.55);
+  }
+  .stage-act-btn svg { width: 1.18rem; height: 1.18rem; }
+
+  /* Hide lower/side HUD while Settings sheet is open so 0% transparency never clashes with flags/dock */
+  body.settings-open #race-bar,
+  body.settings-open #hint,
+  body.settings-open #bottom-dock,
+  body.settings-open #app-credit,
+  body.settings-open #stage-actions {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  #race-bar, #hint, #bottom-dock, #app-credit {
+    transition: opacity 0.2s ease;
+  }
+
 </style>
 <script type="importmap">
 {
@@ -1680,41 +1750,41 @@
   "three/addons/jsm/utils/BufferGeometryUtils.js": "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
   "three/addons/examples/jsm/utils/BufferGeometryUtils.js": "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
   "three/addons/utils/BufferGeometryUtils.js": "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
-  "./js/anatomy.js": "./js/anatomy.js?v=28",
-  "./js/backgrounds.js": "./js/backgrounds.js?v=28",
-  "./js/bones.js": "./js/bones.js?v=28",
-  "./js/christmas.js": "./js/christmas.js?v=28",
-  "./js/cloth.js": "./js/cloth.js?v=28",
-  "./js/figures.js": "./js/figures.js?v=28",
-  "./js/finishes.js": "./js/finishes.js?v=28",
-  "./js/fur.js": "./js/fur.js?v=28",
-  "./js/heat.js": "./js/heat.js?v=28",
-  "./js/hud.js": "./js/hud.js?v=28",
-  "./js/i18n.js": "./js/i18n.js?v=28",
-  "./js/imaging.js": "./js/imaging.js?v=28",
-  "./js/input.js": "./js/input.js?v=28",
-  "./js/look.js": "./js/look.js?v=28",
-  "./js/main.js": "./js/main.js?v=28",
-  "./js/male.js": "./js/male.js?v=28",
-  "./js/modes.js": "./js/modes.js?v=28",
-  "./js/morph.js": "./js/morph.js?v=28",
-  "./js/physics.js": "./js/physics.js?v=28",
-  "./js/race.js": "./js/race.js?v=28",
-  "./js/rear_smooth.js": "./js/rear_smooth.js?v=28",
-  "./js/screenshot.js": "./js/screenshot.js?v=28",
-  "./js/seasons.js": "./js/seasons.js?v=28",
-  "./js/settings.js": "./js/settings.js?v=28",
-  "./js/shaders.js": "./js/shaders.js?v=28",
-  "./js/shared.js": "./js/shared.js?v=28",
-  "./js/shimmy.js": "./js/shimmy.js?v=28",
-  "./js/snow.js": "./js/snow.js?v=28",
-  "./js/snowSurface.js": "./js/snowSurface.js?v=28",
-  "./js/sound.js": "./js/sound.js?v=28",
-  "./js/stage.js": "./js/stage.js?v=28",
-  "./js/strain.js": "./js/strain.js?v=28",
-  "./js/totals.js": "./js/totals.js?v=28",
-  "./js/updater.js": "./js/updater.js?v=28",
-  "./js/words.js": "./js/words.js?v=28"
+  "./js/anatomy.js": "./js/anatomy.js?v=29",
+  "./js/backgrounds.js": "./js/backgrounds.js?v=29",
+  "./js/bones.js": "./js/bones.js?v=29",
+  "./js/christmas.js": "./js/christmas.js?v=29",
+  "./js/cloth.js": "./js/cloth.js?v=29",
+  "./js/figures.js": "./js/figures.js?v=29",
+  "./js/finishes.js": "./js/finishes.js?v=29",
+  "./js/fur.js": "./js/fur.js?v=29",
+  "./js/heat.js": "./js/heat.js?v=29",
+  "./js/hud.js": "./js/hud.js?v=29",
+  "./js/i18n.js": "./js/i18n.js?v=29",
+  "./js/imaging.js": "./js/imaging.js?v=29",
+  "./js/input.js": "./js/input.js?v=29",
+  "./js/look.js": "./js/look.js?v=29",
+  "./js/main.js": "./js/main.js?v=29",
+  "./js/male.js": "./js/male.js?v=29",
+  "./js/modes.js": "./js/modes.js?v=29",
+  "./js/morph.js": "./js/morph.js?v=29",
+  "./js/physics.js": "./js/physics.js?v=29",
+  "./js/race.js": "./js/race.js?v=29",
+  "./js/rear_smooth.js": "./js/rear_smooth.js?v=29",
+  "./js/screenshot.js": "./js/screenshot.js?v=29",
+  "./js/seasons.js": "./js/seasons.js?v=29",
+  "./js/settings.js": "./js/settings.js?v=29",
+  "./js/shaders.js": "./js/shaders.js?v=29",
+  "./js/shared.js": "./js/shared.js?v=29",
+  "./js/shimmy.js": "./js/shimmy.js?v=29",
+  "./js/snow.js": "./js/snow.js?v=29",
+  "./js/snowSurface.js": "./js/snowSurface.js?v=29",
+  "./js/sound.js": "./js/sound.js?v=29",
+  "./js/stage.js": "./js/stage.js?v=29",
+  "./js/strain.js": "./js/strain.js?v=29",
+  "./js/totals.js": "./js/totals.js?v=29",
+  "./js/updater.js": "./js/updater.js?v=29",
+  "./js/words.js": "./js/words.js?v=29"
   }
 }
 </script>
@@ -1763,9 +1833,32 @@
   </div>
 </div>
 
-<div id="season-ribbon" hidden><span id="season-ribbon-text"></span></div>
+<button id="season-ribbon" type="button" data-i18n-title="seasonPillTitle" title="Kalender-Automatik ein-/ausschalten" aria-pressed="true"><span id="season-ribbon-text">Auto</span></button>
 
 <div id="fps">-- fps</div>
+
+<div id="stage-actions" aria-label="Physik-Aktionen">
+  <button id="btn-hop" class="stage-act-btn" type="button" data-i18n-title="btnHop" data-i18n-aria="btnHop" title="Hüpfen" aria-label="Hüpfen">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 19V5"/>
+      <path d="M6 10l6-6 6 6"/>
+      <path d="M8 21h8"/>
+    </svg>
+  </button>
+  <button id="btn-shake" class="stage-act-btn" type="button" data-i18n-title="btnShake" data-i18n-aria="btnShake" title="Schütteln" aria-label="Schütteln">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 12c1.5-3 3.5-3 5 0s3.5 3 5 0 3.5-3 5 0 3.5 3 5 0"/>
+      <path d="M4 7c1.5-2 3.5-2 5 0m6 10c1.5 2 3.5 2 5 0"/>
+    </svg>
+  </button>
+  <button id="btn-dance-quick" class="stage-act-btn" type="button" data-i18n-title="btnDanceTitle" data-i18n-aria="btnDanceTitle" title="Tanz-Modus (120 BPM)" aria-label="Tanz-Modus (120 BPM)" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V5l12-2v13"/>
+      <circle cx="6" cy="18" r="3"/>
+      <circle cx="18" cy="16" r="3"/>
+    </svg>
+  </button>
+</div>
 
 <div id="race-bar" hidden aria-live="polite">
   <div id="race-tooltip" hidden></div>
@@ -1832,7 +1925,7 @@
 </div>
 
 <div id="app-credit" aria-hidden="true">
-  <div>Booboink · micv389 · <span data-app-ver>v2.8.1</span></div>
+  <div>Booboink · micv389 · <span data-app-ver>v2.8.2</span></div>
   <div data-i18n="forkOf">Fork von SlimeCodex/Booboink (MIT)</div>
 </div>
 
@@ -1863,6 +1956,14 @@
 
     <!-- ==================== TAB 1: OUTFIT ==================== -->
     <div class="tab-pane" data-pane="outfit">
+      <div class="season-auto-card">
+        <label class="season-auto-row">
+          <span class="toggle-title" data-i18n="autoSeason">Kalender-Automatik (Saison &amp; Feiertage)</span>
+          <span class="switch"><input id="opt-auto-season" type="checkbox" checked><span class="switch-track"></span></span>
+        </label>
+        <div id="auto-season-badge" class="season-auto-sub">Aktiv: Kalender wird geladen…</div>
+      </div>
+
       <div class="set-group">
         <div class="section-label"><span data-i18n="lblStylePresets">Schnell-Looks</span></div>
         <div id="preset-grid" class="preset-grid"></div>
@@ -1870,6 +1971,10 @@
 
       <div class="set-group">
         <div class="select-grid">
+          <label class="select-field full">
+            <span class="select-label" data-i18n="lblTheme">Saison / Kostüm</span>
+            <select id="sel-theme" class="set-select" aria-label="Saison oder Kostüm"></select>
+          </label>
           <label class="select-field">
             <span class="select-label" data-i18n="lblBoobsCut">Brüste-Kleidung</span>
             <select id="sel-boobs-cut" class="set-select" aria-label="Boobs-Kleidung">
@@ -1937,11 +2042,32 @@
       </div>
     </div>
 
-    <!-- ==================== TAB 2: KÖRPER ==================== -->
+    <!-- ==================== TAB 2: KÖRPER & PHYSIK ==================== -->
     <div class="tab-pane" data-pane="body" hidden>
-      <div class="set-group">
-        <div class="sub-label" style="margin-top:0" data-i18n="lblSkin">Hautfarbe</div>
-        <div id="skin-row" class="swatch-row"></div>
+      <div class="set-group" style="display:flex;flex-direction:column;gap:0.70rem;">
+        <div>
+          <div class="sub-label" style="margin-top:0" data-i18n="lblPhysStyle">Physik-Stil</div>
+          <div class="seg-group">
+            <button class="seg-btn" type="button" data-phys="firm" data-i18n="phys_firm">Straff</button>
+            <button class="seg-btn" type="button" data-phys="natural" data-i18n="phys_natural">Natürlich</button>
+            <button class="seg-btn" type="button" data-phys="soft" data-i18n="phys_soft">Weich</button>
+            <button class="seg-btn" type="button" data-phys="bouncy" data-i18n="phys_bouncy">Bounce</button>
+          </div>
+        </div>
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <span class="toggle-title" data-i18n="optBreathing">Atmung (Sanfte Brustbewegung)</span>
+            <span class="switch"><input id="opt-breathing" type="checkbox" checked><span class="switch-track"></span></span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-title" data-i18n="optDanceMode">Tanz-Modus (120 BPM)</span>
+            <span class="switch"><input id="opt-dance" type="checkbox"><span class="switch-track"></span></span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-title" data-i18n="optShimmy">Eigenbewegung</span>
+            <span class="switch"><input id="opt-shimmy" type="checkbox"><span class="switch-track"></span></span>
+          </label>
+        </div>
       </div>
 
       <div class="set-group" style="display:flex;flex-direction:column;gap:0.78rem;">
@@ -2007,6 +2133,10 @@
       </div>
 
       <div class="set-group" style="display:flex;flex-direction:column;gap:0.65rem;">
+        <div>
+          <div class="sub-label" style="margin-top:0" data-i18n="lblSkin">Hautfarbe</div>
+          <div id="skin-row" class="swatch-row"></div>
+        </div>
         <div class="section-label" style="margin-bottom:0"><span data-i18n="lblSkinDetails">Haut-Details</span></div>
         <div class="mini-slider-row">
           <span class="select-label" data-i18n="lblPores">Poren-Detail</span>
@@ -2031,36 +2161,6 @@
           <label class="toggle-row">
             <span class="toggle-title" data-i18n="optOilGlow">Oil Glow (Sonnenöl-Glanz)</span>
             <span class="switch"><input id="opt-oilglow" type="checkbox"><span class="switch-track"></span></span>
-          </label>
-        </div>
-      </div>
-
-      <div class="set-group" style="display:flex;flex-direction:column;gap:0.72rem;">
-        <div>
-          <div class="sub-label" style="margin-top:0" data-i18n="lblPhysStyle">Physik-Stil</div>
-          <div class="seg-group">
-            <button class="seg-btn" type="button" data-phys="firm" data-i18n="phys_firm">Straff</button>
-            <button class="seg-btn" type="button" data-phys="natural" data-i18n="phys_natural">Natürlich</button>
-            <button class="seg-btn" type="button" data-phys="soft" data-i18n="phys_soft">Weich</button>
-            <button class="seg-btn" type="button" data-phys="bouncy" data-i18n="phys_bouncy">Bounce</button>
-          </div>
-        </div>
-        <div class="motion-btn-row">
-          <button id="btn-hop" class="motion-btn" type="button" data-i18n="btnHop">Hüpfen</button>
-          <button id="btn-shake" class="motion-btn" type="button" data-i18n="btnShake">Schütteln</button>
-        </div>
-        <div class="toggle-list">
-          <label class="toggle-row">
-            <span class="toggle-title" data-i18n="optBreathing">Atmung (Sanfte Brustbewegung)</span>
-            <span class="switch"><input id="opt-breathing" type="checkbox" checked><span class="switch-track"></span></span>
-          </label>
-          <label class="toggle-row">
-            <span class="toggle-title" data-i18n="optDanceMode">Tanz-Modus (120 BPM)</span>
-            <span class="switch"><input id="opt-dance" type="checkbox"><span class="switch-track"></span></span>
-          </label>
-          <label class="toggle-row">
-            <span class="toggle-title" data-i18n="optShimmy">Eigenbewegung</span>
-            <span class="switch"><input id="opt-shimmy" type="checkbox"><span class="switch-track"></span></span>
           </label>
         </div>
       </div>
@@ -2105,17 +2205,6 @@
       </div>
 
       <div class="set-group" style="display:flex;flex-direction:column;gap:0.72rem;">
-        <div class="season-auto-card">
-          <label class="season-auto-row">
-            <span class="toggle-title" data-i18n="autoSeason">Kalender-Automatik (Saison &amp; Feiertage)</span>
-            <span class="switch"><input id="opt-auto-season" type="checkbox" checked><span class="switch-track"></span></span>
-          </label>
-          <div id="auto-season-badge" class="season-auto-sub">Aktiv: Kalender wird geladen…</div>
-        </div>
-        <label class="select-field full">
-          <span class="select-label" data-i18n="lblTheme">Saison / Kostüm</span>
-          <select id="sel-theme" class="set-select" aria-label="Saison oder Kostüm"></select>
-        </label>
         <label class="select-field full">
           <span class="select-label" data-i18n="lblLook">Ansicht / Effekt-Filter</span>
           <select id="sel-look" class="set-select" aria-label="Ansicht oder Effekt"></select>
@@ -2218,7 +2307,7 @@
         <div class="update-box">
           <div class="update-meta-row">
             <span data-i18n="updInstalledVer">Installierte Version</span>
-            <span id="sys-version">v2.8.1</span>
+            <span id="sys-version">v2.8.2</span>
           </div>
           <div id="sys-update-status" class="update-status">Prüfe GitHub-Releases…</div>
           <button id="btn-download-update" class="update-btn success" type="button" hidden data-i18n="updDirectBtn">Jetzt direkt updaten</button>
@@ -2260,7 +2349,7 @@
         <div class="section-label"><span data-i18n="grpInfo">Info &amp; Lizenz</span></div>
         <div class="info-box">
           <div id="info-credit-head" class="info-credit-head" role="button" tabindex="0">
-            <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.8.1</span></div>
+            <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.8.2</span></div>
             <div class="info-credit-sub" data-i18n="forkOf">Fork von SlimeCodex/Booboink (MIT)</div>
             <div id="secret-tap-hint" hidden></div>
           </div>
@@ -2296,6 +2385,6 @@
     hint.textContent = `Start fehlgeschlagen (${event.message || "Datei konnte nicht geladen werden"}).`;
   }, true);
 </script>
-<script type="module" src="js/main.js?v=28"></script>
+<script type="module" src="js/main.js?v=29"></script>
 </body>
 </html>
