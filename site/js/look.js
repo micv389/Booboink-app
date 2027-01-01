@@ -2,6 +2,7 @@
 // Skin and fabric materials: realistic skin tones, 12 holiday costumes, 12 procedural patterns, 7 finishes, 16 clothing cuts.
 import * as THREE from "three";
 import { nearer, seeded } from "./shared.js";
+import { pokeUniforms } from "./physics.js";
 import { OFF, fade } from "./stage.js";
 
 export const SKIN_TONES = {
@@ -1247,10 +1248,50 @@ function finished(material, detail, extraUniforms = {}) {
         );
     }
     shader.uniforms.uNoise = { value: noiseMap() };
+    for (const [pk, pu] of Object.entries(pokeUniforms)) {
+      shader.uniforms[pk] = pu;
+    }
+    const pokeVertPars = `
+uniform vec3 uPokePos0, uPokeNorm0, uPokeParams0;
+uniform vec3 uPokePos1, uPokeNorm1, uPokeParams1;
+void applySoftPoke(inout vec3 pos, inout vec3 nrm, vec3 pPos, vec3 pNorm, vec3 pPar) {
+  float D = pPar.x;
+  if (abs(D) < 0.00004) return;
+  float R = max(pPar.y, 0.012);
+  float B = pPar.z;
+  vec3 dVec = pos - pPos;
+  float projN = dot(dVec, pNorm);
+  float frontMask = smoothstep(-0.065, -0.004, projN);
+  if (frontMask <= 0.0001) return;
+  vec3 tVec = dVec - projN * pNorm;
+  float invR2 = 1.0 / (R * R);
+  float u = dot(tVec, tVec) * invR2;
+  if (u > 11.0) return;
+  float g1 = exp(-u);
+  float g2 = exp(-u * 0.34);
+  float disp = clamp((-D * g1 + B * (g2 - g1)) * frontMask, -0.022, 0.010);
+  pos += pNorm * disp;
+  vec3 grad = ((2.0 * (D + B) * g1 - 0.68 * B * g2) * invR2 * frontMask) * tVec;
+  nrm = normalize(nrm - grad * 0.82);
+}`;
+    const pokeVertApply = `#include <skinning_vertex>
+if (abs(uPokeParams0.x) > 0.00004 || abs(uPokeParams1.x) > 0.00004) {
+  vec3 pokeNrm = objectNormal;
+  applySoftPoke(transformed, pokeNrm, uPokePos0, uPokeNorm0, uPokeParams0);
+  applySoftPoke(transformed, pokeNrm, uPokePos1, uPokeNorm1, uPokeParams1);
+  #ifndef FLAT_SHADED
+    vec3 pokeTransNrm = normalMatrix * pokeNrm;
+    #ifdef FLIP_SIDED
+      pokeTransNrm = -pokeTransNrm;
+    #endif
+    vNormal = normalize(pokeTransNrm);
+  #endif
+}`;
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
         "#include <common>\nvarying vec3 vRest;\nvarying vec2 vCloth;\nvarying vec3 vTrim;\nvarying vec2 vChart;"
+          + pokeVertPars
           + (trim ? "\nattribute vec4 color;" : "")
           + (chart ? "\n#ifndef USE_UV1\nattribute vec2 uv1;\n#endif" : "")
       )
@@ -1260,6 +1301,7 @@ function finished(material, detail, extraUniforms = {}) {
           + (trim ? "color.rgb;" : "vec3(0.0);")
           + "\nvChart = " + (chart ? "uv1;" : "vec2(0.0);")
       )
+      .replace("#include <skinning_vertex>", pokeVertApply)
       .replace("#include <project_vertex>", "#include <project_vertex>\n" + nearer("mvPosition", lift.toFixed(4)));
 
     const colorTarget = color === SKIN_COLOR ? color : ("#include <color_fragment>\n" + color);
@@ -1343,7 +1385,7 @@ export function materialFor(mesh, opts = {}) {
         color: SKIN_COLOR,
         roughness: SKIN_ROUGHNESS,
         normal: SKIN_PORES,
-        cacheTag: `skin_v10_${figureKey}`,
+        cacheTag: `skin_v12_${figureKey}`,
       },
       extraUniforms
     );
@@ -1414,7 +1456,7 @@ export function materialFor(mesh, opts = {}) {
       trim: cup,
       chart: needsChart && Boolean(attributes.uv1),
       lift,
-      cacheTag: `v11_${theme}_${effFinish}_${pattern}_${figureKey}_${boobsCut}_${bootyCut}`,
+      cacheTag: `v12_${theme}_${effFinish}_${pattern}_${figureKey}_${boobsCut}_${bootyCut}`,
     }
   );
 }
