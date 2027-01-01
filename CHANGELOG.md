@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v2.8.7 (01.01.2027)
+
+### Deutsch
+- **Unteres Dock sauber getrennt (`index.html`):** Explizite Spalten- und Flex-Ausrichtung im unteren Bedienbereich sorgt dafür, dass die Social-Links (*X, GitHub, Buy Me a Coffee*) immer links und die Schnellsteuerung (*Ton, Zoom − / +*) immer ganz rechts liegen — auch bei zweizeiliger Umschalt-Leiste.
+- **MIRAVA-Inspiration ergänzt (`index.html`, `i18n.js`, `updater.js`, `README.md`, `README.en.md`, `THIRD_PARTY_NOTICES.txt`):** Verweist in *Info & Lizenz*, den READMEs und den Drittanbieter-Hinweisen sauber mit direktem Link auf [0xMiraqle/MIRAVA](https://github.com/0xMiraqle/MIRAVA) als Inspiration für ausgewählte UI- und Feature-Ideen.
+
+### English
+- **Clean Left/Right Split in Bottom Dock (`index.html`):** Fixed grid/flex alignment in `#bottom-dock` so social links (*X, GitHub, Buy Me a Coffee*) stay anchored to the left edge and quick controls (*Sound, Zoom − / +*) stay anchored to the right edge across all layouts.
+- **MIRAVA Inspiration Credit (`index.html`, `i18n.js`, `updater.js`, `README.md`, `README.en.md`, `THIRD_PARTY_NOTICES.txt`):** Added clear credit and direct link to [0xMiraqle/MIRAVA](https://github.com/0xMiraqle/MIRAVA) in *Info & License*, READMEs, and third-party notices.
+
 ## v2.8.6 (01.01.2027)
 
 ### Deutsch
