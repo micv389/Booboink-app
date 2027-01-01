@@ -1,8 +1,8 @@
 import { onLangChange, t } from "./i18n.js";
 import { HOSTED_WEB } from "./settings.js";
-// Booboink Universal Edition · micv389 · v2.9.2 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.3 — Fork von SlimeCodex/Booboink (MIT)
 // Universal GitHub Update Checker & Notification UI (works on Desktop/Docker via /api/update and natively on Android WebView).
-const DEFAULT_VERSION = "2.9.2";
+const DEFAULT_VERSION = "2.9.3";
 const UPDATE_REPO = "micv389/Booboink-app";
 const CACHE_KEY = "booboink_update_cache_v1";
 const DISMISS_KEY = "booboink_update_dismissed_v1";
@@ -491,9 +491,14 @@ export function initUpdater() {
     openExternal("https://github.com/0xMiraqle/MIRAVA");
   });
 
-  // Public webserver visitors never self-update the server, but get a tailored App / Desktop download hint:
+  // Public webserver visitors never self-update the server, but get a clean multi-platform
+  // App & Desktop Download Hub with direct file downloads for Android, Windows, macOS, Linux, Hybrid & Docker.
   const dlSec = document.getElementById("section-downloads");
   const dlBanner = document.getElementById("download-banner");
+  const dlTopBtn = document.getElementById("btn-web-downloads");
+  const dlModal = document.getElementById("download-modal");
+  const dlModalBackdrop = document.getElementById("download-modal-backdrop");
+
   if (HOSTED_WEB) {
     const updSec = document.getElementById("section-updates");
     if (updSec) updSec.hidden = true;
@@ -508,31 +513,238 @@ export function initUpdater() {
       : /Mac/i.test(ua) ? "macos"
       : "linux";
 
+    const PLATFORM_SPECS = [
+      {
+        id: "android",
+        nameKey: "dlPlat_android",
+        subKey: "dlSub_android",
+        ext: "APK",
+        match: (n) => /android.*\.apk$/i.test(n),
+        fallbackFile: (v) => `Booboink-v${v}-Android.apk`,
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10 18h4"/></svg>',
+      },
+      {
+        id: "windows",
+        nameKey: "dlPlat_windows",
+        subKey: "dlSub_windows",
+        ext: "EXE",
+        match: (n) => /windows.*\.exe$/i.test(n) || /\.exe$/i.test(n),
+        fallbackFile: (v) => `Booboink-v${v}-Windows-x64.exe`,
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+      },
+      {
+        id: "macos",
+        nameKey: "dlPlat_macos",
+        subKey: "dlSub_macos",
+        ext: "ZIP",
+        match: (n) => /macos.*\.zip$/i.test(n),
+        fallbackFile: (v) => `Booboink-v${v}-macOS-arm64.zip`,
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M2 19h20"/></svg>',
+      },
+      {
+        id: "linux",
+        nameKey: "dlPlat_linux",
+        subKey: "dlSub_linux",
+        ext: "TAR.GZ",
+        match: (n) => /linux.*\.tar\.gz$/i.test(n),
+        fallbackFile: (v) => `Booboink-v${v}-Linux-x64.tar.gz`,
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>',
+      },
+      {
+        id: "hybrid",
+        nameKey: "dlPlat_hybrid",
+        subKey: "dlSub_hybrid",
+        ext: "ZIP",
+        match: (n) => /hybrid.*\.zip$/i.test(n),
+        fallbackFile: (v) => `Booboink-v${v}-Hybrid-PC.zip`,
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg>',
+      },
+      {
+        id: "docker",
+        nameKey: "dlPlat_docker",
+        subKey: "dlSub_docker",
+        ext: "ZIP",
+        match: (n) => /docker.*\.zip$/i.test(n),
+        fallbackFile: (v) => `Booboink-v${v}-Docker.zip`,
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="0.8" fill="currentColor"/><circle cx="7" cy="16.5" r="0.8" fill="currentColor"/></svg>',
+      },
+    ];
+
+    const fmtMb = (bytes) => {
+      const n = Number(bytes) || 0;
+      if (n <= 0) return "";
+      const mb = n / (1024 * 1024);
+      return `${mb >= 10 ? mb.toFixed(1) : mb.toFixed(2)} MB`;
+    };
+
+    const REL_CACHE_KEY = "booboink_web_releases_v1";
+    let releaseData = {
+      version: getCurrentVersion(),
+      releaseUrl: releasesUrl,
+      assets: [],
+      fetchedAt: 0,
+    };
+
+    try {
+      const raw = localStorage.getItem(REL_CACHE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && p.version && Array.isArray(p.assets)) releaseData = p;
+      }
+    } catch {
+      // ignore
+    }
+
+    function resolveAsset(spec) {
+      const ver = releaseData.version || getCurrentVersion();
+      const hit = (releaseData.assets || []).find((a) => spec.match(a.name || ""));
+      if (hit?.url) {
+        return { url: hit.url, sizeTxt: fmtMb(hit.size) || spec.ext, filename: hit.name };
+      }
+      const fname = spec.fallbackFile(ver);
+      return {
+        url: `https://github.com/${UPDATE_REPO}/releases/download/v${ver}/${fname}`,
+        sizeTxt: spec.ext,
+        filename: fname,
+      };
+    }
+
+    function resolveWebserverUrl() {
+      const ver = releaseData.version || getCurrentVersion();
+      const hit = (releaseData.assets || []).find((a) => /webserver.*\.zip$/i.test(a.name || ""));
+      if (hit?.url) return { url: hit.url, sizeTxt: fmtMb(hit.size) };
+      return { url: `https://github.com/${UPDATE_REPO}/releases/download/v${ver}/Booboink-v${ver}-Webserver.zip`, sizeTxt: "" };
+    }
+
+    const modalGrid = document.getElementById("dl-modal-grid");
+    const sysGrid = document.getElementById("web-dl-grid");
+    const modalVer = document.getElementById("dl-modal-ver");
+    const modalIos = document.getElementById("dl-modal-ios");
+    const modalWebLink = document.getElementById("dl-modal-webserver");
+    const modalAllLink = document.getElementById("dl-modal-all");
+    const sysWebLink = document.getElementById("btn-web-dl-webserver");
+    const sysAllLink = document.getElementById("btn-web-dl-all");
+
+    function renderGridInto(container) {
+      if (!container) return;
+      container.innerHTML = "";
+      for (const spec of PLATFORM_SPECS) {
+        const res = resolveAsset(spec);
+        const isRec = spec.id === platKey;
+        const a = document.createElement("a");
+        a.className = "dl-plat-card" + (isRec ? " is-rec" : "");
+        a.href = res.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.setAttribute("download", res.filename);
+        a.innerHTML = `
+          <div class="dl-plat-top">
+            <span class="dl-plat-ico" aria-hidden="true">${spec.icon}</span>
+            <span class="dl-plat-name">${t(spec.nameKey)}</span>
+            ${isRec ? `<span class="dl-rec-badge">${t("dlRecommended")}</span>` : ""}
+          </div>
+          <div class="dl-plat-sub">${t(spec.subKey)}</div>
+          <div class="dl-plat-foot">
+            <span class="dl-plat-meta">${res.sizeTxt}</span>
+            <span class="dl-plat-go" aria-hidden="true">&#8595; ${t("updDownload")}</span>
+          </div>
+        `;
+        container.appendChild(a);
+      }
+    }
+
+    function renderAllDownloadViews() {
+      const ver = releaseData.version || getCurrentVersion();
+      if (modalVer) modalVer.textContent = `v${ver}`;
+      renderGridInto(modalGrid);
+      renderGridInto(sysGrid);
+      if (modalIos) modalIos.classList.toggle("is-rec", platKey === "ios");
+
+      const webRes = resolveWebserverUrl();
+      const webLbl = webRes.sizeTxt ? `${t("dlWebserverZip")} (${webRes.sizeTxt})` : t("dlWebserverZip");
+      if (modalWebLink) {
+        modalWebLink.href = webRes.url;
+        modalWebLink.textContent = webLbl;
+      }
+      if (sysWebLink) {
+        sysWebLink.href = webRes.url;
+        sysWebLink.textContent = webLbl;
+      }
+      const relUrl = releaseData.releaseUrl || releasesUrl;
+      if (modalAllLink) modalAllLink.href = relUrl;
+      if (sysAllLink) sysAllLink.href = relUrl;
+    }
+
+    let fetchingRel = false;
+    async function refreshPublicReleaseAssets() {
+      if (fetchingRel) return;
+      if (Date.now() - (releaseData.fetchedAt || 0) < CACHE_TTL_MS && releaseData.assets?.length) return;
+      fetchingRel = true;
+      try {
+        const resp = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
+          headers: { Accept: "application/vnd.github+json" },
+          cache: "no-store",
+        });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const tag = String(data.tag_name || "").replace(/^v/i, "").trim();
+        const assets = (Array.isArray(data.assets) ? data.assets : [])
+          .filter((a) => a?.name && a?.browser_download_url)
+          .map((a) => ({ name: String(a.name), url: String(a.browser_download_url), size: Number(a.size || 0) }));
+        if (tag && assets.length) {
+          releaseData = {
+            version: tag,
+            releaseUrl: String(data.html_url || releasesUrl),
+            assets,
+            fetchedAt: Date.now(),
+          };
+          try { localStorage.setItem(REL_CACHE_KEY, JSON.stringify(releaseData)); } catch { /* ignore */ }
+          renderAllDownloadViews();
+        }
+      } catch {
+        // silent fallback to versioned direct download URLs
+      } finally {
+        fetchingRel = false;
+      }
+    }
+
+    function setDlModalOpen(open) {
+      const want = Boolean(open);
+      if (dlModal) {
+        dlModal.classList.toggle("open", want);
+        dlModal.setAttribute("aria-hidden", String(!want));
+      }
+      if (dlModalBackdrop) dlModalBackdrop.classList.toggle("open", want);
+      if (dlTopBtn) dlTopBtn.setAttribute("aria-expanded", String(want));
+      if (want) {
+        if (dlBanner) dlBanner.hidden = true;
+        renderAllDownloadViews();
+        refreshPublicReleaseAssets();
+      }
+    }
+
+    if (dlTopBtn) {
+      dlTopBtn.hidden = false;
+      dlTopBtn.addEventListener("click", () => setDlModalOpen(!dlModal?.classList.contains("open")));
+    }
+    if (dlSec) dlSec.hidden = false;
+    document.getElementById("dl-modal-close")?.addEventListener("click", () => setDlModalOpen(false));
+    dlModalBackdrop?.addEventListener("click", () => setDlModalOpen(false));
+    addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && dlModal?.classList.contains("open")) setDlModalOpen(false);
+    });
+
+    // Subtle dismissible top banner pointing straight to the multi-platform Download Hub
     const bTitle = document.getElementById("dl-banner-title");
     const bSub = document.getElementById("dl-banner-sub");
     const bBtn = document.getElementById("dl-banner-btn");
     const bClose = document.getElementById("dl-banner-close");
-    const dlCardBtn = document.getElementById("btn-web-dl-primary");
-    const dlAllBtn = document.getElementById("btn-web-dl-all");
-    const dlCardDesc = document.getElementById("web-dl-desc");
-
-    const titleKey = `webDlTitle_${platKey}`;
-    const subKey = `webDlSub_${platKey}`;
-    const btnKey = `webDlBtn_${platKey}`;
-
-    if (bTitle) bTitle.textContent = t(titleKey);
-    if (bSub) bSub.textContent = t(subKey);
+    if (bTitle) bTitle.textContent = t("webDlBannerTitle");
+    if (bSub) bSub.textContent = t("webDlBannerSub");
     if (bBtn) {
-      bBtn.textContent = t(btnKey);
-      bBtn.addEventListener("click", () => openExternal(releasesUrl));
+      bBtn.textContent = t("webDlBannerBtn");
+      bBtn.addEventListener("click", () => setDlModalOpen(true));
     }
-    if (dlSec) dlSec.hidden = false;
-    if (dlCardDesc) dlCardDesc.textContent = t("webDlCardDesc");
-    if (dlCardBtn) {
-      dlCardBtn.textContent = t(btnKey);
-      dlCardBtn.addEventListener("click", () => openExternal(releasesUrl));
-    }
-    dlAllBtn?.addEventListener("click", () => openExternal(releasesUrl));
 
     const DL_DISMISS_KEY = "booboink_web_dl_dismissed_v1";
     const DISMISS_TTL_MS = 14 * 24 * 60 * 60 * 1000;
@@ -544,15 +756,19 @@ export function initUpdater() {
       try { localStorage.setItem(DL_DISMISS_KEY, String(Date.now() + DISMISS_TTL_MS)); } catch { /* ignore */ }
     });
 
+    renderAllDownloadViews();
+    setTimeout(() => refreshPublicReleaseAssets(), 1600);
+
     if (dlBanner && Date.now() > dismissedUntil) {
       setTimeout(() => {
-        if (dlBanner) dlBanner.hidden = false;
-      }, 2200);
+        if (dlBanner && !dlModal?.classList.contains("open")) dlBanner.hidden = false;
+      }, 2400);
     }
     return;
   } else {
     if (dlSec) dlSec.hidden = true;
     if (dlBanner) dlBanner.hidden = true;
+    if (dlTopBtn) dlTopBtn.hidden = true;
   }
 
   if (verEl) verEl.textContent = `v${getCurrentVersion()} · ${detectClientPlatform()}`;
