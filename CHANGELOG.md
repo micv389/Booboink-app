@@ -1,5 +1,13 @@
 # Verlauf / Changelog
 
+## v2.8.1 (01.01.2027)
+
+### Deutsch
+- **Android-Build-Fix (`MainActivity.java`):** Fehlendes `import android.os.Environment;` für den nativen Screenshot-Galerie-Export ergänzt.
+
+### English
+- **Android Build Fix (`MainActivity.java`):** Added missing `import android.os.Environment;` required for native MediaStore screenshot export.
+
 ## v2.8.0 (01.01.2027)
 
 ### Deutsch
