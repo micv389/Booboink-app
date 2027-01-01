@@ -1,5 +1,25 @@
 # Verlauf / Changelog
 
+## v2.6.0 (01.01.2027)
+
+### Deutsch
+- **Realistische 3D-Anatomie & Pendel-Physik im geheimen Mann-Modus (`male.js`, `physics.js`, `figures.js`):**
+  - Kompletter Neuaufbau der männlichen 3D-Vorderansicht: statt einer spitzen Einzelbeule wird die Anatomie jetzt zweistufig von innen nach außen modelliert — natürlich nach unten fallender Penis-Schaft/Eichel über einem weich abgerundeten, tiefer hängenden Hodensack dazwischen, darüber eine mehrstufige elastische Stoff-Draperie ohne spitze Kanten oder harte Schattenlinien.
+  - **2-Bone-Hängephysik ohne Mittel-Falte (`bulge_shaft` + `bulge_sac`):** Schaft und tiefer hängender Hodensack schwingen gekoppelt, aber leicht phasenversetzt wie ein echtes Pendel (inkl. Pendel-Roll beim seitlichen Schwingen, Gravitations-Hang und gemeinsamem Ziehen/Halten/Zurückschnalzen).
+  - **Wieder-Sperren beim Deaktivieren (`main.js`):** Wird der Schalter *Mann-Modus* in den Einstellungen ausgeschaltet, verschwinden sowohl der Button auf der Hauptseite als auch der Schalter unter *Optionen* wieder komplett und müssen erneut per 7×-Tippen freigeschaltet werden.
+- **Vollständige Zweisprachigkeit Deutsch / Englisch ohne Sprachmix (`i18n.js`, `index.html`, `main.js`, `totals.js`, `race.js`, `modes.js`, `updater.js`):**
+  - Neuer kompakter **`DE | EN`**-Umschalter unten links auf der Hauptseite sowie Sprachwahl in den Einstellungen.
+  - 100 % getrennte deutsche (*Brüste*, *Po*, *Mann*, *Wackler*, alle Dropdowns, Filter, Länder-Rennen, Updater & Info) und englische (*Boobies*, *Booty*, *Man*, *Jiggles*, alle Optionen) Oberfläche mit sofortigem Live-Wechsel ohne Neustart.
+
+### English
+- **Realistic 3D Male Anatomy & Hanging Pendulum Physics (`male.js`, `physics.js`, `figures.js`):**
+  - Rebuilt the secret male front model from the inside out: downward-draping rounded shaft & glans resting naturally over a softer lower-hanging scrotal pouch, wrapped in a multi-pass stretched elastic fabric drape envelope (zero tent-cone shape, zero harsh creases).
+  - **Two-part hanging physics (`bulge_shaft` + `bulge_sac`):** Eliminates center-line pinching; shaft and lower pouch swing smoothly with natural pendulum roll, out-of-phase hang lag, and coupled grab-hold-release.
+  - **Auto re-lock on disable (`main.js`):** Turning off Man Mode in Settings hides both the main button and the option toggle immediately, requiring the 7-tap unlock again.
+- **Complete German & English Localization (`i18n.js`, `index.html`, `main.js`, `totals.js`, `race.js`, `modes.js`, `updater.js`):**
+  - Added a compact **`DE | EN`** switch button on the bottom-left HUD plus language selector in Settings.
+  - Live instant switching across all figure buttons (*Brüste/Po/Mann* vs *Boobies/Booty/Man*), counters, dropdowns, shader filters, 24h race bar, updater, and dialogs with zero mixed language strings.
+
 ## v2.5.0 (01.01.2027)
 
 ### Deutsch
