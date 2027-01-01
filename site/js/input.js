@@ -1,12 +1,17 @@
-// Booboink Universal Edition · micv389 · v2.3.0 — Fork von SlimeCodex/Booboink (MIT)
-// Motion sensor (native Android bridge or devicemotion), smooth spring dragging, and 2-finger 3D soft-poke denting.
+// Booboink Universal Edition · micv389 · v2.4.0 — Fork von SlimeCodex/Booboink (MIT)
+// Motion sensor, hybrid elastic grab-hold-release + lively fast-swipe dragging, and 2-finger 3D soft-poke denting.
 import * as THREE from "three";
-import { clearPokes, drive, getFigureSize, nudge, pokeSpring, releasePoke, setPoke, springs } from "./physics.js";
+import {
+  clearPokes, drive, getFigureSize, holdSpring, nudge, pokeSpring,
+  releaseAllHolds, releaseHold, releasePoke, setPoke, springs,
+} from "./physics.js";
 import { GRAVITY } from "./shared.js";
 import { camera, metresPerPixel, view } from "./stage.js";
 
 const SHAKE_GAIN = 1.5, TILT_GAIN = 0.35, GRAVITY_BLEND = 0.04;
-const DRAG_GAIN = 6.0, DRAG_MEMORY_MS = 1000;
+const DRAG_GAIN = 5.4, DRAG_MEMORY_MS = 1000;
+const UI_IGNORE = "button, a, input, select, label, dialog, summary, #settings-sheet, #settings-backdrop, #gear-btn, #top-right-bar, #online-toggle-btn, #bottom-bar, #quick-controls, #counters, #race-bar, #race-my-card, #update-toast";
+
 let grip = { reach: 0, top: Infinity };
 let activeModel = null, activeBody = null;
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
@@ -27,7 +32,6 @@ export function setSensitivity(mult) {
 export function setInputModel(model) {
   activeModel = model;
   activeBody = model?.getObjectByName("body") ?? null;
-  // Ensure generous bounds so raycasting hits even at XXL (175%) dynamic bone scale
   if (activeBody) {
     if (!activeBody.boundingSphere) activeBody.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0.08), 0.50);
     else activeBody.boundingSphere.radius = Math.max(activeBody.boundingSphere.radius, 0.50);
@@ -35,6 +39,7 @@ export function setInputModel(model) {
     else activeBody.boundingBox.expandByScalar(0.25);
   }
   clearPokes();
+  releaseAllHolds();
 }
 
 const pull = new URLSearchParams(location.search).get("pull");
@@ -90,6 +95,7 @@ export function resetGrip(figureGrip) {
   slotOwner[0] = null;
   slotOwner[1] = null;
   clearPokes();
+  releaseAllHolds();
   draggedAt = -Infinity;
   grip = figureGrip;
 }
@@ -110,7 +116,7 @@ export function dragging() {
 function springAt(x, y) {
   if ((innerHeight / 2 - y) * metresPerPixel + view.centre.y >= grip.top) return null;
   const sz = getFigureSize();
-  const reachMult = THREE.MathUtils.clamp(0.78 + 0.30 * sz, 0.80, 1.35);
+  const reachMult = THREE.MathUtils.clamp(0.80 + 0.28 * sz, 0.82, 1.35);
   let best = null, reach = (grip.reach * reachMult) / metresPerPixel;
   for (const s of springs) {
     s.bone.getWorldPosition(point).project(camera);
@@ -160,7 +166,7 @@ function freeSlot(pointerId) {
 }
 
 addEventListener("pointerdown", (e) => {
-  if (e.target.closest?.("button, a, input, label, dialog, #settings-sheet, #settings-backdrop, #gear-btn, #bottom-bar, #counters, #update-toast, summary")) return;
+  if (e.target.closest?.(UI_IGNORE)) return;
   const spring = springAt(e.clientX, e.clientY);
   const slot = allocSlot(e.pointerId);
   const hit = raycastBody(e.clientX, e.clientY);
@@ -168,13 +174,26 @@ addEventListener("pointerdown", (e) => {
     setPoke(slot, hit.localPos, hit.localNorm, 1.0);
   }
   if (spring && hit) {
-    pokeSpring(spring, hit.worldPoint, 1.0);
+    pokeSpring(spring, hit.worldPoint, 0.85);
   }
-  held.set(e.pointerId, { spring, slot, x: e.clientX, y: e.clientY });
+  held.set(e.pointerId, {
+    spring,
+    slot,
+    x: e.clientX,
+    y: e.clientY,
+    startX: e.clientX,
+    startY: e.clientY,
+    baseOffX: spring ? spring.x.x : 0,
+    baseOffY: spring ? spring.x.y : 0,
+    lastMoveAt: performance.now(),
+    isHolding: false,
+  });
 });
 
 for (const type of ["pointerup", "pointercancel"]) {
   addEventListener(type, (e) => {
+    const finger = held.get(e.pointerId);
+    if (finger?.spring) releaseHold(finger.spring);
     held.delete(e.pointerId);
     freeSlot(e.pointerId);
   });
@@ -183,13 +202,35 @@ for (const type of ["pointerup", "pointercancel"]) {
 addEventListener("pointermove", (e) => {
   const finger = held.get(e.pointerId);
   if (!finger) return;
+  const now = performance.now();
   const dx = e.clientX - finger.x;
   const dy = e.clientY - finger.y;
+  const dtMs = Math.max(4, now - finger.lastMoveAt);
+  const speedPxPerSec = (Math.hypot(dx, dy) / dtMs) * 1000;
+
   if (finger.spring) {
-    draggedAt = performance.now();
-    const gain = metresPerPixel * DRAG_GAIN;
-    nudge(finger.spring, dx * gain, -dy * gain);
+    draggedAt = now;
+    const totalDx = (e.clientX - finger.startX) * metresPerPixel;
+    const totalDy = (finger.startY - e.clientY) * metresPerPixel;
+    const totalDist = Math.hypot(totalDx, totalDy);
+
+    if (speedPxPerSec > 1150) {
+      if (finger.isHolding) {
+        releaseHold(finger.spring);
+        finger.isHolding = false;
+      }
+      const gain = metresPerPixel * DRAG_GAIN;
+      nudge(finger.spring, dx * gain, -dy * gain);
+    } else {
+      if (totalDist > 0.0025 || finger.isHolding) {
+        finger.isHolding = true;
+        holdSpring(finger.spring, finger.baseOffX + totalDx * 0.92, finger.baseOffY + totalDy * 0.92);
+      }
+      const gain = metresPerPixel * (DRAG_GAIN * 0.35);
+      nudge(finger.spring, dx * gain, -dy * gain);
+    }
   }
+
   if (finger.slot >= 0) {
     const hit = raycastBody(e.clientX, e.clientY);
     if (hit) {
@@ -203,4 +244,5 @@ addEventListener("pointermove", (e) => {
   sweep?.(e.pointerId, finger.x, finger.y, e.clientX, e.clientY);
   finger.x = e.clientX;
   finger.y = e.clientY;
+  finger.lastMoveAt = now;
 });
