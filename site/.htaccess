@@ -25,8 +25,8 @@ Options -Indexes
   </FilesMatch>
 </IfModule>
 
-# Schutz der JSON-Datendatei des 24h-Länder-Rennens vor direktem Browser-Zugriff
-<FilesMatch "^(race_data\.json|.*\.(lock|tmp))$">
+# Schutz aller Datenbank-, Cache- und Lock-Dateien des 24h-Länder-Rennens vor direktem Browser-Zugriff
+<FilesMatch "^(race_data\.json|race_rates\.json|race_public\.json|race\.sqlite.*|race\.lock|.*\.(lock|tmp|sqlite|sqlite-wal|sqlite-shm))$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
