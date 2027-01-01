@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.7.4 (01.01.2027)
+
+### Deutsch
+- **Brustgrößen-Skalierung komplett überarbeitet — Hybrid aus nativer Bone-Skalierung & exakter `body.py`-SDF-Geometrie (`morph.js`, `physics.js`, `main.js`):**
+  - **Größer (`100 % – 175 %`):** Nutzt wieder die weiche, nahtlose GPU-Bone-Skalierung aus `v2.3.0` — garantiert runde, volle 3D-Formen nach allen Seiten ohne Kanten, ohne Quetschfalten im Dekolleté und ohne Absätze am oberen Ansatz (inkl. sanft mitziehender Kamera/Vignette).
+  - **Kleiner (`35 % – 99 %`):** Projiziert `body`, Bikini-Cups und Träger zweistufig (`68 %` & `35 %`) exakt auf das analytische `body.py`-SDF mit kleinerer Brustgeometrie und neu berechneter echter Per-Vertex-Umgebungsverdeckung (AO) — komplett ohne Doppel-Falte unter dem Bikini, ohne harte Kanten oben und mit perfekt bündig sitzender Kleidung.
+
+### English
+- **Overhauled Breast Resizing — Hybrid Native Bone Scaling & Exact `body.py` SDF Projection (`morph.js`, `physics.js`, `main.js`):**
+  - **Larger sizes (`100% – 175%`):** Restored the smooth native GPU bone scaling from `v2.3.0` for natural, round, volumetric growth across all axes with zero upper-chest ridges or cleavage pinching, paired with gentle automatic camera framing.
+  - **Smaller sizes (`35% – 99%`):** Two-stage exact `body.py` SDF surface projection (`68%` & `35%`) with recomputed per-vertex occlusion AO across skin, cups, bands, and ties — completely eliminating under-cup folds, upper ledges, and dark crease artifacts.
+
 ## v2.7.3 (01.01.2027)
 
 ### Deutsch
