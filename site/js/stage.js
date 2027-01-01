@@ -99,13 +99,13 @@ export const view = { centre: TARGET, half: new THREE.Vector2() };
 // Where the figure fades out toward the edges, for the shaders in look.js: the centre and the two radii of an
 // ellipse, in pixels of the canvas.
 export const fade = { value: new THREE.Vector4() };
-let zoom = 1, zoomGoal = 1;
+let zoom = 1, zoomGoal = 1, frameScale = 1;
 
 // The camera stays put and the lens narrows to zoom, so the perspective does not distort up close.
 function frame() {
   const h = innerHeight, wide = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), t = wide / zoom;
   camera.aspect = innerWidth / h;
-  const d = Math.max(fit.height / 2 / wide, fit.width / 2 / (wide * camera.aspect));
+  const d = Math.max((fit.height * frameScale) / 2 / wide, (fit.width * frameScale) / 2 / (wide * camera.aspect));
   camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(t));
   camera.position.set(TARGET.x, TARGET.y + CAMERA_RAISE, TARGET.z + d);
   camera.lookAt(TARGET);
@@ -113,8 +113,8 @@ function frame() {
   view.half.set(d * wide * camera.aspect, d * wide);
   metresPerPixel = 2 * d * t / h;
   const reach = renderer.getPixelRatio() / metresPerPixel;
-  fade.value.set(innerWidth * renderer.getPixelRatio() / 2, h * renderer.getPixelRatio() / 2, FADE_W * reach,
-                 fadeHeight * reach);
+  fade.value.set(innerWidth * renderer.getPixelRatio() / 2, h * renderer.getPixelRatio() / 2, FADE_W * frameScale * reach,
+                 fadeHeight * frameScale * reach);
 }
 
 function resize() {
@@ -125,11 +125,19 @@ addEventListener("resize", resize);
 resize();
 
 // frame is a figure's entry of that name in figures.js.
-export function frameModel(frame) {
+export function frameModel(frame, scale = 1) {
   fit = frame;
+  frameScale = THREE.MathUtils.clamp(Number(scale) || 1, 1, 1.25);
   TARGET.y = fit.centre;
   fadeHeight = fit.fade;
   resize();
+}
+
+export function setFrameScale(scale) {
+  const next = THREE.MathUtils.clamp(Number(scale) || 1, 1, 1.25);
+  if (Math.abs(next - frameScale) < 0.002) return;
+  frameScale = next;
+  frame();
 }
 
 export function zoomBy(factor) {
