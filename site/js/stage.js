@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.9 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.0 — Fork von SlimeCodex/Booboink (MIT)
 // The stage: renderer, lights, camera framing, and selectable 5-tier performance/quality scaling.
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -22,7 +22,7 @@ export const QUALITY_TIERS = [
   { key: "ultra",  pixelRatio: 2.0,  shadows: true,  shadowSize: 2048, env: true,  substepHz: 240 },
   { key: "high",   pixelRatio: 1.5,  shadows: true,  shadowSize: 1024, env: true,  substepHz: 240 },
   { key: "medium", pixelRatio: 1.0,  shadows: false, shadowSize: 512,  env: true,  substepHz: 150 },
-  { key: "low",    pixelRatio: 0.75, shadows: false, shadowSize: 512,  env: false, substepHz: 120 },
+  { key: "low",    pixelRatio: 0.75, shadows: false, shadowSize: 512,  env: true,  substepHz: 120 },
 ];
 const TIER_BY_KEY = { ultra: 0, high: 1, medium: 2, low: 3 };
 const LOWEST_QUALITY = QUALITY_TIERS.length - 1;
