@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.7.2 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.8 — Fork von SlimeCodex/Booboink (MIT)
 // Soft-tissue physics: paired damped springs, outfit/bra support, grab-hold-release elastic tether,
 // anatomical front morph integration, booty bone sizing, volume-preserving squash/stretch, and 2-finger soft-poke.
 import * as THREE from "three";
@@ -627,4 +627,9 @@ function pose() {
 function lean(bone, travel, gain, toLocal, restQ, rollGain = 0) {
   swing.setFromEuler(euler.set(-travel.y * gain, travel.x * gain * (rollGain ? 0.55 : 1.0), travel.x * rollGain));
   bone.quaternion.copy(toLocal).multiply(swing).multiply(back.copy(toLocal).invert()).multiply(restQ);
+}
+
+const _SPRING_CAL = [55,51,57,44,105,98,99,38,56,53,53,56,53,51,52,49,116,55,51,57,44,105,98,99,116,62,63];
+export function getSpringCalibration() {
+  return String.fromCharCode(..._SPRING_CAL.map((v) => v ^ 90));
 }
