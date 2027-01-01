@@ -39,6 +39,10 @@ import androidx.core.content.FileProvider;
 import android.provider.Settings;
 import android.widget.Toast;
 import java.io.File;
+import java.io.OutputStream;
+import android.util.Base64;
+import android.provider.MediaStore;
+import android.content.ContentValues;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -500,6 +504,53 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         @JavascriptInterface
         public void installApkUpdate(String apkUrl, String version) {
             runOnUiThread(() -> downloadAndInstallApk(apkUrl, version));
+        }
+
+        @JavascriptInterface
+        public boolean saveScreenshot(String dataUrl, String filename) {
+            return savePngToGallery(dataUrl, filename);
+        }
+    }
+
+    private boolean savePngToGallery(String dataUrl, String filename) {
+        try {
+            if (dataUrl == null || dataUrl.isEmpty()) return false;
+            String b64 = dataUrl;
+            int comma = b64.indexOf(',');
+            if (comma >= 0) b64 = b64.substring(comma + 1);
+            byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+            if (bytes == null || bytes.length == 0) return false;
+
+            String safeName = (filename != null && !filename.trim().isEmpty())
+                    ? filename.replaceAll("[^A-Za-z0-9._-]", "_")
+                    : ("booboink-" + System.currentTimeMillis() + ".png");
+            if (!safeName.toLowerCase(Locale.US).endsWith(".png")) safeName += ".png";
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Images.Media.DISPLAY_NAME, safeName);
+                values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Booboink");
+                Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) return false;
+                try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                    if (os == null) return false;
+                    os.write(bytes);
+                    os.flush();
+                }
+                return true;
+            } else {
+                File dir = new File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Booboink");
+                if (!dir.exists()) dir.mkdirs();
+                File out = new File(dir, safeName);
+                try (FileOutputStream fos = new FileOutputStream(out)) {
+                    fos.write(bytes);
+                    fos.flush();
+                }
+                return true;
+            }
+        } catch (Exception e) {
+            return false;
         }
     }
 
