@@ -1,11 +1,12 @@
-// Booboink Universal Edition · micv389 · v2.8.10 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.0 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { attachAnatomy, pulseNipples, refreshAnatomy, syncFrontAnatomyAnchors, updateAnatomy } from "./anatomy.js";
-import { BACKGROUNDS, getBackgroundConfig, initBackgroundCanvas, paintBackdrop, setBackground } from "./backgrounds.js";
+import { BACKGROUNDS, getBackgroundConfig, initBackgroundCanvas, paintBackdrop, setBackground, setBackgroundAnimated, tickBackground } from "./backgrounds.js";
+import { SEASON_EFFECTS, effectGroup, setSeasonEffect, shakeSeasonEffects, updateSeasonEffects } from "./effects.js";
 import { advanceCloth, fitCloth } from "./cloth.js";
 import { addBoink, addJiggle, onCountsChange, resetCounts, setCountersVisible } from "./totals.js";
 import { FIGURES } from "./figures.js";
@@ -30,11 +31,11 @@ import { DEFAULT_ONLINE_SERVER, HOSTED_WEB, settings, saveSettings } from "./set
 import { arrive, setBreathingEnabled, setDanceEnabled, setShimmyEnabled, shimmy, triggerHop, triggerShake } from "./shimmy.js";
 import {
   OFF, camera, easeZoom, frameModel, getActiveQualityTier, getZoom,
-  renderer, scene, setFadeStrength, setFrameScale, setQualityMode, setStageShift, setStudioLights, setZoom,
+  quality, renderer, scene, setFadeStrength, setFrameScale, setQualityMode, setStageShift, setStudioLights, setZoom,
 } from "./stage.js";
 import { dress, ornaments, swingBell } from "./christmas.js";
 import { fall, shakeSnow, startSnow } from "./snow.js";
-import { isSoundSupported, playBoink, ringBell, setSoundEnabled } from "./sound.js";
+import { isSoundSupported, playBoink, ringBell, setDanceMusicEnabled, setSoundEnabled } from "./sound.js";
 import { initUpdater } from "./updater.js";
 
 const MAX_FRAME_S = 0.05, HAPTIC_MS = 12, LOADED_SHARE = 0.95;
@@ -207,6 +208,9 @@ function syncSceneDecorations() {
     snowGroup.visible = false;
   }
 
+  if (!effectGroup.parent) scene.add(effectGroup);
+  setSeasonEffect(settings.seasonFx, studio);
+
   refreshAnatomy(settings, studio);
 }
 
@@ -331,9 +335,17 @@ function applyThemePreset(themeKey) {
   settings.theme = themeKey in THEMES ? themeKey : "standard";
   settings.snow = Boolean(cfg.defaultSnow);
   settings.bunnyTail = Boolean(cfg.bunnyTail);
+  settings.devilTail = Boolean(cfg.devilTail);
   settings.finish = "auto";
   if (cfg.defaultPattern) settings.pattern = cfg.defaultPattern;
   if (cfg.defaultColor) settings.color = cfg.defaultColor;
+  if (cfg.defaultBg && cfg.defaultBg in BACKGROUNDS) {
+    settings.background = cfg.defaultBg;
+    setBackground(settings.background);
+  }
+  if (cfg.defaultFx && cfg.defaultFx in SEASON_EFFECTS) {
+    settings.seasonFx = cfg.defaultFx;
+  }
 }
 
 function applyAutoSeasonIfEnabled(forceSyncUI = false) {
@@ -368,6 +380,7 @@ onMaleMorphApplied((model, sz) => {
 // Initialize background canvas, detail uniforms & persisted settings
 initBackgroundCanvas();
 setBackground(settings.background);
+setBackgroundAnimated(settings.bgAnim);
 syncDetailUniforms(settings);
 setPhysicsProfile(settings.physicsProfile);
 setFigureSize("front", settings.breastSize, true);
@@ -377,6 +390,7 @@ setSensitivity(settings.sensitivity);
 setShimmyEnabled(settings.shimmy);
 setBreathingEnabled(settings.breathing);
 setDanceEnabled(settings.danceMode);
+setDanceMusicEnabled(settings.danceMode);
 setCountersVisible(settings.showCounters);
 setFpsVisible(settings.showFps);
 applyLightingForScene();
@@ -457,7 +471,10 @@ const zoomLabel = document.getElementById("zoom-value");
 const zoomOutBtn = document.getElementById("zoom-out");
 const zoomResetBtn = document.getElementById("zoom-reset");
 const zoomInBtn = document.getElementById("zoom-in");
+const selSeasonFx = document.getElementById("sel-season-fx");
+const toggleBgAnim = document.getElementById("opt-bganim");
 const toggleBunnyTail = document.getElementById("opt-bunnytail");
+const toggleDevilTail = document.getElementById("opt-deviltail");
 const toggleSnow = document.getElementById("opt-snow");
 const toggleSound = document.getElementById("opt-sound");
 const soundRow = document.getElementById("row-sound");
@@ -729,6 +746,7 @@ function syncAllDropdowns() {
   if (selMaleCut) selMaleCut.value = settings.maleCut;
   if (selPattern) selPattern.value = settings.pattern;
   if (selFinish) selFinish.value = settings.finish;
+  if (selSeasonFx) selSeasonFx.value = settings.seasonFx;
   refreshCustomPickers();
 }
 
@@ -738,6 +756,8 @@ function setAutoSeasonEnabled(nextOn) {
     applyAutoSeasonIfEnabled(false);
     if (toggleSnow) toggleSnow.checked = settings.snow;
     if (toggleBunnyTail) toggleBunnyTail.checked = settings.bunnyTail;
+    if (toggleDevilTail) toggleDevilTail.checked = settings.devilTail;
+    syncBackgroundCards();
     syncAllDropdowns();
     syncColorSwatches();
     syncPresetCards();
@@ -757,6 +777,8 @@ function checkSeasonTick() {
     applyThemePreset(activeSeasonEvent.theme);
     if (toggleSnow) toggleSnow.checked = settings.snow;
     if (toggleBunnyTail) toggleBunnyTail.checked = settings.bunnyTail;
+    if (toggleDevilTail) toggleDevilTail.checked = settings.devilTail;
+    syncBackgroundCards();
     syncAllDropdowns();
     syncColorSwatches();
     syncPresetCards();
@@ -782,6 +804,8 @@ if (selTheme) {
     applyThemePreset(selTheme.value);
     if (toggleSnow) toggleSnow.checked = settings.snow;
     if (toggleBunnyTail) toggleBunnyTail.checked = settings.bunnyTail;
+    if (toggleDevilTail) toggleDevilTail.checked = settings.devilTail;
+    syncBackgroundCards();
     saveSettings();
     syncSeasonBannerUI();
     syncAllDropdowns();
@@ -990,12 +1014,14 @@ optDance?.addEventListener("change", () => {
   settings.danceMode = optDance.checked;
   saveSettings();
   setDanceEnabled(settings.danceMode);
+  setDanceMusicEnabled(settings.danceMode);
   syncDanceUI();
 });
 btnDanceQuick?.addEventListener("click", () => {
   settings.danceMode = !settings.danceMode;
   saveSettings();
   setDanceEnabled(settings.danceMode);
+  setDanceMusicEnabled(settings.danceMode);
   syncDanceUI();
 });
 btnHop?.addEventListener("click", () => triggerHop());
@@ -1022,6 +1048,7 @@ for (const b of qualityButtons) {
     saveSettings();
     setQualityMode(settings.qualityMode);
     syncQualityUI();
+    syncSceneDecorations();
   });
 }
 
@@ -1192,12 +1219,53 @@ quickZoomOutBtn?.addEventListener("click", () => { setZoom(getZoom() - 0.28); sy
 quickZoomInBtn?.addEventListener("click", () => { setZoom(getZoom() + 0.28); syncZoomUI(getZoom()); });
 
 // 9. Options & Sensor
+if (selSeasonFx) {
+  for (const [key, label] of Object.entries(SEASON_EFFECTS)) {
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = label;
+    selSeasonFx.appendChild(opt);
+  }
+  selSeasonFx.value = settings.seasonFx || "none";
+  selSeasonFx.addEventListener("change", () => {
+    settings.seasonFx = selSeasonFx.value;
+    saveSettings();
+    syncSceneDecorations();
+  });
+}
+
+if (toggleBgAnim) {
+  toggleBgAnim.checked = Boolean(settings.bgAnim);
+  toggleBgAnim.addEventListener("change", () => {
+    settings.bgAnim = toggleBgAnim.checked;
+    saveSettings();
+    setBackgroundAnimated(settings.bgAnim);
+  });
+}
+
 toggleBunnyTail.checked = settings.bunnyTail;
 toggleBunnyTail.addEventListener("change", () => {
   settings.bunnyTail = toggleBunnyTail.checked;
+  if (settings.bunnyTail && settings.devilTail) {
+    settings.devilTail = false;
+    if (toggleDevilTail) toggleDevilTail.checked = false;
+  }
   saveSettings();
   refreshAnatomy(settings, isStudio());
 });
+
+if (toggleDevilTail) {
+  toggleDevilTail.checked = Boolean(settings.devilTail);
+  toggleDevilTail.addEventListener("change", () => {
+    settings.devilTail = toggleDevilTail.checked;
+    if (settings.devilTail && settings.bunnyTail) {
+      settings.bunnyTail = false;
+      if (toggleBunnyTail) toggleBunnyTail.checked = false;
+    }
+    saveSettings();
+    refreshAnatomy(settings, isStudio());
+  });
+}
 
 toggleSnow.checked = settings.snow;
 toggleSnow.addEventListener("change", () => {
@@ -1370,6 +1438,10 @@ function syncOnlineControls(connState = null, msg = "") {
   if (onlineStatusTxt && msg) {
     onlineStatusTxt.textContent = msg;
   }
+  const onlineSummaryEl = document.getElementById("online-summary");
+  if (onlineSummaryEl) {
+    onlineSummaryEl.textContent = on ? (connState === "error" ? t("offlineErr") : t("online")) : t("offline");
+  }
   if (onlineServerInput && document.activeElement !== onlineServerInput) {
     const pIdx = location.pathname.lastIndexOf("/");
     const baseDir = pIdx >= 0 ? location.pathname.slice(0, pIdx + 1) : "/";
@@ -1458,6 +1530,7 @@ function syncLangUI() {
   relabelSelectOptions(selMaleCut, "maleCut");
   relabelSelectOptions(selPattern, "pattern");
   relabelSelectOptions(selFinish, "finish");
+  relabelSelectOptions(selSeasonFx, "seasonFx");
   refreshCustomPickers();
   for (const b of skinButtons) {
     const lbl = optionLabel("skinTone", b.dataset.skin, b.title);
@@ -1564,6 +1637,7 @@ onBoink((hard, speed) => {
 onJiggle(() => {
   addJiggle();
   if (settings.snow) shakeSnow();
+  shakeSeasonEffects(0.85);
 });
 
 let last = performance.now();
@@ -1593,6 +1667,8 @@ renderer.setAnimationLoop((now) => {
   if (snowGroup.parent && snowGroup.visible) {
     fall(dt);
   }
+  updateSeasonEffects(dt);
+  tickBackground(dt, quality >= 3);
   modes?.updateLook(elapsed);
   renderer.render(scene, camera);
   countFrame();
