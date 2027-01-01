@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.8.5 (01.01.2027)
+
+### Deutsch
+- **Wet Look natürlich & edel feinjustiert (`look.js`):**
+  - Deutlich reduzierte, organische Tropfendichte (~75 % weniger Tropfen) mit glatter Halbkugel-Wölbung statt grobem Griesel-Bump (`0,00042` statt `0,00145`).
+  - Glasklare, transparente Wasserperlen ohne milchig-weiße Flecken im Schatten: Der feine Lichtreflex erscheint jetzt gezielt nur auf lichtzugewandten Rundungen, kombiniert mit frischem, leicht feuchtem Tau-Schimmer (`clearcoat: 0,34`) und gemächlich abperlenden Spuren — klar getrennt vom warm-goldenen, komplett glatten **Oil Glow**.
+
+### English
+- **Refined, Natural Wet Look (`look.js`):**
+  - Reduced droplet density by ~75% with smooth spherical micro-dome relief (`0.00042` instead of `0.00145`) to remove visual grit.
+  - Crystal-clear translucent water beads with light-gated pinpoint glints (no pale dots in shadowed areas), gentle slow-gliding trails, and a fresh dewy sheen (`clearcoat: 0.34`) clearly distinct from warm, completely smooth **Oil Glow**.
+
 ## v2.8.4 (01.01.2027)
 
 ### Deutsch
