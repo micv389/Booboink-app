@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.9.5 (01.01.2027)
+
+### Deutsch
+- **Screenshot-Button repariert (`main.js`, `MainActivity.java`):**
+  - Behob einen Tippfehler beim Aufruf des Screenshot-Handlers (`optionLabel` statt `optLabel`), wodurch das Antippen des Kamera-Symbols auf Android, Desktop und Webserver ab sofort wieder sofort auslöst und das Bild inkl. Wasserzeichen speichert.
+  - Optimierter Android-MediaStore-Export (`IS_PENDING`-Freigabe nach Schreibabschluss), damit gespeicherte Screenshots in der Galerie sofort vollständig sichtbar sind.
+
+### English
+- **Fixed Screenshot Capture (`main.js`, `MainActivity.java`):**
+  - Fixed a typo in the screenshot click handler (`optionLabel` instead of `optLabel`) that prevented the camera button from triggering captures across Android, Desktop, and Web.
+  - Hardened Android MediaStore PNG export using `IS_PENDING` atomic publishing so captured images appear immediately in the system gallery.
+
 ## v2.9.4 (01.01.2027)
 
 ### Deutsch
