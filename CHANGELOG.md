@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.8.10 (01.01.2027)
+
+### Deutsch
+- **Realistischere 3D-Stoff-Proportionen & sanftere Größen-Skalierung:**
+  - Ersetzt die zu runde, kugelförmige vordere Stoff-Wölbung durch eine natürlich langgezogene, dezenter proportionierte 3D-Kontur mit glattem Übergang vom unteren Bauchansatz bis zum Schritt.
+  - Zurückhaltendere, stimmige Standardgröße (`100 %`) sowie harmonischere Abstufung von `40 %` (flach & sportlich) bis `185 %` (spürbar voller ohne unnatürliches Ausbeulen) samt nachjustierten Bewegungs-Ankern.
+
+### English
+- **More Realistic 3D Garment Proportions & Smoother Size Scaling:**
+  - Replaced the overly round front cloth contour with a naturally elongated, smoothly draped 3D silhouette transitioning seamlessly from the lower abdomen into the pouch.
+  - More understated, natural default sizing (`100%`) and well-proportioned progression from `40%` (sleek minimal) to `185%` (fuller without unnatural ballooning) with re-aligned motion anchors.
+
 ## v2.8.9 (01.01.2027)
 
 ### Deutsch
