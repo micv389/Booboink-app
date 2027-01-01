@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.4.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.5.0 — Fork von SlimeCodex/Booboink (MIT)
 // Persistent app settings stored in localStorage.
 const STORAGE_KEY = "booboink_settings_v12";
 
@@ -33,6 +33,10 @@ export const DEFAULTS = {
   physicsProfile: "natural",
   breastSize: 1.0,
   bootySize: 1.0,
+  bulgeSize: 1.0,
+  maleCut: "boxer",
+  secretUnlocked: false,
+  maleMode: false,
   areolaSize: "medium",
   nippleSize: "medium",
   nippleLength: "medium",
@@ -89,6 +93,8 @@ if (!settings.onlineServer || typeof settings.onlineServer !== "string") {
 }
 settings.breastSize = Math.min(1.75, Math.max(0.35, Number(settings.breastSize) || 1.0));
 settings.bootySize = Math.min(1.65, Math.max(0.50, Number(settings.bootySize) || 1.0));
+settings.bulgeSize = Math.min(1.85, Math.max(0.40, Number(settings.bulgeSize) || 1.0));
+if (!settings.secretUnlocked) settings.maleMode = false;
 
 export function saveSettings() {
   try {
