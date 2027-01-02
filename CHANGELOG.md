@@ -1,5 +1,43 @@
 # Verlauf / Changelog
 
+## v3.0.0 (02.01.2027) — Public Major Release
+
+### Deutsch
+- **NEU — Xiaomi Rückseitendisplay-Modus (Android-APK, ohne ADB, Shizuku oder Root) (`RearDevice.java`, `RearBrain.java`, `RearKeeperService.java`, `RearDisplayActivity.java`, `MainActivity.java`, `AndroidManifest.xml`):**
+  - **Unterstützte Geräte:** Automatische Geräte- und Zweitdisplay-Erkennung für **Xiaomi 17 Pro**, **Xiaomi 17 Pro Max**, **Xiaomi 18 Pro** und **Xiaomi 18 Pro Max** (auf allen anderen Geräten, PCs und der Website vollständig ausgeblendet).
+  - **Abgespeckte Live-3D-Ansicht hinten:** Zeigt auf dem Rückdisplay ausschließlich das 3D-Modell mit animierter Szene (stumm geschaltet, ohne HUD), reagiert über den eigenen Beschleunigungssensor live auf Wackeln, Schütteln und Tippen und pausiert WebGL sowie Sensor beim Abdunkeln/Ausschalten automatisch zum Akkusparen.
+  - **Auch bei gesperrtem Display aktiv:** Über `miui.rear.policy`, `FLAG_SHOW_WHEN_LOCKED` und den Vordergrund-Dienst (`RearKeeperService`) bleibt Booboink auch nach dem Sperren des Hauptdisplays hinten sichtbar — inklusive Erststart-Hinweis mit Direkt-Sprung zu den 3 HyperOS-Freigaben (*Über anderen Apps einblenden*, *Fenster im Hintergrund öffnen*, *Autostart*).
+  - **Kamerabereich aussparen & dynamischer Live-Zoom:** Standardmäßig aktive Kamera-Aussparung per `leftMargin` neben den linken Linsen, figur- und größenabhängiger Standard-Zoom sowie 1:1 Live-Sync aller Einstellungen und des Zooms von der Vorderseite.
+  - **Sauberes Beenden:** Beim Ausschalten gibt Booboink das Rückdisplay per `closeAndYield()` und `finishAndRemoveTask()` sofort wieder an die Standard-Anzeige oder deine aktive Rückdisplay-App frei.
+- **Globaler Anime-Look (2D-Cel-Shading) & 4 neue Anime-Welten (`look.js`, `anatomy.js`, `backgrounds.js`):**
+  - Umschaltbarer 2D-Anime-Look mit sauberer 2-Ton-Cel-Schattierung, handgezeichneten Konturlinien für Kleidung, X-Tape & Pasties sowie optimierten, lochfreien Unterbrust-Schatten beim Wackeln.
+  - Erweitert die Sammlung auf **38 Kostüme**, **14 Schnell-Looks** und **26 animierte Hintergründe** (inkl. *Klassenzimmer, Onsen, Schrein* und *Maid-Café*) mit exakter Szenen- und Effekt-Synchronisation.
+- **Optionaler 18+ / XXX-Modus mit Altersbestätigung (`settings.js`, `pickers.js`, `main.js`, `index.html`, `i18n.js`):**
+  - Explizite Kleidungs-Schnitte (*Ohne* oben/unten und *Cutout*) sind standardmäßig deaktiviert und lassen sich unter *System → Optionen* nach 18+-Bestätigung freischalten (mit **XXX**-Badges im Picker und sofortigem Zurücksetzen beim Ausschalten).
+- **Erweiterter & feiner Zoom (`stage.js`, `main.js`, `hud.js`, `index.html`):**
+  - Erweiterter Zoom-Bereich (`0,55x – 3,00x`) mit `0,01`-Schieberegler, magnetischem Einrasten bei `1,00x`, `0,10`-Tastenschritten, Doppelklick/`1x`-Reset sowie sauberem Mausrad-Zoom (ignoriert Scrollen in Menüs/Dialogen und synchronisiert Slider & Rückdisplay live).
+- **Physik-Feinschliff & Release-Härtung (`physics.js`, `input.js`, `MainActivity.java`, `RearDisplayActivity.java`, `README.md`, `README.en.md`):**
+  - NatuPy-inspirierte einseitige Zugbänder, größenabhängige Frequenzskalierung und Rotations-Trägheitskräfte.
+  - Touch-Schutz für `#rear-setup-modal` in `input.js` ergänzt, `#rear-setup-modal` in `body.rear-screen-mode` sauber ausgeblendet, Android-Versions-Fallbacks auf `3.0.0` aktualisiert und beide READMEs (DE/EN) komplett auf den `v3.0.0`-Funktionsumfang überarbeitet.
+
+### English
+- **NEW — Xiaomi Rear Display Mode (Android APK, No ADB, Shizuku, or Root) (`RearDevice.java`, `RearBrain.java`, `RearKeeperService.java`, `RearDisplayActivity.java`, `MainActivity.java`, `AndroidManifest.xml`):**
+  - **Supported Devices:** Automatic hardware and secondary-screen detection for **Xiaomi 17 Pro**, **Xiaomi 17 Pro Max**, **Xiaomi 18 Pro**, and **Xiaomi 18 Pro Max** (completely hidden on all other phones, desktops, and web browsers).
+  - **Clean Live Rear 3D View:** Renders only the 3D model and animated backdrop (muted, zero HUD), responds live to shaking/tilting/touch via its own accelerometer, and automatically pauses WebGL and sensors whenever the rear screen dims or turns off.
+  - **Stays Active When Locked:** Uses `miui.rear.policy`, `FLAG_SHOW_WHEN_LOCKED`, and a lightweight foreground service (`RearKeeperService`) to remain visible over the lockscreen, paired with a first-time setup prompt linking directly to the 3 HyperOS permissions.
+  - **Camera Cutout Avoidance & Dynamic Live Zoom:** Defaults to avoiding the left camera lens column via exact `leftMargin`, applies per-figure/size-aware rear framing, and mirrors all front-screen settings and zoom live.
+  - **Clean Teardown:** Turning off the rear display yields focus immediately via `closeAndYield()` and `finishAndRemoveTask()` back to Xiaomi's default screen or any active rear-display app.
+- **Global Anime Look (2D Cel-Shading) & 4 New Anime Worlds (`look.js`, `anatomy.js`, `backgrounds.js`):**
+  - Toggleable 2D Anime cel-shading with crisp 2-tone skin & cloth shading, hand-drawn garment/X-Tape/pastie ink borders, and smooth underboob shading during motion.
+  - Expands the library to **38 costumes**, **14 Quick Looks**, and **26 animated backdrops** (including *Classroom, Onsen, Shrine,* and *Maid Café*) with synchronized scenes and effects.
+- **Opt-In 18+ / XXX Mode with Age Verification (`settings.js`, `pickers.js`, `main.js`, `index.html`, `i18n.js`):**
+  - Explicit cuts (*None* top/bottom and *Cutout*) are hidden by default and unlocked under *System → Options* after 18+ confirmation (with **XXX** picker tags and instant reset on disable).
+- **Extended Precision Zoom (`stage.js`, `main.js`, `hud.js`, `index.html`):**
+  - Expanded zoom range (`0.55x–3.00x`) with `0.01` slider granularity, magnetic `1.00x` snap, `0.10` button steps, double-click / `1x` reset, and overlay-safe mouse-wheel zoom syncing live to the slider and rear screen.
+- **Physics Refinements & v3.0.0 Polish (`physics.js`, `input.js`, `MainActivity.java`, `RearDisplayActivity.java`, `README.md`, `README.en.md`):**
+  - NatuPy-inspired one-sided tension straps, size-scaled frequency response, and rotational inertia forces.
+  - Added `#rear-setup-modal` to `input.js` `UI_IGNORE` and `rear-screen-mode` CSS, updated Android fallback version strings to `3.0.0`, and overhauled both German and English READMEs for `v3.0.0`.
+
 ## v2.9.35 (02.01.2027)
 
 ### Deutsch
