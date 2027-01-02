@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v2.9.12 (02.01.2027)
+
+### Deutsch
+- **Kompakterer oberer Display-Abstand auf Mobilgeräten (`MainActivity.java`, `index.html`):**
+  - Reduziert den zusätzlichen Sicherheits-Puffer oberhalb von Zählerkarte, Buttons, Saison-Plakette und Bannern von `+10 px` (Minimum `24–28 px`) auf kompakte **`+2 px`** (Minimum **`14 px`**) unterhalb der dynamisch erkannten Kamera-Aussparung (Punch-Hole / Notch). Dadurch rutscht die gesamte obere HUD-Leiste sauber nach oben und nutzt die Displayfläche besser aus, bleibt aber auf allen Geräten frei von der Frontkamera und abgerundeten Display-Ecken.
+
+### English
+- **Tighter Top Display Spacing on Mobile (`MainActivity.java`, `index.html`):**
+  - Reduced the extra top safe-area padding above the HUD counters, action buttons, seasonal ribbon, and banners from `+10 px` (min `24–28 px`) to a crisp **`+2 px`** (min **`14 px`**) below the dynamically detected display cutout (punch-hole / notch), reclaiming top screen space while staying clear of front cameras and rounded corners across all devices.
+
 ## v2.9.11 (02.01.2027)
 
 ### Deutsch
