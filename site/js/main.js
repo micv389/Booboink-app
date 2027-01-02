@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.34 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.35 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -1399,12 +1399,32 @@ function syncZoomUI(val) {
   zoomLabel.textContent = `${Math.round(val * 100)}%`;
 }
 setZoomMin(0.55);
-zoomSlider.addEventListener("input", () => { setZoom(Number(zoomSlider.value)); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
-zoomOutBtn.addEventListener("click", () => { setZoom(getZoom() - 0.25); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
-zoomResetBtn.addEventListener("click", () => { setZoom(1); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
-zoomInBtn.addEventListener("click", () => { setZoom(getZoom() + 0.3); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
-quickZoomOutBtn?.addEventListener("click", () => { setZoom(getZoom() - 0.25); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
-quickZoomInBtn?.addEventListener("click", () => { setZoom(getZoom() + 0.28); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
+function applyFineZoomStep(delta) {
+  const cur = getZoom();
+  let next = cur + delta;
+  if (Math.abs(next - 1.0) <= 0.03) next = 1.0;
+  setZoom(next);
+  syncZoomUI(getZoom());
+  pushStateToRearDisplay(false);
+}
+function resetZoomToDefault() {
+  setZoom(1.0);
+  syncZoomUI(getZoom());
+  pushStateToRearDisplay(false);
+}
+zoomSlider.addEventListener("input", () => {
+  let v = Number(zoomSlider.value);
+  if (Math.abs(v - 1.0) <= 0.025) v = 1.0;
+  setZoom(v);
+  syncZoomUI(getZoom());
+  pushStateToRearDisplay(false);
+});
+zoomSlider.addEventListener("dblclick", resetZoomToDefault);
+zoomOutBtn.addEventListener("click", () => applyFineZoomStep(-0.10));
+zoomResetBtn.addEventListener("click", resetZoomToDefault);
+zoomInBtn.addEventListener("click", () => applyFineZoomStep(0.10));
+quickZoomOutBtn?.addEventListener("click", () => applyFineZoomStep(-0.10));
+quickZoomInBtn?.addEventListener("click", () => applyFineZoomStep(0.10));
 
 // 9. Options & Sensor
 if (selSeasonFx) {
