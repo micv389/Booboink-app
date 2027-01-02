@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.15 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.16 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -427,8 +427,6 @@ for (const btn of sheetTabs) {
 }
 
 const fullscreenBtn = document.getElementById("btn-fullscreen");
-const fsIconEnter = document.getElementById("fs-icon-enter");
-const fsIconExit = document.getElementById("fs-icon-exit");
 if (fullscreenBtn && !window.BooboinkAndroid) {
   const canFs = Boolean(
     document.fullscreenEnabled
@@ -442,8 +440,6 @@ if (fullscreenBtn && !window.BooboinkAndroid) {
       const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
       fullscreenBtn.classList.toggle("is-fs", active);
       fullscreenBtn.setAttribute("aria-pressed", String(active));
-      if (fsIconEnter) fsIconEnter.hidden = active;
-      if (fsIconExit) fsIconExit.hidden = !active;
     };
     fullscreenBtn.addEventListener("click", () => {
       const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
