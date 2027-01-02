@@ -698,6 +698,107 @@ export const THEMES = {
     defaultFx: "sparkles",
     devilTail: false,
   },
+  seifuku: {
+    label: "Schuluniform",
+    cloth: "fabric",
+    key: 0xfff0dc,
+    rim: 0xffb38a,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "heart",
+    defaultColor: "blue",
+    defaultTrimColor: "red",
+    defaultPattern: "tartan",
+    defaultShine: 0.38,
+    defaultSnow: false,
+    defaultBg: "classroom",
+    defaultFx: "petals",
+    devilTail: false,
+  },
+  maid: {
+    label: "Maid",
+    cloth: "lace",
+    key: 0xfff5f8,
+    rim: 0xffc8dc,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "heart",
+    defaultColor: "black",
+    defaultTrimColor: "white",
+    defaultPattern: "dots",
+    defaultShine: 0.42,
+    defaultSnow: false,
+    defaultBg: "cafe",
+    defaultFx: "hearts",
+    devilTail: false,
+  },
+  onsen: {
+    label: "Onsen",
+    cloth: "satin",
+    key: 0xfff0dc,
+    rim: 0x7ce8e0,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: true,
+    neonRim: false,
+    pastieShape: "round",
+    defaultColor: "white",
+    defaultTrimColor: "coral",
+    defaultPattern: "seigaiha",
+    defaultShine: 0.55,
+    defaultWetLook: true,
+    defaultSnow: false,
+    defaultBg: "onsen",
+    defaultFx: "none",
+    devilTail: false,
+  },
+  miko: {
+    label: "Miko",
+    cloth: "satin",
+    key: 0xfff2ee,
+    rim: 0xff8a7a,
+    festive: false,
+    bunnyTail: false,
+    furOnly: false,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "heart",
+    defaultColor: "white",
+    defaultTrimColor: "red",
+    defaultPattern: "solid",
+    defaultShine: 0.58,
+    defaultSnow: false,
+    defaultBg: "shrine",
+    defaultFx: "petals",
+    devilTail: false,
+  },
+  bunny: {
+    label: "Bunny",
+    cloth: "latex",
+    key: 0xfff4f8,
+    rim: 0xff6e9c,
+    festive: false,
+    bunnyTail: true,
+    furOnly: false,
+    wetSkin: false,
+    neonRim: false,
+    pastieShape: "heart",
+    defaultColor: "black",
+    defaultTrimColor: "white",
+    defaultPattern: "solid",
+    defaultShine: 0.90,
+    defaultSnow: false,
+    defaultBg: "club",
+    defaultFx: "sparkles",
+    devilTail: false,
+  },
 };
 
 export const COLORS = {
@@ -829,6 +930,60 @@ export const STYLE_PRESETS = [
     color: "black", trimColor: "red", pattern: "solid", finish: "latex", fabricShine: 0.92,
     background: "club", seasonFx: "none", wetLook: false, oilGlow: false,
   },
+  {
+    id: "seifuku",
+    label: "Schuluniform",
+    theme: "seifuku",
+    preview: "repeating-linear-gradient(90deg, rgba(220,38,38,0.45) 0 3px, transparent 3px 11px), repeating-linear-gradient(0deg, rgba(255,255,255,0.28) 0 2px, transparent 2px 10px), linear-gradient(135deg, #162b5a, #1d3c7a)",
+    border: "#dc2626",
+    color: "blue", trimColor: "red", pattern: "tartan", finish: "fabric", fabricShine: 0.38,
+    background: "classroom", seasonFx: "petals", wetLook: false, oilGlow: false,
+  },
+  {
+    id: "maid",
+    label: "Maid",
+    theme: "maid",
+    preview: "radial-gradient(circle at 28% 36%, #ffffff 0 9%, transparent 10%), radial-gradient(circle at 72% 64%, #ffffff 0 9%, transparent 10%), linear-gradient(135deg, #181620, #2b2636)",
+    border: "#ffffff",
+    color: "black", trimColor: "white", pattern: "dots", finish: "lace", fabricShine: 0.42,
+    background: "cafe", seasonFx: "hearts", wetLook: false, oilGlow: false,
+  },
+  {
+    id: "onsen",
+    label: "Onsen",
+    theme: "onsen",
+    preview: "radial-gradient(circle at 50% 80%, rgba(103,232,249,0.42), transparent 60%), linear-gradient(135deg, #fff8f2, #ffe5d4)",
+    border: "#fb7185",
+    color: "white", trimColor: "coral", pattern: "seigaiha", finish: "satin", fabricShine: 0.55,
+    background: "onsen", seasonFx: "none", wetLook: true, oilGlow: false,
+  },
+  {
+    id: "miko",
+    label: "Miko",
+    theme: "miko",
+    preview: "linear-gradient(135deg, #ffffff 0 54%, #dc2626 54% 100%)",
+    border: "#dc2626",
+    color: "white", trimColor: "red", pattern: "solid", finish: "satin", fabricShine: 0.58,
+    background: "shrine", seasonFx: "petals", wetLook: false, oilGlow: false,
+  },
+  {
+    id: "bunny",
+    label: "Bunny",
+    theme: "bunny",
+    preview: "radial-gradient(circle at 74% 30%, rgba(255,255,255,0.65) 0 11%, transparent 14%), linear-gradient(135deg, #111018 0%, #3a2335 48%, #0e0d14 100%)",
+    border: "#ffffff",
+    color: "black", trimColor: "white", pattern: "solid", finish: "latex", fabricShine: 0.90,
+    background: "club", seasonFx: "sparkles", wetLook: false, oilGlow: false, bunnyTail: true,
+  },
+  {
+    id: "sakura",
+    label: "Sakura",
+    theme: "sakura",
+    preview: "radial-gradient(circle at 30% 35%, #fff1f5 0 11%, transparent 12%), radial-gradient(circle at 70% 68%, #fbcfe8 0 13%, transparent 14%), linear-gradient(135deg, #f472b6, #fda4af)",
+    border: "#fff1f5",
+    color: "pink", trimColor: "white", pattern: "floral", finish: "satin", fabricShine: 0.62,
+    background: "sakura", seasonFx: "petals", wetLook: false, oilGlow: false,
+  },
 ];
 
 const CLOTH_NIPPLE_RADII = { small: 0.0042, medium: 0.0056, large: 0.0072 };
@@ -846,6 +1001,7 @@ export const detailUniforms = {
   uMoleStrength: { value: 0.15 },
   uWetLook: { value: 0.0 },
   uOilGlow: { value: 0.0 },
+  uAnimeLook: { value: 0.0 },
   uFabricShine: { value: 0.45 },
   uTrimColor: { value: new THREE.Color(0xc21533) },
   uUseTrim: { value: 0.0 },
@@ -859,6 +1015,7 @@ export function syncDetailUniforms(opts = {}) {
   detailUniforms.uMoleStrength.value = THREE.MathUtils.clamp(Number(opts.skinMoles ?? 0.15), 0, 1);
   detailUniforms.uWetLook.value = opts.wetLook ? 1.0 : 0.0;
   detailUniforms.uOilGlow.value = opts.oilGlow ? 1.0 : 0.0;
+  detailUniforms.uAnimeLook.value = opts.animeLook ? 1.0 : 0.0;
   detailUniforms.uFabricShine.value = THREE.MathUtils.clamp(Number(opts.fabricShine ?? 0.45), 0, 1);
   const tc = opts.trimColor;
   if (tc && tc !== "auto" && COLORS[tc]) {
@@ -1655,7 +1812,7 @@ vec3 poresMid = lattice(vRest * 760.0 + 7.3).rgb - 0.5;
 float poreAmt = 0.025 + 0.125 * uPoreStrength;
 normal = normalize(normal + poreAmt * (0.68 * poresFine + 0.32 * poresMid));
 // Smooth pores slightly under Oil Glow; pop crisp 3D droplet lenses & drip ridges under Wet Look!
-normal = bumped(normal, montgomery * 0.00018 + wetBead * 0.00042 + wetTrail * 0.00008, 1.0);
+normal = bumped(normal, (montgomery * 0.00018) * (1.0 - 0.72 * uAnimeLook) + wetBead * 0.00042 + wetTrail * 0.00008, 1.0);
 `;
 
 export const SKIN_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
@@ -1669,6 +1826,60 @@ const CLOTH_BUMP = "normal = bumped(normal, clothHeight, strength);";
 
 export const FADE = OFF.has("fade") ? "" :
   "gl_FragColor *= 1.0 - smoothstep(0.66, 0.99, length((gl_FragCoord.xy - uFade.xy) / uFade.zw));";
+
+const ANIME_CEL_SKIN = `
+if (uAnimeLook > 0.01) {
+  vec3 aBase = max(diffuseColor.rgb, vec3(0.012));
+  vec3 aRatio = outgoingLight / aBase;
+  float aLum = dot(aRatio, vec3(0.299, 0.587, 0.114));
+  float aBand1 = smoothstep(0.32, 0.46, aLum);
+  float aBand2 = smoothstep(0.74, 0.90, aLum);
+  vec3 aShad = aBase * vec3(0.68, 0.55, 0.60);
+  vec3 aMid  = aBase * vec3(0.98, 0.95, 0.96);
+  vec3 aLit  = aBase * vec3(1.11, 1.08, 1.07);
+  vec3 aCol  = mix(aShad, aMid, aBand1);
+  aCol = mix(aCol, aLit, aBand2);
+  float aBlush = exp(-pow((abs(vRest.x) - 0.082) / 0.068, 2.0)) * exp(-pow((vRest.y + 0.018) / 0.062, 2.0));
+  aCol *= mix(vec3(1.0), vec3(1.055, 0.935, 0.955), aBlush * 0.48);
+  vec3 aKeyDir = normalize(vec3(-0.46, 0.54, 0.70));
+  vec3 aH = normalize(aKeyDir + geometryViewDir);
+  float aNdh = max(dot(geometryNormal, aH), 0.0);
+  float aPill = smoothstep(0.84, 0.92, pow(aNdh, 5.5)) * (0.20 + 0.24 * uOilGlow + 0.16 * uWetLook);
+  float aSpec = smoothstep(0.16, 0.34, dot(reflectedLight.directSpecular, vec3(0.333))) * (0.14 + 0.24 * uOilGlow + 0.20 * uWetLook);
+  aCol += vec3(1.0, 0.96, 0.98) * (aPill + aSpec);
+  float aNdv = clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0);
+  float aRimSide = smoothstep(-0.08, 0.35, dot(geometryNormal, normalize(vec3(0.68, 0.32, -0.22))));
+  aCol += vec3(1.0, 0.92, 0.96) * smoothstep(0.46, 0.22, aNdv) * aRimSide * 0.18;
+  float aInk = smoothstep(0.13, 0.27, aNdv);
+  aCol = mix(aBase * vec3(0.24, 0.14, 0.19), aCol, aInk);
+  float aGray = dot(aCol, vec3(0.299, 0.587, 0.114));
+  aCol = mix(vec3(aGray), aCol, 1.12);
+  outgoingLight = mix(outgoingLight, aCol, uAnimeLook);
+}
+`;
+
+const ANIME_CEL_CLOTH = `
+if (uAnimeLook > 0.01) {
+  vec3 aBase = max(diffuseColor.rgb, vec3(0.010));
+  vec3 aRatio = outgoingLight / aBase;
+  float aLum = dot(aRatio, vec3(0.299, 0.587, 0.114));
+  float aBand1 = smoothstep(0.28, 0.44, aLum);
+  float aBand2 = smoothstep(0.76, 0.92, aLum);
+  vec3 aShad = aBase * vec3(0.48, 0.45, 0.58);
+  vec3 aMid  = aBase * vec3(0.96, 0.96, 0.98);
+  vec3 aLit  = aBase * vec3(1.13, 1.12, 1.11);
+  vec3 aCol  = mix(aShad, aMid, aBand1);
+  aCol = mix(aCol, aLit, aBand2);
+  float aSpec = smoothstep(0.14, 0.32, dot(reflectedLight.directSpecular, vec3(0.299, 0.587, 0.114))) * (0.18 + 0.44 * uFabricShine);
+  aCol += vec3(1.0, 0.98, 1.0) * aSpec;
+  float aNdv = clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0);
+  float aInk = mix(1.0, smoothstep(0.11, 0.25, aNdv), smoothstep(0.45, 0.85, diffuseColor.a));
+  aCol = mix(aBase * vec3(0.16, 0.12, 0.19), aCol, aInk);
+  float aGray = dot(aCol, vec3(0.299, 0.587, 0.114));
+  aCol = mix(vec3(aGray), aCol, 1.14);
+  outgoingLight = mix(outgoingLight, aCol, uAnimeLook);
+}
+`;
 
 function finished(material, detail, extraUniforms = {}) {
   const {
@@ -1709,7 +1920,7 @@ function finished(material, detail, extraUniforms = {}) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nuniform vec4 uFade;\nuniform float uFadeSoft;\nuniform float uTime, uPoreStrength, uFreckleStrength, uMoleStrength, uWetLook, uOilGlow, uFabricShine, uUseTrim, uNippleCutGain;\nuniform vec3 uTrimColor, uNippleShape, uAreolaCenter;\nuniform vec2 uNippleCloth;\n" + uniformDecls + (detail ? "\n" + DETAIL : "")
+        "#include <common>\nuniform vec4 uFade;\nuniform float uFadeSoft;\nuniform float uTime, uPoreStrength, uFreckleStrength, uMoleStrength, uWetLook, uOilGlow, uAnimeLook, uFabricShine, uUseTrim, uNippleCutGain;\nuniform vec3 uTrimColor, uNippleShape, uAreolaCenter;\nuniform vec2 uNippleCloth;\n" + uniformDecls + (detail ? "\n" + DETAIL : "")
       )
       .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n" + FADE);
 
@@ -1837,10 +2048,12 @@ if (uNippleCloth.x > 0.0001 && uNippleShape.x > 0.00005 && uNippleCutGain > 0.00
       .replace("#include <project_vertex>", "#include <project_vertex>\n" + nearer("mvPosition", lift.toFixed(4)));
 
     const colorTarget = color === SKIN_COLOR ? color : ("#include <color_fragment>\n" + color);
+    const animePass = color === SKIN_COLOR ? ANIME_CEL_SKIN : ANIME_CEL_CLOTH;
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <color_fragment>", colorTarget)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n" + roughness)
-      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + normal);
+      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + normal)
+      .replace("#include <opaque_fragment>", animePass + "\n#include <opaque_fragment>");
   };
   return material;
 }
