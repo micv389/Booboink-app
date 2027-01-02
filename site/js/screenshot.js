@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v3.0.2 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v3.0.3 — Fork von SlimeCodex/Booboink (MIT)
 // Instant smart-cropped PNG screenshot capture (Background + Live 3D WebGL frame + optional minimalist
 // typography watermark + invisible PNG tEXt metadata & Blue-channel LSB steganography) for Web, Desktop & Android.
 import { paintCurrentBackdrop } from "./backgrounds.js";
@@ -45,7 +45,7 @@ function getLiveVersionTag() {
   } catch {
     // ignore
   }
-  return "v3.0.2";
+  return "v3.0.3";
 }
 
 function computeSmartCrop(w, h, withWatermark) {
@@ -76,7 +76,7 @@ function computeSmartCrop(w, h, withWatermark) {
   return { srcX, srcY, cropW, cropH };
 }
 
-function drawMinimalWatermark(ctx, w, h, { appVersion = "v3.0.2", themeLabel = "", bgLabel = "" } = {}) {
+function drawMinimalWatermark(ctx, w, h, { appVersion = "v3.0.3", themeLabel = "", bgLabel = "" } = {}) {
   const minD = Math.min(w, h);
   const cx = Math.round(w * 0.5);
   const fontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
