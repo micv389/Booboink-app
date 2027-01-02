@@ -3,12 +3,14 @@
 ## v3.0.4 (02.01.2027)
 
 ### Deutsch
-- **Release-Paket & Kalender-Feinschliff (`seasons.js`, `index.html`, `updater.js`, `booboink.py`):**
-  - Übernimmt die Kalender-Anpassung für *Silvester & Neujahr* (ab `02.01.` greift automatisch *Winter*), die dezente Wasserzeichen-Darstellung aus `v3.0.3` sowie den hochgezählten Cache-/Version-Stand (`v3.0.4`, `versionCode 30004`, `?v=83`) für ein sauberes neues GitHub-Release.
+- **Kalender- & Release-Feinschliff (`seasons.js`, `index.html`, `updater.js`, `booboink.py`):**
+  - *Silvester & Neujahr* endet ab sofort nach dem `01.01.` (ab `02.01.` greift automatisch *Winter*).
+  - Versionierung und Cache-Kennungen auf `v3.0.4` (`versionCode 30004`, `?v=83`) aktualisiert.
 
 ### English
-- **Release Package & Calendar Polish (`seasons.js`, `index.html`, `updater.js`, `booboink.py`):**
-  - Carries forward the *New Year* calendar cutoff (switching to *Winter* starting `02.01.`), the subtle watermark refinement from `v3.0.3`, and bumped version/cache identifiers (`v3.0.4`, `versionCode 30004`, `?v=83`) for a fresh GitHub Release.
+- **Calendar & Release Polish (`seasons.js`, `index.html`, `updater.js`, `booboink.py`):**
+  - *New Year* now ends after `01.01.` (switching automatically to *Winter* starting `02.01.`).
+  - Updated version and cache identifiers to `v3.0.4` (`versionCode 30004`, `?v=83`).
 
 ## v3.0.3 (02.01.2027)
 
@@ -452,26 +454,26 @@
 ## v2.9.7 (02.01.2027)
 
 ### Deutsch
-- **Minimalistisches Screenshot-Wasserzeichen & automatischer Bildzuschnitt (`screenshot.js`, `backgrounds.js`):**
+- **Minimalistisches Screenshot-Signatur & automatischer Bildzuschnitt (`screenshot.js`, `backgrounds.js`):**
   - **Kein Kasten & keine Icons mehr:** Ersetzt die bisherigen Glas-Plaketten durch reine, großzügig skalierte, zentrierte Typografie im Stil der App-Fußzeile — oben groß **`Booboink`** samt aktuellem Saison-/Szenen-Titel, unten klar lesbar **`booboink.micv389.de`**, **`Booboink · micv389 · v2.9.7`** und **`Fork von SlimeCodex/Booboink (MIT)`**.
   - **Intelligenter Zuschnitt (Smart Crop):** Schneidet große leere Bereiche oben und unten auf hohen Smartphone-Bildschirmen (sowie breite Ränder auf Ultrawide-Monitoren) anhand der exakten 3D-Figurgröße sauber zu einem ausgewogenen, teilfertigen Bildformat zu und rendert den aktuellen animierten Hintergrund nativ in voller Schärfe.
 
 ### English
-- **Minimalist Screenshot Watermark & Smart Auto-Crop (`screenshot.js`, `backgrounds.js`):**
-  - **Box-free & icon-free typography:** Replaced boxed watermark plaques with clean, generously scaled centered typography matching the app footer — bold **`Booboink`** with active season/scene subtitle at the top, and **`booboink.micv389.de`**, **`Booboink · micv389 · v2.9.7`**, and **`Fork of SlimeCodex/Booboink (MIT)`** at the bottom.
+- **Minimalist Screenshot signature & Smart Auto-Crop (`screenshot.js`, `backgrounds.js`):**
+  - **Box-free & icon-free typography:** Replaced boxed signature plaques with clean, generously scaled centered typography matching the app footer — bold **`Booboink`** with active season/scene subtitle at the top, and **`booboink.micv389.de`**, **`Booboink · micv389 · v2.9.7`**, and **`Fork of SlimeCodex/Booboink (MIT)`** at the bottom.
   - **Smart Auto-Crop:** Automatically trims excessive empty top/bottom space on tall phone screens (and ultrawide margins on desktop) around the exact 3D model bounds while rendering the current animated backdrop cleanly at native resolution.
 
 ## v2.9.6 (02.01.2027)
 
 ### Deutsch
 - **READMEs komplett aktualisiert (`README.md`, `README.en.md`):**
-  - Alle Funktionsangaben, Zähler und Badges auf den Stand von `v2.9.x` gebracht (22 animierte Hintergründe, 29 Kostüme, 20 Schnitte, 26 Muster, 8 Finishes, 7 3D-Saison-Partikeleffekte + Teufelsschwanz, 120-BPM-Tanz-Melodie, Wet Look / Oil Glow, PNG-Screenshots mit Wasserzeichen, Desktop-Seitenleiste, 24h-Länder-Rennen, Website-Download-Hub, Live-Demo-Link sowie transparentes Android-Badge `8.0+ (API 26 · Target 35)`) und veraltete Hinweise entfernt.
+  - Alle Funktionsangaben, Zähler und Badges auf den Stand von `v2.9.x` gebracht (22 animierte Hintergründe, 29 Kostüme, 20 Schnitte, 26 Muster, 8 Finishes, 7 3D-Saison-Partikeleffekte + Teufelsschwanz, 120-BPM-Tanz-Melodie, Wet Look / Oil Glow, PNG-Screenshots mit Signatur, Desktop-Seitenleiste, 24h-Länder-Rennen, Website-Download-Hub, Live-Demo-Link sowie transparentes Android-Badge `8.0+ (API 26 · Target 35)`) und veraltete Hinweise entfernt.
 - **Neue 3D-Vorschaubilder & Banner (`assets/banner-booboink*.png`, `assets/preview-booboink*.png`):**
   - Komplett neu gestaltete deutsche und englische Banner sowie Desktop-+Android-Vorschaubilder mit direkt aus den echten `.glb`-Modellen gerenderten 3D-Ansichten, angedockter Desktop-Seitenleiste, Glas-Auswahlmenüs, 24h-Rennleiste und aktuellem HUD.
 
 ### English
 - **Fully Updated Documentation (`README.md`, `README.en.md`):**
-  - Updated all feature counts, sections, and badges to `v2.9.x` (22 animated backdrops, 29 costumes, 20 cuts, 26 patterns, 8 finishes, 7 3D seasonal effects + Devil Tail, 120 BPM dance melody, Wet Look / Oil Glow, watermarked PNG screenshots, desktop sidebar, 24h Country Race, Website Download Hub, live demo badge, and clear `Android 8.0+ (API 26 · Target 35)` badge) and removed obsolete references.
+  - Updated all feature counts, sections, and badges to `v2.9.x` (22 animated backdrops, 29 costumes, 20 cuts, 26 patterns, 8 finishes, 7 3D seasonal effects + Devil Tail, 120 BPM dance melody, Wet Look / Oil Glow, signatureed PNG screenshots, desktop sidebar, 24h Country Race, Website Download Hub, live demo badge, and clear `Android 8.0+ (API 26 · Target 35)` badge) and removed obsolete references.
 - **Brand-New Real 3D Showcase Banners & Previews (`assets/banner-booboink*.png`, `assets/preview-booboink*.png`):**
   - Replaced all four DE/EN hero banners and Desktop + Android preview graphics with fresh showcase renders featuring the actual `.glb` 3D models, docked desktop sidebar, glass chip pickers, 24h race bar, and current HUD.
 
@@ -479,7 +481,7 @@
 
 ### Deutsch
 - **Screenshot-Button repariert (`main.js`, `MainActivity.java`):**
-  - Behob einen Tippfehler beim Aufruf des Screenshot-Handlers (`optionLabel` statt `optLabel`), wodurch das Antippen des Kamera-Symbols auf Android, Desktop und Webserver ab sofort wieder sofort auslöst und das Bild inkl. Wasserzeichen speichert.
+  - Behob einen Tippfehler beim Aufruf des Screenshot-Handlers (`optionLabel` statt `optLabel`), wodurch das Antippen des Kamera-Symbols auf Android, Desktop und Webserver ab sofort wieder sofort auslöst und das Bild inkl. Signatur speichert.
   - Optimierter Android-MediaStore-Export (`IS_PENDING`-Freigabe nach Schreibabschluss), damit gespeicherte Screenshots in der Galerie sofort vollständig sichtbar sind.
 
 ### English
@@ -513,28 +515,28 @@
 - **Website-Download-Hinweis für Mobil & Desktop (`updater.js`, `index.html`, `i18n.js`, `input.js`):**
   - Erkennt auf der gehosteten Website (`booboink.micv389.de`) automatisch das Betriebssystem des Besuchers (Android, iOS, Windows, macOS, Linux) und zeigt einen dezenten, ausblendbaren Glas-Hinweis mit direktem Link zum passenden App-/Software-Download (14 Tage Merkfunktion beim Schließen).
   - Ergänzt im System-Tab der Website zusätzlich eine kompakte Box **App & Desktop-Software** mit direktem Download-Link (in der Android-App und den Desktop-Builds komplett ausgeblendet).
-- **Ausbalanciertes Wasserzeichen oben & unten im Screenshot (`screenshot.js`):**
+- **Ausbalanciertes Signatur oben & unten im Screenshot (`screenshot.js`):**
   - Ergänzt am oberen Bildrand jedes Screenshots eine schlanke, zentrierte Glas-Kopfzeile mit aktivem Saison-/Szenen-Titel und Datum (`BOOBOINK · SILVESTER · FEUERWERK | 01.01.2027`), passend zur unteren Creator- & Website-Plakette (`booboink.micv389.de`, `by micv389`, GitHub & X).
 
 ### English
 - **Website App & Desktop Download Banner (`updater.js`, `index.html`, `i18n.js`, `input.js`):**
   - Automatically detects the visitor's OS (Android, iOS, Windows, macOS, Linux) on the hosted web edition and displays a subtle, dismissible glass banner (14-day cooldown) plus a permanent *App & Desktop Software* card in the System tab pointing to the matching standalone builds (hidden inside native Android/Desktop apps).
-- **Balanced Top & Bottom Screenshot Watermarks (`screenshot.js`):**
+- **Balanced Top & Bottom Screenshot signatures (`screenshot.js`):**
   - Added a sleek centered glass header pill at the top of captured PNGs showing the active season/scene title and date alongside the bottom creator and website plaque (`booboink.micv389.de`, `by micv389`, GitHub & X).
 
 ## v2.9.1 (01.01.2027)
 
 ### Deutsch
-- **Edles Glas-Wasserzeichen für PNG-Screenshots (`screenshot.js`, `settings.js`, `main.js`, `index.html`, `i18n.js`):**
+- **Edles Glas-Signatur für PNG-Screenshots (`screenshot.js`, `settings.js`, `main.js`, `index.html`, `i18n.js`):**
   - Fügt am unteren Bildrand jedes gespeicherten Screenshots eine halbtransparente, kontrastreiche Glas-Infoleiste ein — mit gezeichnetem Booboink-Icon, App-Version, aktiver Saison/Szene sowie **`booboink.micv389.de`**, **`by micv389`**, **`github.com/micv389`** und **`x.com/micv389`**.
   - Skaliert sauber und proportional auf Hochformat-Smartphones bis 4K-Monitoren (mit weicher unterer Vignette für perfekte Lesbarkeit auch auf hellen Szenen).
-  - Standardmäßig aktiv und optional im System-Tab unter **Optionen → Screenshot-Wasserzeichen** ein-/ausschaltbar.
+  - Standardmäßig aktiv und optional im System-Tab unter **Optionen → Screenshot-Signatur** ein-/ausschaltbar.
 
 ### English
-- **Sleek Glassmorphic Watermark Bar for PNG Screenshots (`screenshot.js`, `settings.js`, `main.js`, `index.html`, `i18n.js`):**
+- **Sleek Glassmorphic signature Bar for PNG Screenshots (`screenshot.js`, `settings.js`, `main.js`, `index.html`, `i18n.js`):**
   - Adds a clean translucent glass footer plaque to captured PNGs featuring the Booboink emblem, live app version, active season/scene, **`booboink.micv389.de`**, and creator links (**`by micv389`**, **`github.com/micv389`**, **`x.com/micv389`**).
   - Scales proportionally from portrait phones to 4K monitors with a subtle bottom vignette for crisp legibility over bright scenes.
-  - Enabled by default and toggleable under *System → Options → Screenshot Watermark*.
+  - Enabled by default and toggleable under *System → Options → Screenshot signature*.
 
 ## v2.9.0 (01.01.2027)
 
