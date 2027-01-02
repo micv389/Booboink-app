@@ -1,8 +1,8 @@
 import { onLangChange, t } from "./i18n.js";
 import { HOSTED_WEB } from "./settings.js";
-// Booboink Universal Edition · micv389 · v2.9.14 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.15 — Fork von SlimeCodex/Booboink (MIT)
 // Universal GitHub Update Checker & Notification UI (works on Desktop/Docker via /api/update and natively on Android WebView).
-const DEFAULT_VERSION = "2.9.14";
+const DEFAULT_VERSION = "2.9.15";
 export const UPDATE_REPO = "micv389/Booboink-app";
 const CACHE_KEY = "booboink_update_cache_v1";
 const DISMISS_KEY = "booboink_update_dismissed_v1";
@@ -329,13 +329,13 @@ export function initUpdater() {
     if (isAndr && st?.android_asset?.url) return { url: st.android_asset.url, label: "APK laden", mode: "link" };
     if (st?.recommended_asset?.url) {
       const n = st.recommended_asset.name || "";
-      const lbl = n.endsWith(".exe") ? "Windows .exe laden"
-        : n.endsWith(".apk") ? "APK laden"
-        : n.endsWith(".tar.gz") ? "Linux-Paket laden"
+      const lbl = n.endsWith(".exe") ? t("updDlWin")
+        : n.endsWith(".apk") ? t("updDlApk")
+        : n.endsWith(".tar.gz") ? t("updDlLinux")
         : t("updDownload");
       return { url: st.recommended_asset.url, label: lbl, mode: "link" };
     }
-    return { url: st?.release_url || `https://github.com/${UPDATE_REPO}/releases`, label: "Release öffnen", mode: "link" };
+    return { url: st?.release_url || `https://github.com/${UPDATE_REPO}/releases`, label: t("updOpenRelease"), mode: "link" };
   }
 
   async function triggerOneClickUpdate() {
@@ -419,8 +419,8 @@ export function initUpdater() {
         statusEl.className = "update-status";
       } else if (st.error) {
         statusEl.textContent = st.error === "HTTP 404"
-          ? `Noch kein Release auf GitHub (${st.checked_str})`
-          : `Prüfung fehlgeschlagen: ${st.error}`;
+          ? t("updNoReleaseYet", st.checked_str)
+          : t("updCheckFailed", st.error);
         statusEl.className = "update-status warn";
       } else if (hasUpdate) {
         const pub = st.published_at ? ` (${st.published_at})` : "";
