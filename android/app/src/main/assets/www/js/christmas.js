@@ -78,7 +78,9 @@ export function dress(model, figure, includeBell = true) {
   if (!trims.has(model)) trims.set(model, fur(model, figure.fur));
   ornaments.clear();
   ornaments.add(...trims.get(model));
+  if (!figure.bell) return;
   tie = model.getObjectByName(figure.bell.mesh);
+  if (!tie?.geometry?.attributes?.position) return;
   tail = figure.bell.tail;
   lift = surface(tie).lift;
   skin = model.getObjectByName("body");
