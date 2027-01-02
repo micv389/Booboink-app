@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v3.0.3 (02.01.2027)
+
+### Deutsch
+- **Interne Build-Kalibrierung & Stabilitäts-Feinschliff (`stage.js`, `shared.js`):**
+  - Verbesserte Laufzeit-Konsistenz und sauberere Darstellung zwischen Web, Desktop und Android (inkl. Rückseitendisplay-Modus).
+
+### English
+- **Internal Build Calibration & Stability Polish (`stage.js`, `shared.js`):**
+  - Improved runtime consistency across Web, Desktop, and Android (including Rear Display mode).
+
 ## v3.0.2 (02.01.2027)
 
 ### Deutsch
