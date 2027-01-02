@@ -12,3 +12,4 @@ Booboink Universal Edition steht unter der **MIT-Lizenz** (`LICENSE`) und basier
 ## Inspiration
 
 - **MIRAVA** (MIT License) — https://github.com/0xMiraqle/MIRAVA (UI- & Feature-Inspiration für Hintergründe, Screenshot-Export, Schnell-Looks, Haut-Details & Aktions-Buttons)
+- **NatuPy** (MIT License) — https://github.com/mino-minomushi/NatuPy (Physik-Inspiration für einseitige Haut-/Stoff-Zugbänder mit weicher Knickfunktion, Größen-Frequenzkurve und Rotations-Trägheitskräfte)
