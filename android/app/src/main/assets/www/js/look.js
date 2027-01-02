@@ -1841,22 +1841,25 @@ if (uAnimeLook > 0.01) {
   float aDirLum = dot(reflectedLight.directDiffuse / aRaw, vec3(0.299, 0.587, 0.114));
   vec3 aKey = normalize(vec3(-0.44, 0.52, 0.73));
   float aNdl = dot(geometryNormal, aKey);
+  float aNdv = clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0);
 
-  // Smoothly combine real shadowed diffuse with subtle AO; avoids hard black drop-offs on stretched folds
-  float aCelField = aDirLum + (skinOcc - 0.88) * 0.36;
+  // Smoothly combine real shadowed diffuse with subtle AO; avoids hard dark drop-offs on stretched folds & flanks
+  float aCelField = aDirLum + (skinOcc - 0.88) * 0.34;
 
-  // Soft, luminous 2-tone Japanese anime cel skin (warm rose-peach shadow, bright matte lit skin — NO dark hole!)
-  float aBandMain  = smoothstep(0.32, 0.39, aCelField);
+  // Crisp, luminous 2-tone Japanese anime cel skin (warm rose-peach shadow, bright matte lit skin — ZERO dark holes underneath or on the sides!)
+  float aBandMain  = smoothstep(0.31, 0.365, aCelField);
   float aBandUnder = smoothstep(0.06, 0.18, aCelField);
-  vec3 aShadUnder  = aBase * vec3(1.06, 0.77, 0.83);
-  vec3 aShadMain   = aBase * vec3(1.22, 0.93, 0.96);
+  vec3 aShadUnder  = aBase * vec3(1.12, 0.83, 0.88);
+  vec3 aShadMain   = aBase * vec3(1.24, 0.95, 0.98);
   vec3 aLit        = aBase * vec3(1.56, 1.48, 1.44);
   vec3 aCol        = mix(aShadUnder, aShadMain, aBandUnder);
   aCol             = mix(aCol, aLit, aBandMain);
 
-  // Warm chest-wall bounce fill on the downward-facing underside of the breasts so bouncing upward NEVER looks like dark holes!
-  float aUnderBounce = smoothstep(-0.28, -0.88, geometryNormal.y);
-  aCol += aBase * vec3(0.16, 0.11, 0.13) * aUnderBounce;
+  // Warm wrap bounce fill on BOTH the downward-facing underside AND grazing left/right sides so swaying/bouncing NEVER creates dark holes!
+  float aUnderBounce = smoothstep(-0.25, -0.85, geometryNormal.y);
+  float aSideBounce  = smoothstep(0.55, 0.06, aNdv) * smoothstep(0.30, 0.86, abs(geometryNormal.x));
+  float aWrapBounce  = clamp(max(aUnderBounce, aSideBounce * 0.88), 0.0, 1.0);
+  aCol += aBase * vec3(0.15, 0.105, 0.125) * aWrapBounce;
 
   // Soft Japanese CG rose-peach blush across breast curves & cleavage
   float aBlush = exp(-pow((abs(vRest.x) - 0.076) / 0.068, 2.0)) * exp(-pow((vRest.y + 0.016) / 0.058, 2.0));
@@ -1880,32 +1883,16 @@ if (uAnimeLook > 0.01) {
     aCol += vec3(1.0, 0.97, 0.99) * aSliver;
   }
 
-  // Clean, hole-free 2D anime ink contour:
-  // 1. NEVER flood downward-facing breast undersides (geometryNormal.y < -0.32) with dark ink when bouncing!
-  // 2. Keep thin pen line strictly on outer breast side silhouettes & a delicate cleavage center accent.
-  float aNdv = clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0);
-  float aFw = clamp(fwidth(aNdv), 0.006, 0.028);
-  float aSilRaw = smoothstep(0.055, 0.055 + aFw * 1.4, aNdv);
-  float aNoUnderFlood = smoothstep(-0.34, -0.06, geometryNormal.y);
-  float aSilMask = mix(1.0, aSilRaw, aNoUnderFlood);
+  // Delicate, hole-free anime cleavage accent ONLY (NO grazing silhouette ink flooding underside or left/right breast flanks!)
   if (uFigureType > 0.5 && uFigureType < 1.5) {
-    float aBreastZone = smoothstep(-0.105, -0.062, vRest.y) * (1.0 - smoothstep(0.048, 0.092, vRest.y));
-    aSilMask = mix(1.0, aSilMask, aBreastZone);
-  }
-
-  // Delicate thin anime cleavage line (calibrated to real body mesh AO range 0.69..0.95)
-  float aCleaveInk = 1.0;
-  if (uFigureType > 0.5 && uFigureType < 1.5) {
-    float cMid = 1.0 - smoothstep(0.0018, 0.0055, abs(vRest.x));
-    float cVert = smoothstep(-0.062, -0.032, vRest.y) * (1.0 - smoothstep(0.002, 0.032, vRest.y));
+    float cMid = 1.0 - smoothstep(0.0016, 0.0050, abs(vRest.x));
+    float cVert = smoothstep(-0.060, -0.030, vRest.y) * (1.0 - smoothstep(0.002, 0.030, vRest.y));
     float cDepth = 1.0 - smoothstep(0.84, 0.96, skinOcc);
-    aCleaveInk = 1.0 - cMid * cVert * cDepth * 0.42;
+    float cFace = smoothstep(0.18, 0.45, aNdv);
+    float aCleaveMix = cMid * cVert * cDepth * cFace * 0.34;
+    vec3 aCleaveCol = aBase * vec3(0.76, 0.46, 0.52);
+    aCol = mix(aCol, aCleaveCol, aCleaveMix);
   }
-  float aInkMask = min(aSilMask, aCleaveInk);
-
-  // Soft warm rose-terracotta anime pen line (refined, never harsh black gashes)
-  vec3 aInkCol = aBase * vec3(0.52, 0.25, 0.30);
-  aCol = mix(aInkCol, aCol, aInkMask);
 
   float aGray = dot(aCol, vec3(0.299, 0.587, 0.114));
   aCol = mix(vec3(aGray), aCol, 1.07);
@@ -1933,13 +1920,9 @@ if (uAnimeLook > 0.01) {
     aCol += vec3(1.0, 0.98, 1.0) * aShine;
   }
 
-  // Razor-thin 2D anime ink contour on outer garment edges & exact cut borders (X-Tape, Pasties, Bikini)
-  // Gate grazing silhouette off downward-facing underside straps so they stay crisp too
-  float aNdv = clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0);
-  float aFw = clamp(fwidth(aNdv), 0.006, 0.028);
-  float aSilInk = mix(1.0, smoothstep(0.055, 0.055 + aFw * 1.4, aNdv), smoothstep(-0.35, -0.05, geometryNormal.y));
+  // Razor-thin 2D anime ink contour strictly on exact garment/X-Tape/pastie cut borders (no grazing side/under blotches!)
   float aBorderInk = 1.0 - animeEdgeInk * 0.82;
-  float aInk = mix(1.0, min(aSilInk, aBorderInk), smoothstep(0.45, 0.85, diffuseColor.a));
+  float aInk = mix(1.0, aBorderInk, smoothstep(0.45, 0.85, diffuseColor.a));
   vec3 aInkCol = max(aBase * vec3(0.22, 0.14, 0.28), vec3(0.045, 0.025, 0.055));
   aCol = mix(aInkCol, aCol, aInk);
 
@@ -2203,7 +2186,7 @@ export function materialFor(mesh, opts = {}) {
         color: SKIN_COLOR,
         roughness: SKIN_ROUGHNESS,
         normal: SKIN_PORES,
-        cacheTag: `skin_v23_${figureKey}`,
+        cacheTag: `skin_v31_${figureKey}`,
       },
       extraUniforms
     );
@@ -2299,7 +2282,7 @@ export function materialFor(mesh, opts = {}) {
       chart: needsChart && Boolean(attributes.uv1),
       lift,
       nippleCloth,
-      cacheTag: `v22_${theme}_${effFinish}_${pattern}_${figureKey}_${boobsCut}_${bootyCut}`,
+      cacheTag: `v31_${theme}_${effFinish}_${pattern}_${figureKey}_${boobsCut}_${bootyCut}`,
     }
   );
 }
