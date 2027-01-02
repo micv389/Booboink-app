@@ -264,17 +264,22 @@ export function setStageShift(px, immediate = false) {
   }
 }
 
-export function withCenteredStage(fn) {
+export function withCenteredStage(fn, targetZoom = null) {
   const prevShift = stageShiftPx;
-  if (Math.abs(prevShift) > 0.25) {
-    stageShiftPx = 0;
+  const prevZoom = zoom;
+  const changeShift = Math.abs(prevShift) > 0.25;
+  const changeZoom = typeof targetZoom === "number" && Number.isFinite(targetZoom) && Math.abs(prevZoom - targetZoom) > 0.01;
+  if (changeShift || changeZoom) {
+    if (changeShift) stageShiftPx = 0;
+    if (changeZoom) zoom = targetZoom;
     frame();
   }
   try {
     return fn();
   } finally {
-    if (Math.abs(prevShift) > 0.25) {
-      stageShiftPx = prevShift;
+    if (changeShift || changeZoom) {
+      if (changeShift) stageShiftPx = prevShift;
+      if (changeZoom) zoom = prevZoom;
       frame();
     }
   }
