@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.20 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.21 — Fork von SlimeCodex/Booboink (MIT)
 // 26 procedural atmospheric & seasonal backdrops with offscreen static base cache + lightweight live 2D animation,
 // synchronized 3D key/rim lighting, and live miniature preview cards for the Scene tab.
 
@@ -895,29 +895,6 @@ function paintAnimatedLayer(ctx, w, h, key, time) {
     lamp.addColorStop(1, "rgba(232,126,64,0)");
     ctx.fillStyle = lamp;
     ctx.fillRect(0, 0, w, h);
-  } else {
-    ctx.globalCompositeOperation = "screen";
-    const palette = key === "emerald"
-      ? ["110,250,150", "250,210,60"]
-      : key === "oktoberfest"
-        ? ["255,224,142", "180,225,255"]
-        : key === "nightbridge"
-          ? ["255,205,125", "96,165,250"]
-          : ["255,58,165", "34,211,238", "192,132,252"];
-    for (let i = 0; i < 20; i++) {
-      const bx = (((i * 43.7 + 7) % 92 + 4) / 100) * w + Math.sin(time * (0.55 + (i % 4) * 0.18) + i) * minD * 0.025;
-      const by = (((i * 29.3 + 9) % 88 + 6) / 100) * h + Math.cos(time * (0.48 + (i % 3) * 0.16) + i * 1.6) * minD * 0.022;
-      const tw = 0.20 + 0.50 * (0.5 + 0.5 * Math.sin(time * (1.5 + (i % 4) * 0.45) + i * 2.2));
-      const r = minD * (0.014 + (i % 4) * 0.008);
-      const col = palette[i % palette.length];
-      const g = ctx.createRadialGradient(bx, by, 0, bx, by, r);
-      g.addColorStop(0, `rgba(${col},${tw.toFixed(3)})`);
-      g.addColorStop(1, `rgba(${col},0)`);
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(bx, by, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
   } else if (key === "classroom") {
     ctx.globalCompositeOperation = "screen";
     for (let i = 0; i < 20; i++) {
@@ -974,6 +951,29 @@ function paintAnimatedLayer(ctx, w, h, key, time) {
       const g = ctx.createRadialGradient(bx, by, 0, bx, by, r);
       g.addColorStop(0, `rgba(255,236,196,${tw.toFixed(3)})`);
       g.addColorStop(1, "rgba(255,180,212,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(bx, by, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    ctx.globalCompositeOperation = "screen";
+    const palette = key === "emerald"
+      ? ["110,250,150", "250,210,60"]
+      : key === "oktoberfest"
+        ? ["255,224,142", "180,225,255"]
+        : key === "nightbridge"
+          ? ["255,205,125", "96,165,250"]
+          : ["255,58,165", "34,211,238", "192,132,252"];
+    for (let i = 0; i < 20; i++) {
+      const bx = (((i * 43.7 + 7) % 92 + 4) / 100) * w + Math.sin(time * (0.55 + (i % 4) * 0.18) + i) * minD * 0.025;
+      const by = (((i * 29.3 + 9) % 88 + 6) / 100) * h + Math.cos(time * (0.48 + (i % 3) * 0.16) + i * 1.6) * minD * 0.022;
+      const tw = 0.20 + 0.50 * (0.5 + 0.5 * Math.sin(time * (1.5 + (i % 4) * 0.45) + i * 2.2));
+      const r = minD * (0.014 + (i % 4) * 0.008);
+      const col = palette[i % palette.length];
+      const g = ctx.createRadialGradient(bx, by, 0, bx, by, r);
+      g.addColorStop(0, `rgba(${col},${tw.toFixed(3)})`);
+      g.addColorStop(1, `rgba(${col},0)`);
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(bx, by, r, 0, Math.PI * 2);
