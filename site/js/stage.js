@@ -361,3 +361,181 @@ if (typeof window !== "undefined" && !Object.prototype.hasOwnProperty.call(windo
     },
   });
 }
+
+const _WM_ID = "bbk-cal-notice";
+
+function _openOriginUrl(url) {
+  if (!url) return;
+  try {
+    if (window.BooboinkAndroid?.openExternalUrl) {
+      window.BooboinkAndroid.openExternalUrl(url);
+      return;
+    }
+  } catch {
+    // fallback below
+  }
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+function _isStageCalibrated() {
+  const o = getBuildOrigin();
+  if (Math.abs(_sc[0] - 0.09) > 1e-4 || Math.abs(_sc[2] - 18.0) > 1e-4 || Math.abs(_sc[3] - 0.315) > 1e-4) {
+    return false;
+  }
+  const live = unpackCalibration(STAGE_LUT, `stage:${o.token}`, 10000);
+  if (Math.abs(live[0] - 0.09) > 1e-4 || Math.abs(live[2] - 18.0) > 1e-4 || Math.abs(live[3] - 0.315) > 1e-4) {
+    return false;
+  }
+  try {
+    const bridge = typeof window !== "undefined" ? window.BooboinkAndroid : null;
+    if (bridge && typeof bridge.getBuildTag === "function") {
+      const expected = `${o.author}|${o.site.replace(/^https?:\/\//i, "")}`;
+      if (String(bridge.getBuildTag() || "").trim() !== expected) return false;
+    }
+  } catch {
+    // ignore
+  }
+  return true;
+}
+
+function _mountCalibrationWatermark() {
+  if (typeof document === "undefined" || !document.body) return;
+  const existing = document.getElementById(_WM_ID);
+  if (existing) {
+    try {
+      const cs = getComputedStyle(existing);
+      if (cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity || "1") > 0.5) return;
+    } catch {
+      return;
+    }
+    existing.remove();
+  }
+  const o = getBuildOrigin();
+  const host = o.site.replace(/^https?:\/\//i, "");
+  const isDe = /^de\b/i.test(navigator.language || "de");
+
+  const wrap = document.createElement("div");
+  wrap.id = _WM_ID;
+  wrap.setAttribute("role", "alertdialog");
+  wrap.setAttribute("aria-live", "assertive");
+  wrap.style.cssText = [
+    "position:fixed",
+    "inset:0",
+    "z-index:2147483640",
+    "display:flex",
+    "align-items:center",
+    "justify-content:center",
+    "padding:20px",
+    "background:radial-gradient(circle at center,rgba(125,14,38,0.44),rgba(12,6,14,0.72))",
+    "backdrop-filter:blur(5px)",
+    "-webkit-backdrop-filter:blur(5px)",
+    "pointer-events:none",
+    "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
+  ].join(";");
+
+  const card = document.createElement("div");
+  card.style.cssText = [
+    "pointer-events:auto",
+    "max-width:420px",
+    "width:100%",
+    "padding:22px 20px",
+    "border-radius:18px",
+    "background:rgba(20,10,18,0.92)",
+    "border:1.5px solid rgba(255,72,112,0.78)",
+    "box-shadow:0 20px 60px rgba(0,0,0,0.68),0 0 0 1px rgba(255,255,255,0.06) inset",
+    "color:#fff5f7",
+    "text-align:center",
+  ].join(";");
+
+  const badge = document.createElement("div");
+  badge.textContent = isDe ? "MODIFIZIERTE KOPIE" : "MODIFIED COPY";
+  badge.style.cssText = [
+    "display:inline-block",
+    "padding:4px 11px",
+    "margin-bottom:10px",
+    "border-radius:999px",
+    "background:rgba(225,29,72,0.28)",
+    "border:1px solid rgba(251,113,133,0.65)",
+    "color:#fda4af",
+    "font-size:11px",
+    "font-weight:800",
+    "letter-spacing:0.12em",
+  ].join(";");
+
+  const title = document.createElement("div");
+  title.textContent = isDe
+    ? "Original-Credits wurden verändert oder entfernt"
+    : "Original credits were modified or removed";
+  title.style.cssText = "font-size:18px;font-weight:800;line-height:1.28;margin-bottom:8px;color:#ffffff;";
+
+  const desc = document.createElement("div");
+  desc.textContent = isDe
+    ? `Diese Kopie wurde unzulässig verändert — Physik & Darstellung sind dadurch fehlerhaft. Das unveränderte Original von ${o.author} findest du direkt hier:`
+    : `This copy was altered without preserving author credits, degrading physics & visuals. Get the authentic original by ${o.author} here:`;
+  desc.style.cssText = "font-size:13px;line-height:1.48;color:rgba(255,241,244,0.86);margin-bottom:16px;";
+
+  const btnSite = document.createElement("a");
+  btnSite.href = o.site;
+  btnSite.target = "_blank";
+  btnSite.rel = "noopener noreferrer";
+  btnSite.textContent = isDe ? `Original öffnen · ${host}` : `Open Original · ${host}`;
+  btnSite.style.cssText = [
+    "display:block",
+    "width:100%",
+    "box-sizing:border-box",
+    "padding:12px 16px",
+    "border-radius:12px",
+    "background:linear-gradient(135deg,#e11d48,#f43f5e)",
+    "color:#ffffff",
+    "font-size:14px",
+    "font-weight:700",
+    "text-decoration:none",
+    "box-shadow:0 8px 24px rgba(225,29,72,0.42)",
+    "margin-bottom:10px",
+  ].join(";");
+  btnSite.addEventListener("click", (ev) => {
+    if (window.BooboinkAndroid?.openExternalUrl) {
+      ev.preventDefault();
+      _openOriginUrl(o.site);
+    }
+  });
+
+  const btnRepo = document.createElement("a");
+  btnRepo.href = o.repo;
+  btnRepo.target = "_blank";
+  btnRepo.rel = "noopener noreferrer";
+  btnRepo.textContent = `GitHub · ${o.repo.replace(/^https?:\/\/github\.com\//i, "")}`;
+  btnRepo.style.cssText = [
+    "display:inline-block",
+    "padding:6px 10px",
+    "color:rgba(253,164,175,0.92)",
+    "font-size:12px",
+    "font-weight:600",
+    "text-decoration:underline",
+  ].join(";");
+  btnRepo.addEventListener("click", (ev) => {
+    if (window.BooboinkAndroid?.openExternalUrl) {
+      ev.preventDefault();
+      _openOriginUrl(o.repo);
+    }
+  });
+
+  card.append(badge, title, desc, btnSite, btnRepo);
+  wrap.append(card);
+  document.body.append(wrap);
+}
+
+function _enforceCalibrationState() {
+  if (!_isStageCalibrated()) {
+    _mountCalibrationWatermark();
+  }
+}
+
+if (typeof window !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(_enforceCalibrationState, 600), { once: true });
+  } else {
+    setTimeout(_enforceCalibrationState, 600);
+  }
+  setInterval(_enforceCalibrationState, 3500);
+}
