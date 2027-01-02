@@ -1,5 +1,21 @@
 # Verlauf / Changelog
 
+## v3.0.2 (02.01.2027)
+
+### Deutsch
+- **Automatischer Live-Update-Check direkt beim Öffnen der App (`updater.js`, `booboink.py`):**
+  - Ersetzt die alte 6-Stunden-Cache-Sperre durch eine direkte, leise Hintergrundprüfung ca. 1,4 Sekunden nach jedem App-Start (mit kurzem 45-Sekunden-Schutz gegen Doppelabfragen bei schnellem Neuladen).
+  - **Rückkehr aus dem Hintergrund (Android & Desktop):** Beim Wiederöffnen der App über `visibilitychange` wird automatisch im Hintergrund erneut geprüft (2-Minuten-Cooldown), plus reguläre Prüfung alle 30 Minuten im laufenden Betrieb.
+  - Sobald ein neues Release inklusive passender Plattform-Datei bereitsteht, erscheinen Banner, grüner Punkt am Zahnrad und Android-Benachrichtigung sofort direkt auf dem Bildschirm — ohne erst in die Einstellungen gehen zu müssen.
+  - **Rate-Limit-Schutz:** Bei GitHub-HTTP-`403`/`429` bleibt der letzte gültige Stand erhalten und der Updater wartet automatisch 15 Minuten ab.
+
+### English
+- **Automatic Live Background Update Check on App Launch & Resume (`updater.js`, `booboink.py`):**
+  - Replaces the old 6-hour launch cache with an automatic background check ~1.4 seconds after every app launch (with a short 45-second anti-reload cooldown).
+  - **Background Resume & Periodic Checks:** Automatically re-checks quietly when returning to the app (`visibilitychange` with 2-minute cooldown) and every 30 minutes while open.
+  - As soon as a newer release with its matching platform download is ready, the update banner, gear badge, and Android notification appear immediately without manually opening Settings.
+  - **Rate-Limit Resilience:** Gracefully preserves the last good state with a 15-minute backoff if GitHub returns HTTP `403`/`429`.
+
 ## v3.0.1 (02.01.2027)
 
 ### Deutsch
