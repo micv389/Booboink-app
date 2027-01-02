@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.8.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v3.0.0 — Fork von SlimeCodex/Booboink (MIT)
 // Clean HUD: loading bar, persistent system-aware hint, and FPS badge.
 import { onLangChange, t } from "./i18n.js";
 import { sensor } from "./input.js";
@@ -68,7 +68,12 @@ export function loadFailed() {
   }
 }
 
-addEventListener("wheel", (e) => zoomBy(Math.exp(-e.deltaY * WHEEL_GAIN)), { passive: true });
+const WHEEL_UI_IGNORE = "#settings-sheet, #download-modal, #xxx-modal, #rear-setup-modal";
+addEventListener("wheel", (e) => {
+  if (e.target?.closest?.(WHEEL_UI_IGNORE)) return;
+  zoomBy(Math.exp(-e.deltaY * WHEEL_GAIN));
+  window.dispatchEvent(new CustomEvent("bbk-zoom"));
+}, { passive: true });
 addEventListener("pointerdown", () => softenHint(), { passive: true });
 
 function goLite(why) {
