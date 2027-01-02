@@ -51,7 +51,7 @@ const KEY = { color: OUTFIT.key, intensity: _sc[4], from: [_sc[5], _sc[6], _sc[7
 const FILL = { color: 0xdee8ff, intensity: _sc[8], from: [_sc[9], _sc[10], _sc[11]] };
 const RIM = { color: OUTFIT.rim, intensity: _sc[12], from: [_sc[13], _sc[14], _sc[15]] };
 const AMBIENT = { sky: 0xfff4ec, ground: 0xb4767c, intensity: _sc[16] };
-const SHADOW = { size: 1024, bias: -0.0004, normalBias: 0.0017, intensity: 0.67, radius: 4, reach: 0.32, near: 0.5, far: 3 };
+const SHADOW = { size: 1024, bias: -0.00025, normalBias: 0.0022, intensity: 0.54, radius: 6, reach: 0.32, near: 0.5, far: 3 };
 const ROOM = { blur: 0.04, intensity: 0.24 };
 
 export const QUALITY_TIERS = [
@@ -96,7 +96,7 @@ export const renderer = new THREE.WebGLRenderer({
 });
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 
 export const scene = new THREE.Scene();
