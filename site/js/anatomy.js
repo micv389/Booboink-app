@@ -1,7 +1,7 @@
 // Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT)
 // Realistic anatomical 3D details: seamless physics-driven breast nipples and rear perineal/labia contour.
 import * as THREE from "three";
-import { AREOLA_RADII, FADE, SKIN_LIGHT, SKIN_TONES, THEMES, isSheerFinish, noiseMap } from "./look.js";
+import { AREOLA_RADII, FADE, SKIN_LIGHT, SKIN_TONES, THEMES, detailUniforms, isSheerFinish, noiseMap } from "./look.js";
 import { seeded } from "./shared.js";
 import { getFigureSize, springs } from "./physics.js";
 import { fade } from "./stage.js";
@@ -43,6 +43,7 @@ function createAnatomicalMaterial(opts, kind) {
 
   const uniforms = {
     uFade: fade,
+    uAnimeLook: detailUniforms.uAnimeLook,
     uNoise: { value: noiseMap() },
     uAreolaColor: { value: new THREE.Color(tone.areola) },
     uNippleColor: { value: new THREE.Color(tone.nipple) },
@@ -54,7 +55,7 @@ function createAnatomicalMaterial(opts, kind) {
   };
 
   mat.userData.anatomyUniforms = uniforms;
-  mat.customProgramCacheKey = () => `anatomy_v9_${kind}`;
+  mat.customProgramCacheKey = () => `anatomy_v10_${kind}`;
 
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -95,6 +96,7 @@ function createAnatomicalMaterial(opts, kind) {
           "#include <common>",
           `#include <common>
            uniform vec4 uFade;
+           uniform float uAnimeLook;
            uniform sampler2D uNoise;
            uniform vec3 uAreolaColor;
            uniform vec3 uNippleColor;
@@ -119,6 +121,29 @@ function createAnatomicalMaterial(opts, kind) {
            vec2 bUv = vLocalPos.xz * 130.0 + vec2(vLocalPos.y * 95.0);
            vec3 micro = texture2D(uNoise, bUv).rgb - 0.5;
            normal = normalize(normal + 0.12 * micro * (0.35 + 0.65 * vTipH));`
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `if (uAnimeLook > 0.01) {
+             vec3 aBase = max(diffuseColor.rgb, vec3(0.012));
+             float aLum = dot(outgoingLight / aBase, vec3(0.299, 0.587, 0.114));
+             vec3 aCol = mix(aBase * vec3(0.68, 0.54, 0.60), aBase * vec3(1.06, 1.00, 1.02), smoothstep(0.32, 0.50, aLum));
+             vec3 aH = normalize(normalize(vec3(-0.46, 0.54, 0.70)) + geometryViewDir);
+             float aTipDot = smoothstep(0.86, 0.94, max(dot(geometryNormal, aH), 0.0)) * smoothstep(0.25, 0.85, vTipH);
+             aCol += vec3(1.0, 0.95, 0.97) * aTipDot * 0.42;
+             outgoingLight = mix(outgoingLight, aCol, uAnimeLook);
+           }
+           #include <opaque_fragment>`
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `if (uAnimeLook > 0.01) {
+             vec3 aBase = max(diffuseColor.rgb, vec3(0.012));
+             float aLum = dot(outgoingLight / aBase, vec3(0.299, 0.587, 0.114));
+             vec3 aCol = mix(aBase * vec3(0.68, 0.55, 0.60), aBase * vec3(1.06, 1.02, 1.03), smoothstep(0.32, 0.52, aLum));
+             outgoingLight = mix(outgoingLight, aCol, uAnimeLook);
+           }
+           #include <opaque_fragment>`
         )
         .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n" + FADE);
     } else {
@@ -145,6 +170,7 @@ function createAnatomicalMaterial(opts, kind) {
           "#include <common>",
           `#include <common>
            uniform vec4 uFade;
+           uniform float uAnimeLook;
            uniform sampler2D uNoise;
            uniform vec3 uSkinColor;
            uniform vec3 uIntimateColor;
@@ -512,8 +538,21 @@ function createBunnyTailMaterial() {
   mat.customProgramCacheKey = () => "anatomy_v10_bunnytail";
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uFade = fade;
+    shader.uniforms.uAnimeLook = detailUniforms.uAnimeLook;
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec4 uFade;")
+      .replace("#include <common>", "#include <common>\nuniform vec4 uFade;\nuniform float uAnimeLook;")
+      .replace(
+        "#include <opaque_fragment>",
+        `if (uAnimeLook > 0.01) {
+           vec3 aBase = max(diffuseColor.rgb, vec3(0.012));
+           float aLum = dot(outgoingLight / aBase, vec3(0.299, 0.587, 0.114));
+           vec3 aCol = mix(aBase * vec3(0.56, 0.50, 0.62), aBase * vec3(1.10, 1.08, 1.09), smoothstep(0.30, 0.48, aLum));
+           float aInk = smoothstep(0.12, 0.26, clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0));
+           aCol = mix(aBase * vec3(0.20, 0.14, 0.22), aCol, aInk);
+           outgoingLight = mix(outgoingLight, aCol, uAnimeLook);
+         }
+         #include <opaque_fragment>`
+      )
       .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n" + FADE);
   };
   return mat;
@@ -589,8 +628,21 @@ function createDevilTailMaterial() {
   mat.customProgramCacheKey = () => "anatomy_v11_deviltail";
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uFade = fade;
+    shader.uniforms.uAnimeLook = detailUniforms.uAnimeLook;
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec4 uFade;")
+      .replace("#include <common>", "#include <common>\nuniform vec4 uFade;\nuniform float uAnimeLook;")
+      .replace(
+        "#include <opaque_fragment>",
+        `if (uAnimeLook > 0.01) {
+           vec3 aBase = max(diffuseColor.rgb, vec3(0.012));
+           float aLum = dot(outgoingLight / aBase, vec3(0.299, 0.587, 0.114));
+           vec3 aCol = mix(aBase * vec3(0.56, 0.50, 0.62), aBase * vec3(1.10, 1.08, 1.09), smoothstep(0.30, 0.48, aLum));
+           float aInk = smoothstep(0.12, 0.26, clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0));
+           aCol = mix(aBase * vec3(0.20, 0.14, 0.22), aCol, aInk);
+           outgoingLight = mix(outgoingLight, aCol, uAnimeLook);
+         }
+         #include <opaque_fragment>`
+      )
       .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n" + FADE);
   };
   return mat;
