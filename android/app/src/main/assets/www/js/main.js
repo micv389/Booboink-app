@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.35 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v3.0.0 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -1425,6 +1425,10 @@ zoomResetBtn.addEventListener("click", resetZoomToDefault);
 zoomInBtn.addEventListener("click", () => applyFineZoomStep(0.10));
 quickZoomOutBtn?.addEventListener("click", () => applyFineZoomStep(-0.10));
 quickZoomInBtn?.addEventListener("click", () => applyFineZoomStep(0.10));
+window.addEventListener("bbk-zoom", () => {
+  syncZoomUI(getZoom());
+  pushStateToRearDisplay(false);
+});
 
 // 9. Options & Sensor
 if (selSeasonFx) {
