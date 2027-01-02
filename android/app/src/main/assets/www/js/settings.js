@@ -64,6 +64,7 @@ export const DEFAULTS = {
   skinMoles: 0.15,
   wetLook: false,
   oilGlow: false,
+  animeLook: false,
   breathing: true,
   danceMode: false,
   qualityMode: "auto",
@@ -140,6 +141,7 @@ if (!("breathing" in stored)) settings.breathing = true;
 if (!("bgAnim" in stored)) settings.bgAnim = true;
 if (!("watermark" in stored)) settings.watermark = true;
 if (!("nipplePrint" in stored)) settings.nipplePrint = true;
+if (!("animeLook" in stored)) settings.animeLook = false;
 if (settings.sheer && settings.finish === "auto") {
   settings.finish = "lace";
 }
