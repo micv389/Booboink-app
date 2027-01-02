@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.19 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.20 — Fork von SlimeCodex/Booboink (MIT)
 // Instant smart-cropped PNG screenshot capture (Background + Live 3D WebGL frame + optional minimalist
 // typography watermark + invisible PNG tEXt metadata & Blue-channel LSB steganography) for Web, Desktop & Android.
 import { paintCurrentBackdrop } from "./backgrounds.js";
@@ -45,7 +45,7 @@ function getLiveVersionTag() {
   } catch {
     // ignore
   }
-  return "v2.9.19";
+  return "v2.9.20";
 }
 
 function computeSmartCrop(w, h, withWatermark) {
@@ -76,7 +76,7 @@ function computeSmartCrop(w, h, withWatermark) {
   return { srcX, srcY, cropW, cropH };
 }
 
-function drawMinimalWatermark(ctx, w, h, { appVersion = "v2.9.19", themeLabel = "", bgLabel = "" } = {}) {
+function drawMinimalWatermark(ctx, w, h, { appVersion = "v2.9.20", themeLabel = "", bgLabel = "" } = {}) {
   const minD = Math.min(w, h);
   const cx = Math.round(w * 0.5);
   const fontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
@@ -274,7 +274,10 @@ export async function captureScreenshot({
     const ctx = out.getContext("2d");
     if (!ctx) throw new Error("2D context unavailable");
 
+    const animeActive = document.body.classList.contains("anime-look");
+    if (animeActive && "filter" in ctx) ctx.filter = "saturate(1.22) contrast(1.07)";
     paintCurrentBackdrop(out, backgroundKey || "studio");
+    if (animeActive && "filter" in ctx) ctx.filter = "none";
     ctx.drawImage(glCanvas, srcX, srcY, cropW, cropH, 0, 0, cropW, cropH);
 
     const appVersion = getLiveVersionTag();
