@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.14 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.15 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -338,6 +338,8 @@ function applyThemePreset(themeKey) {
   settings.snow = Boolean(cfg.defaultSnow);
   settings.bunnyTail = Boolean(cfg.bunnyTail);
   settings.devilTail = Boolean(cfg.devilTail);
+  settings.wetLook = false;
+  settings.oilGlow = false;
   settings.finish = "auto";
   if (cfg.defaultPattern) settings.pattern = cfg.defaultPattern;
   if (cfg.defaultColor) settings.color = cfg.defaultColor;
@@ -635,7 +637,7 @@ if (opacitySlider) {
 }
 applyPanelOpacity(settings.panelOpacity);
 
-// 0b. 8 Visual Quick-Look Style Preset Cards (Outfit Tab)
+// 0b. 8 Visual Quick-Look Style Preset Cards (Outfit Tab — synced with matching scene & clean effect reset)
 const presetCards = [];
 if (presetGrid) {
   for (const preset of STYLE_PRESETS) {
@@ -648,7 +650,8 @@ if (presetGrid) {
     thumb.style.setProperty("--preset-bg", preset.preview);
     thumb.style.setProperty("--preset-border", preset.border);
     const lbl = document.createElement("span");
-    lbl.textContent = preset.label;
+    lbl.className = "preset-card-lbl";
+    lbl.textContent = optionLabel("preset", preset.id, preset.label);
     card.append(thumb, lbl);
     card.addEventListener("click", () => {
       settings.autoSeason = false;
@@ -657,12 +660,27 @@ if (presetGrid) {
       settings.pattern = preset.pattern;
       settings.finish = preset.finish;
       settings.fabricShine = preset.fabricShine ?? 0.45;
-      if (typeof preset.wetLook === "boolean") settings.wetLook = preset.wetLook;
+      settings.wetLook = Boolean(preset.wetLook);
+      settings.oilGlow = Boolean(preset.oilGlow);
+      settings.snow = false;
+      settings.bunnyTail = false;
+      settings.devilTail = false;
+      if (preset.background && preset.background in BACKGROUNDS) {
+        settings.background = preset.background;
+        setBackground(settings.background);
+      }
+      if (preset.seasonFx && preset.seasonFx in SEASON_EFFECTS) {
+        settings.seasonFx = preset.seasonFx;
+      }
+      if (toggleSnow) toggleSnow.checked = false;
+      if (toggleBunnyTail) toggleBunnyTail.checked = false;
+      if (toggleDevilTail) toggleDevilTail.checked = false;
       saveSettings();
       syncSeasonBannerUI();
       syncAllDropdowns();
       syncColorSwatches();
       syncTrimSwatches();
+      syncBackgroundCards();
       syncDetailSliders();
       syncPresetCards();
       applyAllAppearance();
@@ -674,8 +692,18 @@ if (presetGrid) {
 function syncPresetCards() {
   for (const c of presetCards) {
     const p = STYLE_PRESETS.find((x) => x.id === c.dataset.preset);
-    const match = Boolean(p && settings.color === p.color && settings.pattern === p.pattern && settings.finish === p.finish && settings.trimColor === (p.trimColor ?? "auto"));
+    const match = Boolean(
+      p
+      && settings.color === p.color
+      && settings.pattern === p.pattern
+      && settings.finish === p.finish
+      && settings.trimColor === (p.trimColor ?? "auto")
+      && Boolean(settings.wetLook) === Boolean(p.wetLook)
+      && Boolean(settings.oilGlow) === Boolean(p.oilGlow)
+    );
     c.classList.toggle("active", match);
+    const lbl = c.querySelector(".preset-card-lbl");
+    if (lbl && p) lbl.textContent = optionLabel("preset", p.id, p.label);
   }
 }
 
@@ -764,9 +792,10 @@ function syncSeasonBannerUI() {
   if (toggleAutoSeason) toggleAutoSeason.checked = Boolean(settings.autoSeason);
   const ev = activeSeasonEvent;
   const evLabel = optionLabel("theme", ev.theme, ev.label);
+  const evRange = ev.rangeKey ? t(ev.rangeKey) : ev.range;
   if (autoSeasonBadge) {
     autoSeasonBadge.textContent = settings.autoSeason
-      ? t("seasonActive", evLabel, ev.range)
+      ? t("seasonActive", evLabel, evRange)
       : t("seasonManual", evLabel);
   }
   if (seasonRibbon && seasonRibbonText) {
@@ -806,6 +835,7 @@ function setAutoSeasonEnabled(nextOn) {
     syncBackgroundCards();
     syncAllDropdowns();
     syncColorSwatches();
+    syncDetailSliders();
     syncPresetCards();
     applyAllAppearance();
   }
@@ -1627,6 +1657,7 @@ function syncLangUI() {
   if (zoomResetBtn) zoomResetBtn.title = t("zoomResetTitle");
   syncSeasonBannerUI();
   syncAnatomyButtons();
+  syncPresetCards();
   syncBackgroundCards();
   syncQualityUI();
   applyPanelOpacity(settings.panelOpacity);
