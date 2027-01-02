@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v3.0.3 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v3.0.4 — Fork von SlimeCodex/Booboink (MIT)
 // Clean HUD: loading bar, persistent system-aware hint, and FPS badge.
 import { onLangChange, t } from "./i18n.js";
 import { sensor } from "./input.js";
