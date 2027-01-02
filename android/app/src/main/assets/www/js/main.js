@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.30 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.31 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -222,6 +222,23 @@ function syncSceneDecorations() {
 }
 
 let rearSyncTimer = 0;
+function applyRearDynamicZoom(figKey) {
+  if (!IS_REAR_SCREEN) return;
+  const k = figKey || activeKey();
+  let targetZoom = 1.0;
+  if (k === "front") {
+    const bSz = Math.max(0.35, Math.min(1.75, Number(settings.breastSize) || 1.0));
+    targetZoom = Math.max(0.66, Math.min(0.78, 0.78 - Math.max(0, bSz - 0.85) * 0.12));
+  } else if (k === "rear") {
+    const pSz = Math.max(0.50, Math.min(1.65, Number(settings.bootySize) || 1.0));
+    targetZoom = Math.max(0.86, Math.min(0.96, 0.96 - Math.max(0, pSz - 1.0) * 0.12));
+  } else {
+    targetZoom = 1.0;
+  }
+  const cur = getZoom() || 1.0;
+  if (cur > 0.05) zoomBy(targetZoom / cur);
+}
+
 function pushStateToRearDisplay(immediate = false) {
   if (IS_REAR_SCREEN) return;
   const bridge = window.BooboinkAndroid;
@@ -1976,9 +1993,12 @@ window.__bbkSyncFromFront = (jsonStr, figKey) => {
     refreshAnatomy(settings, isStudio());
     const targetFig = figKey && FIGURES[figKey] ? FIGURES[figKey] : null;
     if (targetFig && targetFig !== figure) {
-      show(targetFig);
+      show(targetFig).then(() => {
+        applyRearDynamicZoom(figKey);
+      });
     } else {
       applyAllAppearance();
+      applyRearDynamicZoom(figKey || activeKey());
     }
   } catch {}
 };
@@ -2035,7 +2055,7 @@ if (IS_REAR_SCREEN) {
     }
   } catch {}
   show(startFig).then(() => {
-    zoomBy(0.84);
+    applyRearDynamicZoom(FIGURE_KEY.get(startFig) ?? "front");
   });
 } else {
   configureOnlineRace({ active: settings.onlineMode, url: settings.onlineServer });
