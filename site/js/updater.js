@@ -1,13 +1,14 @@
 import { onLangChange, t } from "./i18n.js";
 import { HOSTED_WEB } from "./settings.js";
-// Booboink Universal Edition · micv389 · v3.0.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v3.0.1 — Fork von SlimeCodex/Booboink (MIT)
 // Universal GitHub Update Checker & Notification UI (works on Desktop/Docker via /api/update and natively on Android WebView).
-const DEFAULT_VERSION = "3.0.0";
+const DEFAULT_VERSION = "3.0.1";
 export const UPDATE_REPO = "micv389/Booboink-app";
-const CACHE_KEY = "booboink_update_cache_v1";
+const CACHE_KEY = "booboink_update_cache_v2";
 const DISMISS_KEY = "booboink_update_dismissed_v1";
 const TOKEN_KEY = "booboink_github_token_v1";
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const PENDING_CACHE_TTL_MS = 2 * 60 * 1000; // 2 min recheck while GitHub Actions is still uploading assets
 
 function getBridge() {
   return typeof window !== "undefined" ? window.BooboinkAndroid ?? null : null;
@@ -51,6 +52,15 @@ function isNewerVersion(latest, current) {
   return false;
 }
 
+function isReadyReleaseAsset(a) {
+  if (!a || typeof a !== "object") return false;
+  const name = String(a.name || "").trim();
+  const url = String(a.browser_download_url || a.url || "").trim();
+  const size = Number(a.size || 0);
+  const state = a.state ? String(a.state).toLowerCase() : "uploaded";
+  return Boolean(name && url && size > 0 && state === "uploaded");
+}
+
 function pickClientAsset(assets) {
   if (!Array.isArray(assets)) return { rec: null, android: null };
   const pack = (a) => ({
@@ -67,15 +77,32 @@ function pickClientAsset(assets) {
   const isLinux = /Linux/i.test(ua) && !isAndroid;
 
   for (const a of assets) {
-    const low = String(a?.name || "").toLowerCase();
+    if (!isReadyReleaseAsset(a)) continue;
+    const low = String(a.name || "").toLowerCase();
     if (low.endsWith(".apk") && !android) android = pack(a);
-    if (isAndroid && low.endsWith(".apk")) rec = pack(a);
-    else if (isWin && low.endsWith(".exe")) rec = pack(a);
-    else if (isMac && low.includes("macos") && low.endsWith(".zip")) rec = pack(a);
-    else if (isLinux && low.includes("linux") && low.endsWith(".tar.gz")) rec = pack(a);
+    if (isAndroid && low.endsWith(".apk") && !rec) rec = pack(a);
+    else if (isWin && low.endsWith(".exe") && !rec) rec = pack(a);
+    else if (isMac && low.includes("macos") && low.endsWith(".zip") && !rec) rec = pack(a);
+    else if (isLinux && low.includes("linux") && low.endsWith(".tar.gz") && !rec) rec = pack(a);
   }
   if (!rec && isAndroid && android) rec = android;
   return { rec, android };
+}
+
+function hasRequiredPlatformAsset(st) {
+  if (!st || typeof st !== "object") return false;
+  if (getBridge()) {
+    return Boolean(st.android_asset?.url && Number(st.android_asset.size || 0) > 0);
+  }
+  if (st.source === "server") {
+    if (typeof st.asset_ready === "boolean") return st.asset_ready;
+    return Boolean(st.recommended_asset?.url && Number(st.recommended_asset.size || 0) > 0);
+  }
+  const ua = navigator.userAgent || "";
+  if (/Android/i.test(ua)) {
+    return Boolean(st.android_asset?.url && Number(st.android_asset.size || 0) > 0);
+  }
+  return Boolean(st.recommended_asset?.url && Number(st.recommended_asset.size || 0) > 0);
 }
 
 function formatDateDE(iso) {
@@ -226,11 +253,17 @@ async function fetchDirectGithub(currentVer) {
   const tag = String(payload.tag_name || "").trim();
   const ver = tag.replace(/^v/i, "");
   const { rec, android } = pickClientAsset(payload.assets || []);
+  const newer = isNewerVersion(ver, currentVer);
+  const assetReady = Boolean(getBridge())
+    ? Boolean(android?.url && android.size > 0)
+    : Boolean(rec?.url && rec.size > 0);
   return {
     ...base,
     latest_tag: tag,
     latest_version: ver,
-    update_available: isNewerVersion(ver, currentVer),
+    update_available: newer && assetReady,
+    asset_ready: assetReady,
+    asset_pending: newer && !assetReady,
     release_url: String(payload.html_url || base.release_url),
     published_at: formatDateDE(payload.published_at),
     notes: String(payload.body || "").slice(0, 1500),
@@ -265,7 +298,8 @@ async function queryUpdateState(force = false) {
   // Direct client-side check (Android WebView or static hosting) with 6h localStorage cache
   if (!force) {
     const cached = readCachedState();
-    if (cached && cached.current_version === currentVer && (Date.now() - Number(cached.checked_at || 0)) < CACHE_TTL_MS) {
+    const ttl = cached?.asset_pending ? PENDING_CACHE_TTL_MS : CACHE_TTL_MS;
+    if (cached && cached.current_version === currentVer && (Date.now() - Number(cached.checked_at || 0)) < ttl) {
       return cached;
     }
   }
@@ -408,7 +442,7 @@ export function initUpdater() {
     syncVerTags(cur);
     if (verEl) verEl.textContent = `v${cur} · ${plat}`;
 
-    const hasUpdate = Boolean(st?.update_available && st?.latest_version);
+    const hasUpdate = Boolean(st?.update_available && st?.latest_version && hasRequiredPlatformAsset(st));
     if (gearDot) gearDot.hidden = !hasUpdate;
 
     const dl = primaryDownload(st);
@@ -463,6 +497,8 @@ export function initUpdater() {
     }
   }
 
+  let pendingRetryTimer = null;
+
   async function runCheck(force = false) {
     if (checkBtn) {
       checkBtn.disabled = true;
@@ -471,6 +507,13 @@ export function initUpdater() {
     try {
       const st = await queryUpdateState(force);
       renderState(st, force);
+      if (pendingRetryTimer) {
+        clearTimeout(pendingRetryTimer);
+        pendingRetryTimer = null;
+      }
+      if (st?.asset_pending) {
+        pendingRetryTimer = setTimeout(() => runCheck(false), PENDING_CACHE_TTL_MS + 10000);
+      }
     } finally {
       if (checkBtn) {
         checkBtn.disabled = false;
@@ -713,7 +756,7 @@ export function initUpdater() {
         const data = await resp.json();
         const tag = String(data.tag_name || "").replace(/^v/i, "").trim();
         const assets = (Array.isArray(data.assets) ? data.assets : [])
-          .filter((a) => a?.name && a?.browser_download_url && Number(a.size || 0) > 0)
+          .filter((a) => isReadyReleaseAsset(a))
           .map((a) => ({ name: String(a.name), url: String(a.browser_download_url), size: Number(a.size || 0) }));
         if (tag) {
           releaseData = {
