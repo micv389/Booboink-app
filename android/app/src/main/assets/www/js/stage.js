@@ -197,7 +197,7 @@ function frame() {
   const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
   const wide = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), t = wide / zoom;
   const fullAspect = w / h;
-  const effWidth = Math.max(320, w - Math.abs(stageShiftPx) * 2);
+  const effWidth = Math.max(120, w - Math.abs(stageShiftPx) * 2);
   const effAspect = effWidth / h;
   // Slightly tighter vertical framing on wide desktop monitors so the 3D model fills large screens impressively
   const desktopFill = (w >= 1024 && effAspect > 1.22) ? 0.90 : 1.0;
@@ -255,7 +255,8 @@ export function zoomBy(factor) {
 }
 
 export function setStageShift(px, immediate = false) {
-  const next = THREE.MathUtils.clamp(Number(px) || 0, 0, Math.max(0, innerWidth * 0.34));
+  const lim = Math.max(0, innerWidth * 0.34);
+  const next = THREE.MathUtils.clamp(Number(px) || 0, -lim, lim);
   stageShiftGoal = next;
   if (immediate) {
     stageShiftPx = next;
