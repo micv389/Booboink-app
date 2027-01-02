@@ -63,9 +63,9 @@ export function detectSeasonEvent(now = new Date()) {
   const diwaliEntry = DIWALI[y];
   const diffDiwali = diwaliEntry ? daysDiff(now, new Date(y, diwaliEntry[0] - 1, diwaliEntry[1])) : 999;
 
-  // 1. Silvester & Neujahr (28. Dez – 4. Jan, Vor- & Nachlauf-Puffer)
-  if (md >= 1228 || md <= 104) {
-    return { id: "newyear", theme: "newyear", label: "Silvester & Neujahr", range: "28.12. – 04.01." };
+  // 1. Silvester & Neujahr (28. Dez – 1. Jan; ab 2. Jan greift Winter)
+  if (md >= 1228 || md <= 101) {
+    return { id: "newyear", theme: "newyear", label: "Silvester & Neujahr", range: "28.12. – 01.01." };
   }
   // 2. Weihnachten & Advent (1. Dez – 27. Dez)
   if (md >= 1201 && md <= 1227) {
