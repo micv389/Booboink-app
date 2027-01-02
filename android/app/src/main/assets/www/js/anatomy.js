@@ -55,7 +55,7 @@ function createAnatomicalMaterial(opts, kind) {
   };
 
   mat.userData.anatomyUniforms = uniforms;
-  mat.customProgramCacheKey = () => `anatomy_v10_${kind}`;
+  mat.customProgramCacheKey = () => `anatomy_v12_${kind}`;
 
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -125,12 +125,14 @@ function createAnatomicalMaterial(opts, kind) {
         .replace(
           "#include <opaque_fragment>",
           `if (uAnimeLook > 0.01) {
-             vec3 aBase = max(diffuseColor.rgb, vec3(0.012));
-             float aLum = dot(outgoingLight / aBase, vec3(0.299, 0.587, 0.114));
-             vec3 aCol = mix(aBase * vec3(0.68, 0.54, 0.60), aBase * vec3(1.06, 1.00, 1.02), smoothstep(0.32, 0.50, aLum));
-             vec3 aH = normalize(normalize(vec3(-0.46, 0.54, 0.70)) + geometryViewDir);
-             float aTipDot = smoothstep(0.86, 0.94, max(dot(geometryNormal, aH), 0.0)) * smoothstep(0.25, 0.85, vTipH);
-             aCol += vec3(1.0, 0.95, 0.97) * aTipDot * 0.42;
+             vec3 aRaw = max(diffuseColor.rgb, vec3(0.012));
+             vec3 aBase = mix(aRaw, pow(aRaw, vec3(0.84, 0.87, 0.88)) * vec3(1.08, 0.96, 1.00), 0.72);
+             vec3 aKey = normalize(vec3(-0.44, 0.52, 0.73));
+             float aNdl = dot(geometryNormal, aKey);
+             vec3 aCol = mix(aBase * vec3(1.10, 0.78, 0.85), aBase * vec3(1.56, 1.44, 1.46), smoothstep(0.20, 0.235, aNdl));
+             vec3 aH = normalize(aKey + geometryViewDir);
+             float aTipDot = smoothstep(0.92, 0.95, max(dot(geometryNormal, aH), 0.0)) * smoothstep(0.38, 0.85, vTipH);
+             aCol = mix(aCol, aBase * vec3(1.88, 1.80, 1.84), aTipDot * 0.62);
              outgoingLight = mix(outgoingLight, aCol, uAnimeLook);
            }
            #include <opaque_fragment>`
@@ -138,9 +140,11 @@ function createAnatomicalMaterial(opts, kind) {
         .replace(
           "#include <opaque_fragment>",
           `if (uAnimeLook > 0.01) {
-             vec3 aBase = max(diffuseColor.rgb, vec3(0.012));
-             float aLum = dot(outgoingLight / aBase, vec3(0.299, 0.587, 0.114));
-             vec3 aCol = mix(aBase * vec3(0.68, 0.55, 0.60), aBase * vec3(1.06, 1.02, 1.03), smoothstep(0.32, 0.52, aLum));
+             vec3 aRaw = max(diffuseColor.rgb, vec3(0.012));
+             vec3 aBase = mix(aRaw, pow(aRaw, vec3(0.84, 0.87, 0.88)) * vec3(1.04, 1.00, 0.99), 0.72);
+             vec3 aKey = normalize(vec3(-0.44, 0.52, 0.73));
+             float aNdl = dot(geometryNormal, aKey);
+             vec3 aCol = mix(aBase * vec3(1.16, 0.82, 0.87), aBase * vec3(1.56, 1.48, 1.44), smoothstep(0.24, 0.275, aNdl));
              outgoingLight = mix(outgoingLight, aCol, uAnimeLook);
            }
            #include <opaque_fragment>`
@@ -545,10 +549,13 @@ function createBunnyTailMaterial() {
         "#include <opaque_fragment>",
         `if (uAnimeLook > 0.01) {
            vec3 aBase = max(diffuseColor.rgb, vec3(0.012));
-           float aLum = dot(outgoingLight / aBase, vec3(0.299, 0.587, 0.114));
-           vec3 aCol = mix(aBase * vec3(0.56, 0.50, 0.62), aBase * vec3(1.10, 1.08, 1.09), smoothstep(0.30, 0.48, aLum));
-           float aInk = smoothstep(0.12, 0.26, clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0));
-           aCol = mix(aBase * vec3(0.20, 0.14, 0.22), aCol, aInk);
+           vec3 aKey = normalize(vec3(-0.44, 0.52, 0.73));
+           float aNdl = dot(geometryNormal, aKey);
+           vec3 aCol = mix(aBase * vec3(0.70, 0.66, 0.86), aBase * vec3(1.48, 1.46, 1.48), smoothstep(0.20, 0.235, aNdl));
+           float aNdv = clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0);
+           float aFw = clamp(fwidth(aNdv), 0.006, 0.032);
+           float aInk = smoothstep(0.06, 0.06 + aFw * 1.45, aNdv);
+           aCol = mix(aBase * vec3(0.18, 0.12, 0.24), aCol, aInk);
            outgoingLight = mix(outgoingLight, aCol, uAnimeLook);
          }
          #include <opaque_fragment>`
@@ -635,10 +642,13 @@ function createDevilTailMaterial() {
         "#include <opaque_fragment>",
         `if (uAnimeLook > 0.01) {
            vec3 aBase = max(diffuseColor.rgb, vec3(0.012));
-           float aLum = dot(outgoingLight / aBase, vec3(0.299, 0.587, 0.114));
-           vec3 aCol = mix(aBase * vec3(0.56, 0.50, 0.62), aBase * vec3(1.10, 1.08, 1.09), smoothstep(0.30, 0.48, aLum));
-           float aInk = smoothstep(0.12, 0.26, clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0));
-           aCol = mix(aBase * vec3(0.20, 0.14, 0.22), aCol, aInk);
+           vec3 aKey = normalize(vec3(-0.44, 0.52, 0.73));
+           float aNdl = dot(geometryNormal, aKey);
+           vec3 aCol = mix(aBase * vec3(0.70, 0.66, 0.86), aBase * vec3(1.48, 1.46, 1.48), smoothstep(0.20, 0.235, aNdl));
+           float aNdv = clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0);
+           float aFw = clamp(fwidth(aNdv), 0.006, 0.032);
+           float aInk = smoothstep(0.06, 0.06 + aFw * 1.45, aNdv);
+           aCol = mix(aBase * vec3(0.18, 0.12, 0.24), aCol, aInk);
            outgoingLight = mix(outgoingLight, aCol, uAnimeLook);
          }
          #include <opaque_fragment>`
