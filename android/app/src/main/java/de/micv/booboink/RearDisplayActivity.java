@@ -217,6 +217,48 @@ public class RearDisplayActivity extends Activity implements SensorEventListener
         });
     }
 
+    /** Cleanly yields the rear display back to whatever is underneath (Xiaomi clock or user's rear app) and removes the task. */
+    @SuppressWarnings("deprecation")
+    void closeAndYield() {
+        runOnUiThread(() -> {
+            unregisterAccel();
+            if (webView != null) {
+                try {
+                    if (pageLoaded) {
+                        webView.evaluateJavascript("window.__bbkSetRearPaused && window.__bbkSetRearPaused(true);", null);
+                    }
+                    webView.onPause();
+                } catch (Throwable ignored) {}
+            }
+            try {
+                getWindow().clearFlags(
+                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                                | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                                | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                );
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                    setShowWhenLocked(false);
+                    setTurnScreenOn(false);
+                }
+            } catch (Throwable ignored) {}
+            try {
+                moveTaskToBack(true);
+            } catch (Throwable ignored) {}
+            try {
+                if (!isFinishing() && !isDestroyed()) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        finishAndRemoveTask();
+                    } else {
+                        finish();
+                    }
+                    overridePendingTransition(0, 0);
+                }
+            } catch (Throwable ignored) {
+                try { finish(); } catch (Throwable ignored2) {}
+            }
+        });
+    }
+
     void pushStateToWeb(final String settingsJson, final String figureKey) {
         runOnUiThread(() -> {
             if (!pageLoaded || webView == null) return;
