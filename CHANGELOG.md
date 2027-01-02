@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.9.33 (02.01.2027)
+
+### Deutsch
+- **Feinerer Standard-Zoom & Live-Zoom-Sync zwischen Vorder- und Rückdisplay (`main.js`):**
+  - Zieht den dynamischen Standard-Zoom auf dem Rückseitendisplay etwas näher heran (*Brüste* jetzt `0,74–0,88`, *Po* `0,88–0,98`, *Mann* `1,0`), sodass die Figur das Display harmonischer füllt.
+  - Der Zoom-Regler sowie die `+`/`−`-Buttons auf der Vorderseite werden jetzt live 1:1 als Faktor (`_frontZoom`) auf das Rückseitendisplay übertragen — bei `1,0×` vorne bleibt hinten der optimierte Standard-Ausschnitt aktiv, beim Ranzoomen vorne zoomt das Rückdisplay exakt synchron mit.
+
+### English
+- **Closer Default Framing & Live Front-to-Rear Zoom Sync (`main.js`):**
+  - Brings the dynamic rear-display default zoom slightly closer (*Brüste* `0.74–0.88`, *Po* `0.88–0.98`, *Mann* `1.0`) for balanced framing.
+  - Mirrors the front screen zoom slider and `+`/`−` controls live as a multiplier (`_frontZoom`) onto the rear display: at `1.0×` front zoom the tailored rear default applies, and zooming in on the front zooms the rear display in sync.
+
 ## v2.9.32 (02.01.2027)
 
 ### Deutsch
