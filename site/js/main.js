@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.25 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.26 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -27,7 +27,7 @@ import { configureOnlineRace, onOnlineStatusChange, refreshOnlineRaceNow } from 
 import { applyRearWaistSmooth } from "./rear_smooth.js";
 import { captureScreenshot } from "./screenshot.js";
 import { detectSeasonEvent } from "./seasons.js";
-import { DEFAULT_ONLINE_SERVER, HOSTED_WEB, settings, saveSettings } from "./settings.js";
+import { DEFAULT_ONLINE_SERVER, HOSTED_WEB, settings, saveSettings as persistSettings } from "./settings.js";
 import { arrive, setBreathingEnabled, setDanceEnabled, setShimmyEnabled, shimmy, triggerHop, triggerShake } from "./shimmy.js";
 import {
   OFF, camera, easeZoom, frameModel, getActiveQualityTier, getZoom,
@@ -39,6 +39,11 @@ import { isSoundSupported, playBoink, ringBell, setDanceMusicEnabled, setSoundEn
 import { initUpdater } from "./updater.js";
 
 const MAX_FRAME_S = 0.05, HAPTIC_MS = 12, LOADED_SHARE = 0.95;
+const IS_REAR_SCREEN = new URLSearchParams(location.search).has("rearscreen") || Boolean(window.BooboinkAndroid?.isRearScreen?.());
+let rearPaused = false;
+if (IS_REAR_SCREEN) {
+  document.body.classList.add("rear-screen-mode", "settings-open");
+}
 const BASE_ORDER = [FIGURES.front, FIGURES.rear];
 const FIGURE_KEY = new Map(Object.entries(FIGURES).map(([k, v]) => [v, k]));
 const turn = document.getElementById("turn");
@@ -216,6 +221,28 @@ function syncSceneDecorations() {
   refreshAnatomy(settings, studio);
 }
 
+let rearSyncTimer = 0;
+function pushStateToRearDisplay(immediate = false) {
+  if (IS_REAR_SCREEN) return;
+  const bridge = window.BooboinkAndroid;
+  if (!bridge?.syncRearState || !bridge?.hasRearDisplay?.()) return;
+  if (immediate) {
+    if (rearSyncTimer) { clearTimeout(rearSyncTimer); rearSyncTimer = 0; }
+    try { bridge.syncRearState(JSON.stringify(settings), activeKey()); } catch {}
+    return;
+  }
+  if (rearSyncTimer) return;
+  rearSyncTimer = setTimeout(() => {
+    rearSyncTimer = 0;
+    try { bridge.syncRearState(JSON.stringify(settings), activeKey()); } catch {}
+  }, 60);
+}
+
+function saveSettings() {
+  persistSettings();
+  pushStateToRearDisplay(false);
+}
+
 function applyAllAppearance() {
   applyLightingForScene();
   syncDetailUniforms(settings);
@@ -311,6 +338,7 @@ async function show(next) {
     syncSceneDecorations();
     document.title = `Booboink: ${figureLabel(figKey)}`;
     syncBottomFigureButtons();
+    pushStateToRearDisplay(true);
     showLoading(1);
   } catch (error) {
     console.error(error);
@@ -1497,6 +1525,7 @@ function syncSecretModeUI() {
   if (fieldMaleCut) fieldMaleCut.hidden = !maleOn;
   if (bulgeSizeWrap) bulgeSizeWrap.hidden = !maleOn;
   syncBottomFigureButtons();
+  syncRearDisplayUI();
 }
 
 optMaleMode?.addEventListener("change", () => {
@@ -1720,6 +1749,116 @@ for (const sid of ["btn-social-x", "btn-social-gh", "btn-social-bmc"]) {
   });
 }
 
+// Xiaomi 17/18 Pro Rear Display Controls (visible ONLY on supported Xiaomi Android devices)
+const btnRearDisplay = document.getElementById("btn-rear-display");
+const secRearDisplay = document.getElementById("section-rear-display");
+const rearSummary = document.getElementById("rear-summary");
+const rearDeviceBadge = document.getElementById("rear-device-badge");
+const optRearEnabled = document.getElementById("opt-rear-enabled");
+const optRearAvoidCam = document.getElementById("opt-rear-avoid-cam");
+const optRearKeepLit = document.getElementById("opt-rear-keep-lit");
+const optRearPinLock = document.getElementById("opt-rear-pin-lock");
+const rearPermBtns = [0, 1, 2].map((idx) => document.getElementById(`btn-rear-perm-${idx}`));
+
+function syncRearDisplayUI() {
+  if (IS_REAR_SCREEN) return;
+  const bridge = window.BooboinkAndroid;
+  let info = null;
+  if (bridge?.hasRearDisplay?.() && bridge?.getRearDisplayInfo) {
+    try { info = JSON.parse(bridge.getRearDisplayInfo()); } catch {}
+  }
+  const supported = Boolean(info?.supported);
+  if (btnRearDisplay) btnRearDisplay.hidden = !supported;
+  if (secRearDisplay) secRearDisplay.hidden = !supported;
+  if (!supported) return;
+  const on = Boolean(info.active);
+  btnRearDisplay?.classList.toggle("is-active", on);
+  btnRearDisplay?.setAttribute("aria-pressed", String(on));
+  if (rearSummary) rearSummary.textContent = on ? t("rearStatusActive") : t("rearStatusOff");
+  if (rearDeviceBadge && info.modelName) rearDeviceBadge.textContent = info.modelName;
+  if (optRearEnabled) optRearEnabled.checked = on;
+  if (optRearAvoidCam) optRearAvoidCam.checked = Boolean(info.avoidCamera);
+  if (optRearKeepLit) optRearKeepLit.checked = Boolean(info.keepLit);
+  if (optRearPinLock) optRearPinLock.checked = Boolean(info.pinOnLock);
+  const perms = [Boolean(info.permOverlay), Boolean(info.permBgWindow), Boolean(info.permAutostart)];
+  rearPermBtns.forEach((b, idx) => b?.classList.toggle("granted", perms[idx]));
+}
+
+btnRearDisplay?.addEventListener("click", () => {
+  const bridge = window.BooboinkAndroid;
+  if (!bridge?.setRearDisplayEnabled) return;
+  pushStateToRearDisplay(true);
+  const next = !btnRearDisplay.classList.contains("is-active");
+  try { bridge.setRearDisplayEnabled(next); } catch {}
+  setTimeout(syncRearDisplayUI, 180);
+});
+
+optRearEnabled?.addEventListener("change", () => {
+  const bridge = window.BooboinkAndroid;
+  if (!bridge?.setRearDisplayEnabled) return;
+  if (optRearEnabled.checked) pushStateToRearDisplay(true);
+  try { bridge.setRearDisplayEnabled(optRearEnabled.checked); } catch {}
+  setTimeout(syncRearDisplayUI, 180);
+});
+
+optRearAvoidCam?.addEventListener("change", () => {
+  try { window.BooboinkAndroid?.setRearDisplayOption?.("avoidCamera", optRearAvoidCam.checked); } catch {}
+});
+optRearKeepLit?.addEventListener("change", () => {
+  try { window.BooboinkAndroid?.setRearDisplayOption?.("keepLit", optRearKeepLit.checked); } catch {}
+});
+optRearPinLock?.addEventListener("change", () => {
+  try { window.BooboinkAndroid?.setRearDisplayOption?.("pinOnLock", optRearPinLock.checked); } catch {}
+});
+rearPermBtns.forEach((b, idx) => {
+  b?.addEventListener("click", () => {
+    try { window.BooboinkAndroid?.openRearPermission?.(idx); } catch {}
+  });
+});
+
+window.__bbkRearStateChanged = () => syncRearDisplayUI();
+
+// Live sync receiver & power-saving pause hook when running inside RearDisplayActivity (?rearscreen=1)
+window.__bbkSetRearPaused = (paused) => {
+  rearPaused = Boolean(paused);
+};
+
+window.__bbkSyncFromFront = (jsonStr, figKey) => {
+  if (!IS_REAR_SCREEN) return;
+  try {
+    if (jsonStr && typeof jsonStr === "string" && jsonStr.trim().startsWith("{")) {
+      const incoming = JSON.parse(jsonStr);
+      if (incoming && typeof incoming === "object") {
+        Object.assign(settings, incoming);
+        settings.onlineMode = false;
+        settings.sound = false;
+      }
+    }
+    syncRenderStyleUI();
+    setBackground(settings.background);
+    setBackgroundAnimated(Boolean(settings.bgAnim));
+    setPhysicsProfile(settings.physicsProfile);
+    setSensitivity(settings.sensitivity);
+    setBreathingEnabled(Boolean(settings.breathing));
+    setDanceEnabled(Boolean(settings.danceMode));
+    setDanceMusicEnabled(false);
+    setShimmyEnabled(Boolean(settings.shimmy));
+    setFigureSize("front", settings.breastSize, false);
+    setFigureSize("rear", settings.bootySize, false);
+    setFigureSize("male", settings.bulgeSize, false);
+    setOutfitSupport("front", settings.boobsCut, isSheer());
+    setOutfitSupport("rear", settings.bootyCut, isSheer());
+    setOutfitSupport("male", settings.maleCut, isSheer());
+    refreshAnatomy(settings, isStudio());
+    const targetFig = figKey && FIGURES[figKey] ? FIGURES[figKey] : null;
+    if (targetFig && targetFig !== figure) {
+      show(targetFig);
+    } else {
+      applyAllAppearance();
+    }
+  } catch {}
+};
+
 // Initial UI Sync
 syncXxxModeUI(false);
 initCustomPickers();
@@ -1740,12 +1879,44 @@ syncZoomUI(getZoom());
 syncSecretModeUI();
 notifyLangChange();
 syncOnlineControls();
-configureOnlineRace({ active: settings.onlineMode, url: settings.onlineServer });
-initUpdater();
-
-// Load initial figure and extra shader looks
-const params = new URLSearchParams(location.search);
-show(BASE_ORDER.find((entry) => entry.query && params.has(entry.query)) ?? BASE_ORDER[0]);
+syncRearDisplayUI();
+if (IS_REAR_SCREEN) {
+  setSoundEnabled(false);
+  setDanceMusicEnabled(false);
+  if (settings.qualityMode === "auto") setQualityMode("medium");
+  let startFig = BASE_ORDER[0];
+  try {
+    const rawInit = window.BooboinkAndroid?.getRearInitialState?.();
+    if (rawInit) {
+      const parsedInit = JSON.parse(rawInit);
+      if (parsedInit?.settingsJson) {
+        const inc = JSON.parse(parsedInit.settingsJson);
+        if (inc && typeof inc === "object") {
+          Object.assign(settings, inc);
+          settings.onlineMode = false;
+          settings.sound = false;
+          syncRenderStyleUI();
+          setBackground(settings.background);
+          setBackgroundAnimated(Boolean(settings.bgAnim));
+          setPhysicsProfile(settings.physicsProfile);
+          setSensitivity(settings.sensitivity);
+          setBreathingEnabled(Boolean(settings.breathing));
+          setDanceEnabled(Boolean(settings.danceMode));
+          setShimmyEnabled(Boolean(settings.shimmy));
+        }
+      }
+      if (parsedInit?.figure && FIGURES[parsedInit.figure]) {
+        startFig = FIGURES[parsedInit.figure];
+      }
+    }
+  } catch {}
+  show(startFig);
+} else {
+  configureOnlineRace({ active: settings.onlineMode, url: settings.onlineServer });
+  initUpdater();
+  const params = new URLSearchParams(location.search);
+  show(BASE_ORDER.find((entry) => entry.query && params.has(entry.query)) ?? BASE_ORDER[0]);
+}
 
 import("./modes.js").then((module) => {
   modes = module;
@@ -1778,8 +1949,8 @@ onJiggle(() => {
 
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
-  // Pause physics & 3D rendering when tab/app is hidden to save battery & CPU
-  if (document.hidden) {
+  // Pause physics & 3D rendering when tab/app is hidden or rear display is dimmed/off
+  if (document.hidden || rearPaused) {
     last = now;
     return;
   }
