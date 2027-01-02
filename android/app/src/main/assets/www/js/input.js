@@ -10,7 +10,7 @@ import { camera, metresPerPixel, view } from "./stage.js";
 
 const SHAKE_GAIN = 1.5, TILT_GAIN = 0.35, GRAVITY_BLEND = 0.04;
 const DRAG_GAIN = 5.4, DRAG_MEMORY_MS = 1000;
-const UI_IGNORE = "button, a, input, select, label, dialog, summary, #settings-sheet, #settings-backdrop, #gear-btn, #btn-screenshot, #snap-toast, #season-ribbon, #stage-actions, #top-right-bar, #online-toggle-btn, #bottom-dock, #bottom-bar, #social-controls, #quick-controls, #counters, #season-ribbon, #race-bar, #race-tooltip, #update-toast, #download-banner, #btn-web-downloads, #btn-fullscreen, #btn-rear-display, #download-modal, #download-modal-backdrop, #xxx-modal, #xxx-modal-backdrop";
+const UI_IGNORE = "button, a, input, select, label, dialog, summary, #settings-sheet, #settings-backdrop, #gear-btn, #btn-screenshot, #snap-toast, #season-ribbon, #stage-actions, #top-right-bar, #online-toggle-btn, #bottom-dock, #bottom-bar, #social-controls, #quick-controls, #counters, #season-ribbon, #race-bar, #race-tooltip, #update-toast, #download-banner, #btn-web-downloads, #btn-fullscreen, #btn-rear-display, #download-modal, #download-modal-backdrop, #xxx-modal, #xxx-modal-backdrop, #rear-setup-modal";
 
 let grip = { reach: 0, top: Infinity };
 let activeModel = null, activeBody = null;
