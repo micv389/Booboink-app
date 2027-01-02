@@ -1,5 +1,19 @@
 # Verlauf / Changelog
 
+## v2.9.24 (02.01.2027)
+
+### Deutsch
+- **Anime-Look Fix für Unterbrust-Schatten beim Wackeln (`look.js`, `anatomy.js`):**
+  - **Keine dunklen „Löcher“ mehr unter den Brüsten beim Hüpfen & Wackeln:** Blendet die dunkle Konturlinie auf nach unten gerichteten Unterbrust-Flächen (`geometryNormal.y < -0.32`) vollständig aus und hellt den Unterbrust-Schatten zu einem weichen, warmen Rosé-Pfirsich-Ton mit dezentem Brustkorb-Streulicht auf.
+  - **Echter mitlaufender Anime-Schatten auf dem Brustkorb:** Nutzt das reale schattierte Diffuslicht (`reflectedLight.directDiffuse`, komplett ohne PBR-Ölglanz) für die 2-Ton-Cel-Stufe — dadurch werfen die Brüste auch im Anime-Modus einen weichen, dynamisch mitwackelnden Cel-Schatten auf den Brustkorb darunter, statt dunkel gegen hell abzukanten.
+  - **Feinere Dekolleté- & Konturlinie:** Kalibriert die feine Anime-Mittelkontur exakt auf die realen AO-Werte des 3D-Modells und nutzt ein weicheres warmes Rosé-Braun als Linienfarbe.
+
+### English
+- **Anime Look Fix for Underboob Shading During Bounce (`look.js`, `anatomy.js`):**
+  - **Eliminated dark “holes” underneath the breasts while bouncing:** Prevents silhouette ink from flooding downward-facing breast undersides (`geometryNormal.y < -0.32`) and lifts underside cel shading to a soft, warm rose-peach tone with subtle upward torso bounce light.
+  - **Live moving anime cast shadow on the torso:** Drives the 2-tone cel field from real shadowed `reflectedLight.directDiffuse` (with zero PBR specular oil) so bouncing breasts cast a dynamic, cohesive anime cel-shadow onto the ribcage below.
+  - **Refined cleavage & silhouette ink:** Calibrated the delicate anime cleavage line to the actual mesh AO range using a softer warm rose-terracotta ink tone.
+
 ## v2.9.23 (02.01.2027)
 
 ### Deutsch
