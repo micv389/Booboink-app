@@ -11,6 +11,7 @@
 - **Stabilitäts-Audit über alle Grafik-, Effekt- & Saison-Modi (`modes.js`, `heat.js`, `strain.js`, `christmas.js`, `snowSurface.js`):**
   - **Effekt-Filter & Geometrie-Wechsel (`modes.js`, `heat.js`, `strain.js`):** `invalidateLookGeometryCache()` aktualisiert jetzt `part.geometry` sauber auf die neue Studio-Geometrie, sodass nach Geometrie-Updates kein Wechsel in einen der 8 Effekt-Filter (*Wärmebild, Gitter, Röntgen, Metall, Blase, Wackelpudding, Spannung, Wärmespuren*) oder zurück in Studio auf eine entsorgte Geometrie zugreift. `heat.js` und `strain.js` sind zusätzlich gegen leere/gewechselte Geometrien abgesichert.
   - **3D-Schnee & Dekorationen (`snowSurface.js`, `christmas.js`):** Kollisionsgitter (`REACH = 0.32`) mit Kachel-Clamping auf `[0, SIDE - 1]` sowie zusätzliche Sicherheitsprüfungen in `christmas.js` verhindern `0 fps`-Hänger in allen Modi.
+- **README-Versions-Badge (`README.md`, `README.en.md`):** `?include_prereleases&` aus dem Versions-Badge entfernt und direkt auf `/releases/latest` verlinkt, damit auf der GitHub-Startseite nur noch offizielle `Latest`-Releases angezeigt werden.
 
 ### English
 - **Unified Screenshot & Share Flow (Exact Live Zoom, No Duplicate Button) (`index.html`, `main.js`, `screenshot.js`, `i18n.js`, `input.js`):**
@@ -21,6 +22,7 @@
 - **Full Stability Audit Across All Shader, Effect & Seasonal Modes (`modes.js`, `heat.js`, `strain.js`, `christmas.js`, `snowSurface.js`):**
   - **Visual Filters & Dynamic Geometry (`modes.js`, `heat.js`, `strain.js`):** `invalidateLookGeometryCache()` now refreshes `part.geometry` to the live studio geometry so switching into any of the 8 shader filters (*Thermal, Mesh, X-ray, Metal, Bubble, Jelly, Stress, Touch*) or restoring Studio never binds a disposed geometry, paired with defensive checks in `heat.js` and `strain.js`.
   - **3D Snow & Ornaments (`snowSurface.js`, `christmas.js`):** Expanded snow collision grid (`REACH = 0.32`) with `[0, SIDE - 1]` tile clamping and null-safe ornament checks in `christmas.js` eliminate `0 fps` freezes across all modes.
+- **README Version Badge (`README.md`, `README.en.md`):** Removed `?include_prereleases&` from the version badge and pointed it directly to `/releases/latest` so the GitHub homepage displays official `Latest` releases only.
 
 ## v3.0.5 (02.01.2027)
 
