@@ -1833,72 +1833,82 @@ export const FADE = OFF.has("fade") ? "" :
 
 const ANIME_CEL_SKIN = `
 if (uAnimeLook > 0.01) {
-  // Clean creamy-pastel anime skin base (gently brighter & warmer-peachy than realistic tan, preserving all 7 skin tones)
+  // Clean creamy-pastel anime skin base (preserving all 7 skin tones smoothly)
   vec3 aRaw = max(diffuseColor.rgb, vec3(0.012));
   vec3 aBase = mix(aRaw, pow(aRaw, vec3(0.84, 0.87, 0.88)) * vec3(1.04, 1.00, 0.99), 0.72);
 
-  // Single crisp directional anime key light (upper-left-front) — pure 2D cel field without 3D specular oil!
+  // Use real-time shadowed directDiffuse (zero PBR specular/oil!) so bouncing breasts cast a live moving anime cel-shadow onto the ribcage!
+  float aDirLum = dot(reflectedLight.directDiffuse / aRaw, vec3(0.299, 0.587, 0.114));
   vec3 aKey = normalize(vec3(-0.44, 0.52, 0.73));
   float aNdl = dot(geometryNormal, aKey);
-  float aField = aNdl * 0.74 + (skinOcc - 0.72) * 0.86;
 
-  // Razor-crisp 2-tone cel shading + deep fold accent (hand-painted anime illustration feel)
-  float aBandDeep = smoothstep(-0.08, -0.045, aField);
-  float aBandMain = smoothstep(0.24, 0.272, aField);
-  vec3 aShadDeep = aBase * vec3(0.80, 0.45, 0.55);
-  vec3 aShadMain = aBase * vec3(1.16, 0.82, 0.87);
-  vec3 aLit      = aBase * vec3(1.56, 1.48, 1.44);
-  vec3 aCol      = mix(aShadDeep, aShadMain, aBandDeep);
-  aCol           = mix(aCol, aLit, aBandMain);
+  // Smoothly combine real shadowed diffuse with subtle AO; avoids hard black drop-offs on stretched folds
+  float aCelField = aDirLum + (skinOcc - 0.88) * 0.36;
 
-  // Soft Japanese CG rose-peach blush across breast curves & cleavage (never muddy!)
+  // Soft, luminous 2-tone Japanese anime cel skin (warm rose-peach shadow, bright matte lit skin — NO dark hole!)
+  float aBandMain  = smoothstep(0.32, 0.39, aCelField);
+  float aBandUnder = smoothstep(0.06, 0.18, aCelField);
+  vec3 aShadUnder  = aBase * vec3(1.06, 0.77, 0.83);
+  vec3 aShadMain   = aBase * vec3(1.22, 0.93, 0.96);
+  vec3 aLit        = aBase * vec3(1.56, 1.48, 1.44);
+  vec3 aCol        = mix(aShadUnder, aShadMain, aBandUnder);
+  aCol             = mix(aCol, aLit, aBandMain);
+
+  // Warm chest-wall bounce fill on the downward-facing underside of the breasts so bouncing upward NEVER looks like dark holes!
+  float aUnderBounce = smoothstep(-0.28, -0.88, geometryNormal.y);
+  aCol += aBase * vec3(0.16, 0.11, 0.13) * aUnderBounce;
+
+  // Soft Japanese CG rose-peach blush across breast curves & cleavage
   float aBlush = exp(-pow((abs(vRest.x) - 0.076) / 0.068, 2.0)) * exp(-pow((vRest.y + 0.016) / 0.058, 2.0));
-  aCol *= mix(vec3(1.0), vec3(1.045, 0.905, 0.940), aBlush * 0.44);
+  aCol *= mix(vec3(1.0), vec3(1.045, 0.910, 0.942), aBlush * 0.42);
 
-  // Localized, delicate matte-pastel anime highlight STRICTLY on the upper-front breast domes (never across the sternum!)
+  // Localized, delicate matte-pastel anime highlight STRICTLY on the upper-front breast domes (never across sternum!)
   float aDomeMask = 1.0;
   if (uFigureType > 0.5 && uFigureType < 1.5) {
     float domeX = exp(-pow((abs(vRest.x) - 0.084) / 0.052, 2.0));
     float domeY = exp(-pow((vRest.y - 0.008) / 0.042, 2.0));
     aDomeMask = smoothstep(0.18, 0.62, domeX * domeY);
-    float aSoftSpot = smoothstep(0.84, 0.875, aNdl) * aDomeMask * aBandMain;
-    aCol = mix(aCol, aBase * vec3(1.74, 1.68, 1.65), aSoftSpot * 0.68);
+    float aSoftSpot = smoothstep(0.84, 0.88, aNdl) * aDomeMask * aBandMain;
+    aCol = mix(aCol, aBase * vec3(1.72, 1.66, 1.63), aSoftSpot * 0.65);
   }
 
-  // Stylized small crisp anime gloss slivers ONLY when Wetlook or Oil Glow is active (localized on breast domes!)
+  // Stylized small crisp anime gloss slivers ONLY when Wetlook or Oil Glow is explicitly ON
   if (uOilGlow > 0.01 || uWetLook > 0.01) {
     vec3 aH = normalize(aKey + geometryViewDir);
     float aNdh = max(dot(geometryNormal, aH), 0.0);
-    float aSliver = smoothstep(0.955, 0.972, pow(aNdh, 14.0)) * aDomeMask * (0.38 * uOilGlow + 0.24 * uWetLook);
+    float aSliver = smoothstep(0.955, 0.972, pow(aNdh, 14.0)) * aDomeMask * (0.36 * uOilGlow + 0.22 * uWetLook);
     aCol += vec3(1.0, 0.97, 0.99) * aSliver;
   }
 
-  // Razor-thin, uniform 2D anime ink pen lineart — NO thick muddy stripes on ribcage flanks!
+  // Clean, hole-free 2D anime ink contour:
+  // 1. NEVER flood downward-facing breast undersides (geometryNormal.y < -0.32) with dark ink when bouncing!
+  // 2. Keep thin pen line strictly on outer breast side silhouettes & a delicate cleavage center accent.
   float aNdv = clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0);
-  float aFw = clamp(fwidth(aNdv), 0.006, 0.032);
-  float aSilMask = smoothstep(0.055, 0.055 + aFw * 1.45, aNdv);
+  float aFw = clamp(fwidth(aNdv), 0.006, 0.028);
+  float aSilRaw = smoothstep(0.055, 0.055 + aFw * 1.4, aNdv);
+  float aNoUnderFlood = smoothstep(-0.34, -0.06, geometryNormal.y);
+  float aSilMask = mix(1.0, aSilRaw, aNoUnderFlood);
   if (uFigureType > 0.5 && uFigureType < 1.5) {
-    // Keep silhouette ink strictly on breast curves; fade off flat upper/lower torso side borders
-    float aBreastZone = smoothstep(-0.118, -0.072, vRest.y) * (1.0 - smoothstep(0.048, 0.095, vRest.y));
+    float aBreastZone = smoothstep(-0.105, -0.062, vRest.y) * (1.0 - smoothstep(0.048, 0.092, vRest.y));
     aSilMask = mix(1.0, aSilMask, aBreastZone);
   }
-  // Crisp thin underboob & cleavage ink line
-  float aCreaseInk = smoothstep(0.085, 0.135, skinOcc);
+
+  // Delicate thin anime cleavage line (calibrated to real body mesh AO range 0.69..0.95)
   float aCleaveInk = 1.0;
   if (uFigureType > 0.5 && uFigureType < 1.5) {
-    float cMid = 1.0 - smoothstep(0.0025, 0.0075, abs(vRest.x));
-    float cVert = smoothstep(-0.068, -0.035, vRest.y) * (1.0 - smoothstep(0.005, 0.038, vRest.y));
-    float cDepth = 1.0 - smoothstep(0.24, 0.42, skinOcc);
-    aCleaveInk = 1.0 - cMid * cVert * cDepth * 0.72;
+    float cMid = 1.0 - smoothstep(0.0018, 0.0055, abs(vRest.x));
+    float cVert = smoothstep(-0.062, -0.032, vRest.y) * (1.0 - smoothstep(0.002, 0.032, vRest.y));
+    float cDepth = 1.0 - smoothstep(0.84, 0.96, skinOcc);
+    aCleaveInk = 1.0 - cMid * cVert * cDepth * 0.42;
   }
-  float aInkMask = min(min(aSilMask, aCreaseInk), aCleaveInk);
+  float aInkMask = min(aSilMask, aCleaveInk);
 
-  // Warm dark rose-brown anime ink pen color
-  vec3 aInkCol = aBase * vec3(0.32, 0.12, 0.16);
+  // Soft warm rose-terracotta anime pen line (refined, never harsh black gashes)
+  vec3 aInkCol = aBase * vec3(0.52, 0.25, 0.30);
   aCol = mix(aInkCol, aCol, aInkMask);
 
   float aGray = dot(aCol, vec3(0.299, 0.587, 0.114));
-  aCol = mix(vec3(aGray), aCol, 1.08);
+  aCol = mix(vec3(aGray), aCol, 1.07);
   outgoingLight = mix(outgoingLight, aCol, uAnimeLook);
 }
 `;
@@ -1910,8 +1920,8 @@ if (uAnimeLook > 0.01) {
   float aNdl = dot(geometryNormal, aKey);
 
   // Clean 2-tone anime cloth cel shading (vibrant flat lit tone + crisp cool-lavender shadow)
-  float aBand1 = smoothstep(0.20, 0.235, aNdl);
-  vec3 aShad = aBase * vec3(0.68, 0.65, 0.86);
+  float aBand1 = smoothstep(0.18, 0.23, aNdl);
+  vec3 aShad = aBase * vec3(0.72, 0.69, 0.88);
   vec3 aMid  = aBase * vec3(1.48, 1.46, 1.48);
   vec3 aCol  = mix(aShad, aMid, aBand1);
 
@@ -1923,13 +1933,14 @@ if (uAnimeLook > 0.01) {
     aCol += vec3(1.0, 0.98, 1.0) * aShine;
   }
 
-  // Razor-thin 2D anime ink contour on BOTH grazing silhouettes AND exact garment/X-Tape/pastie cut borders!
+  // Razor-thin 2D anime ink contour on outer garment edges & exact cut borders (X-Tape, Pasties, Bikini)
+  // Gate grazing silhouette off downward-facing underside straps so they stay crisp too
   float aNdv = clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0);
-  float aFw = clamp(fwidth(aNdv), 0.006, 0.032);
-  float aSilInk = smoothstep(0.06, 0.06 + aFw * 1.45, aNdv);
-  float aBorderInk = 1.0 - animeEdgeInk * 0.88;
+  float aFw = clamp(fwidth(aNdv), 0.006, 0.028);
+  float aSilInk = mix(1.0, smoothstep(0.055, 0.055 + aFw * 1.4, aNdv), smoothstep(-0.35, -0.05, geometryNormal.y));
+  float aBorderInk = 1.0 - animeEdgeInk * 0.82;
   float aInk = mix(1.0, min(aSilInk, aBorderInk), smoothstep(0.45, 0.85, diffuseColor.a));
-  vec3 aInkCol = max(aBase * vec3(0.18, 0.12, 0.24), vec3(0.035, 0.020, 0.045));
+  vec3 aInkCol = max(aBase * vec3(0.22, 0.14, 0.28), vec3(0.045, 0.025, 0.055));
   aCol = mix(aInkCol, aCol, aInk);
 
   float aGray = dot(aCol, vec3(0.299, 0.587, 0.114));
@@ -2192,7 +2203,7 @@ export function materialFor(mesh, opts = {}) {
         color: SKIN_COLOR,
         roughness: SKIN_ROUGHNESS,
         normal: SKIN_PORES,
-        cacheTag: `skin_v22_${figureKey}`,
+        cacheTag: `skin_v23_${figureKey}`,
       },
       extraUniforms
     );
@@ -2288,7 +2299,7 @@ export function materialFor(mesh, opts = {}) {
       chart: needsChart && Boolean(attributes.uv1),
       lift,
       nippleCloth,
-      cacheTag: `v21_${theme}_${effFinish}_${pattern}_${figureKey}_${boobsCut}_${bootyCut}`,
+      cacheTag: `v22_${theme}_${effFinish}_${pattern}_${figureKey}_${boobsCut}_${bootyCut}`,
     }
   );
 }
