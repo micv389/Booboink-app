@@ -1,14 +1,17 @@
 import { onLangChange, t } from "./i18n.js";
 import { HOSTED_WEB } from "./settings.js";
-// Booboink Universal Edition · micv389 · v3.0.1 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v3.0.2 — Fork von SlimeCodex/Booboink (MIT)
 // Universal GitHub Update Checker & Notification UI (works on Desktop/Docker via /api/update and natively on Android WebView).
-const DEFAULT_VERSION = "3.0.1";
+const DEFAULT_VERSION = "3.0.2";
 export const UPDATE_REPO = "micv389/Booboink-app";
 const CACHE_KEY = "booboink_update_cache_v2";
 const DISMISS_KEY = "booboink_update_dismissed_v1";
 const TOKEN_KEY = "booboink_github_token_v1";
-const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const LAUNCH_COOLDOWN_MS = 45 * 1000; // 45s cooldown so opening the app always checks live without reload spam
+const RESUME_COOLDOWN_MS = 2 * 60 * 1000; // 2 min cooldown when returning to the app from background
+const PERIODIC_INTERVAL_MS = 30 * 60 * 1000; // 30 min periodic check while app stays open
 const PENDING_CACHE_TTL_MS = 2 * 60 * 1000; // 2 min recheck while GitHub Actions is still uploading assets
+const RATE_LIMIT_BACKOFF_MS = 15 * 60 * 1000; // 15 min backoff if GitHub returns HTTP 403/429
 
 function getBridge() {
   return typeof window !== "undefined" ? window.BooboinkAndroid ?? null : null;
@@ -274,7 +277,7 @@ async function fetchDirectGithub(currentVer) {
 
 let serverApiAvailable = null;
 
-async function queryUpdateState(force = false) {
+async function queryUpdateState(force = false, maxAgeMs = LAUNCH_COOLDOWN_MS) {
   const currentVer = getCurrentVersion();
 
   // On Desktop / Docker (booboink.py), use /api/update first
@@ -295,16 +298,31 @@ async function queryUpdateState(force = false) {
     }
   }
 
-  // Direct client-side check (Android WebView or static hosting) with 6h localStorage cache
-  if (!force) {
-    const cached = readCachedState();
-    const ttl = cached?.asset_pending ? PENDING_CACHE_TTL_MS : CACHE_TTL_MS;
-    if (cached && cached.current_version === currentVer && (Date.now() - Number(cached.checked_at || 0)) < ttl) {
+  // Direct client-side check (Android WebView or static hosting) with short launch/resume cooldown
+  const cached = readCachedState();
+  const now = Date.now();
+  if (!force && cached && cached.current_version === currentVer) {
+    if (Number(cached.rate_limited_until || 0) > now) {
+      return cached;
+    }
+    const age = now - Number(cached.checked_at || 0);
+    const effTtl = cached.asset_pending ? Math.min(maxAgeMs, PENDING_CACHE_TTL_MS) : maxAgeMs;
+    if (age >= 0 && age < effTtl) {
       return cached;
     }
   }
 
   const fresh = await fetchDirectGithub(currentVer);
+  const isRateLimited = fresh.error === "HTTP 403" || fresh.error === "HTTP 429";
+  if (isRateLimited) {
+    const backoffUntil = Date.now() + RATE_LIMIT_BACKOFF_MS;
+    if (!force && cached && cached.current_version === currentVer && !cached.error) {
+      const kept = { ...cached, rate_limited_until: backoffUntil };
+      writeCachedState(kept);
+      return kept;
+    }
+    fresh.rate_limited_until = backoffUntil;
+  }
   writeCachedState(fresh);
   return fresh;
 }
@@ -498,23 +516,27 @@ export function initUpdater() {
   }
 
   let pendingRetryTimer = null;
+  let checkInFlight = false;
 
-  async function runCheck(force = false) {
+  async function runCheck(force = false, maxAgeMs = LAUNCH_COOLDOWN_MS) {
+    if (checkInFlight) return;
+    checkInFlight = true;
     if (checkBtn) {
       checkBtn.disabled = true;
       checkBtn.textContent = t("updSearching");
     }
     try {
-      const st = await queryUpdateState(force);
+      const st = await queryUpdateState(force, maxAgeMs);
       renderState(st, force);
       if (pendingRetryTimer) {
         clearTimeout(pendingRetryTimer);
         pendingRetryTimer = null;
       }
       if (st?.asset_pending) {
-        pendingRetryTimer = setTimeout(() => runCheck(false), PENDING_CACHE_TTL_MS + 10000);
+        pendingRetryTimer = setTimeout(() => runCheck(false, PENDING_CACHE_TTL_MS), PENDING_CACHE_TTL_MS + 10000);
       }
     } finally {
+      checkInFlight = false;
       if (checkBtn) {
         checkBtn.disabled = false;
         checkBtn.textContent = t("updCheckBtn");
@@ -860,7 +882,20 @@ export function initUpdater() {
 
 
 
-  // Gentle automatic check shortly after launch + every 6 hours while open
-  setTimeout(() => runCheck(false), 2600);
-  setInterval(() => runCheck(false), CACHE_TTL_MS);
+  // Quick automatic background check on every app launch, on resume from background, and every 30 min while open
+  const cachedInit = readCachedState();
+  if (cachedInit && cachedInit.current_version === getCurrentVersion() && !cachedInit.error) {
+    renderState(cachedInit, false);
+  }
+  setTimeout(() => runCheck(false, LAUNCH_COOLDOWN_MS), 1400);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      setTimeout(() => runCheck(false, RESUME_COOLDOWN_MS), 700);
+    }
+  });
+  setInterval(() => {
+    if (document.visibilityState === "visible") {
+      runCheck(false, PERIODIC_INTERVAL_MS);
+    }
+  }, PERIODIC_INTERVAL_MS);
 }
