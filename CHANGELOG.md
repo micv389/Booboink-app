@@ -1,5 +1,23 @@
 # Verlauf / Changelog
 
+## v2.9.13 (02.01.2027)
+
+### Deutsch
+- **Weichere, natürlichere Studio-Schatten (`stage.js`):**
+  - Wechsel auf `THREE.PCFSoftShadowMap` mit feiner abgestimmter Schatten-Intensität (`0.54`), größerem Weichzeichner-Radius (`6`) und optimiertem Bias, sodass die Schatten unter den Brüsten und Bikini-Trägern (Hauptlicht von oben links) deutlich weicher und natürlicher auslaufen.
+- **Vollbild-Button für Browser (`index.html`, `main.js`, `i18n.js`, `input.js`):**
+  - Neuer kompakter Vollbild-Umschalter direkt neben dem Kamera-Symbol in der oberen Leiste (erscheint automatisch im mobilen & Desktop-Browser, bleibt in der nativen Android-App ausgeblendet).
+- **Optimierter Querformat-/Breitbild-Modus auf Handys (`index.html`):**
+  - Komplett aufgeräumtes Layout beim Kippen des Smartphones (sowohl in der App als auch im mobilen Browser mit Adressleiste): kompakte Ecken-Steuerung, Figuren-Umschalter sauber am unteren Rand statt über dem 3D-Modell, keine Überlappungen mehr zwischen Rennleiste, Saison-Plakette, FPS, Social-Icons und Aktions-Buttons.
+
+### English
+- **Softer, More Natural Studio Shadows (`stage.js`):**
+  - Switched to `THREE.PCFSoftShadowMap` with refined shadow intensity (`0.54`), wider softness radius (`6`), and tuned bias so shadows cast from the top-left key light blend smoothly and naturally.
+- **Browser Fullscreen Toggle (`index.html`, `main.js`, `i18n.js`, `input.js`):**
+  - Added a compact fullscreen toggle button next to the camera button in the top bar for mobile and desktop browsers (automatically hidden inside the native Android app).
+- **Optimized Mobile Landscape Layout (`index.html`):**
+  - Clean, overlap-free landscape layout when rotating phones in both the native app and mobile browsers: compact corner controls, figure switcher anchored cleanly at the bottom instead of covering the 3D model, and zero collisions between HUD elements.
+
 ## v2.9.12 (02.01.2027)
 
 ### Deutsch
