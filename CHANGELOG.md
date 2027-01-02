@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v3.0.5 (02.01.2027) — Pre-Release
+
+### Deutsch
+- **Teilen-Dialog mit zugeschnittener Vorschau (`index.html`, `main.js`, `screenshot.js`, `i18n.js`, `MainActivity.java`):**
+  - Kompakter Teilen-Button oben rechts öffnet ein Glas-Modal mit aktueller, zugeschnittener Vorschau inkl. Signatur (wie beim Screenshot-Export), umschaltbar zwischen *Bild mitgeben* und *Nur Link teilen*.
+  - Unterstützt Link-Kopieren, natives Teilen (Web Share API & Android-Share-Sheet) sowie Schnell-Links für X und Reddit.
+
+### English
+- **Share Modal with Cropped Preview (`index.html`, `main.js`, `screenshot.js`, `i18n.js`, `MainActivity.java`):**
+  - Compact top-right share button opens a glass modal with a live cropped preview including the signature (matching screenshot export), toggleable between *Include cropped preview* and *Share link only*.
+  - Supports copying the link, native sharing (Web Share API & Android share sheet), and quick links for X and Reddit.
+
 ## v3.0.4 (02.01.2027)
 
 ### Deutsch
