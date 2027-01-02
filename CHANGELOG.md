@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.9.35 (02.01.2027)
+
+### Deutsch
+- **Feinere Zoom-Schritte & sauberes Zurücksetzen auf 1.00 (`main.js`, `index.html`):**
+  - Zoom-Regler nutzt jetzt `step="0.01"` mit magnetischem Einrasten bei `1.00` (Toleranz `±0.025`).
+  - `+`/`−`-Buttons und Schnell-Zoom arbeiten in feineren `0.10`-Schritten; Doppelklick auf den Regler sowie `1x` setzen exakt auf `1.00` zurück.
+
+### English
+- **Finer Zoom Steps & Clean Reset to 1.00 (`main.js`, `index.html`):**
+  - Zoom slider uses `step="0.01"` with magnetic snap around `1.00` (`±0.025`).
+  - `+`/`−` and quick-zoom buttons step by `0.10`; double-clicking the slider or pressing `1x` restores `1.00` cleanly.
+
 ## v2.9.34 (02.01.2027)
 
 ### Deutsch
