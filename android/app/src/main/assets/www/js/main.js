@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.19 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.20 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -471,6 +471,7 @@ screenshotBtn?.addEventListener("click", () => {
   });
 });
 
+const renderStyleButtons = [...document.querySelectorAll("[data-render-style]")];
 const presetGrid = document.getElementById("preset-grid");
 const bgGrid = document.getElementById("bg-grid");
 const skinRow = document.getElementById("skin-row");
@@ -662,8 +663,8 @@ if (presetGrid) {
       settings.wetLook = Boolean(preset.wetLook);
       settings.oilGlow = Boolean(preset.oilGlow);
       settings.snow = false;
-      settings.bunnyTail = false;
-      settings.devilTail = false;
+      settings.bunnyTail = Boolean(preset.bunnyTail);
+      settings.devilTail = Boolean(preset.devilTail);
       if (preset.background && preset.background in BACKGROUNDS) {
         settings.background = preset.background;
         setBackground(settings.background);
@@ -672,8 +673,8 @@ if (presetGrid) {
         settings.seasonFx = preset.seasonFx;
       }
       if (toggleSnow) toggleSnow.checked = false;
-      if (toggleBunnyTail) toggleBunnyTail.checked = false;
-      if (toggleDevilTail) toggleDevilTail.checked = false;
+      if (toggleBunnyTail) toggleBunnyTail.checked = settings.bunnyTail;
+      if (toggleDevilTail) toggleDevilTail.checked = settings.devilTail;
       saveSettings();
       syncSeasonBannerUI();
       syncAllDropdowns();
@@ -706,6 +707,23 @@ function syncPresetCards() {
     if (lbl && p) lbl.textContent = optionLabel("preset", p.id, p.label);
   }
 }
+
+function syncRenderStyleUI() {
+  const isAnime = Boolean(settings.animeLook);
+  document.body.classList.toggle("anime-look", isAnime);
+  for (const b of renderStyleButtons) {
+    b.classList.toggle("active", (b.dataset.renderStyle === "anime") === isAnime);
+  }
+}
+for (const b of renderStyleButtons) {
+  b.addEventListener("click", () => {
+    settings.animeLook = b.dataset.renderStyle === "anime";
+    saveSettings();
+    syncRenderStyleUI();
+    syncDetailUniforms(settings);
+  });
+}
+syncRenderStyleUI();
 
 // 0c. 10 Visual Procedural Background Thumbnail Cards (Scene Tab)
 const bgCards = [];
