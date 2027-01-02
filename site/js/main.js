@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.31 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.32 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -31,7 +31,7 @@ import { DEFAULT_ONLINE_SERVER, HOSTED_WEB, settings, saveSettings as persistSet
 import { arrive, setBreathingEnabled, setDanceEnabled, setShimmyEnabled, shimmy, triggerHop, triggerShake } from "./shimmy.js";
 import {
   OFF, camera, easeZoom, frameModel, getActiveQualityTier, getZoom,
-  quality, renderer, scene, setFadeStrength, setFrameScale, setQualityMode, setStageShift, setStudioLights, setZoom,
+  quality, renderer, scene, setFadeStrength, setFrameScale, setQualityMode, setStageShift, setStudioLights, setZoom, setZoomMin,
 } from "./stage.js";
 import { dress, ornaments, swingBell } from "./christmas.js";
 import { fall, shakeSnow, startSnow } from "./snow.js";
@@ -228,15 +228,16 @@ function applyRearDynamicZoom(figKey) {
   let targetZoom = 1.0;
   if (k === "front") {
     const bSz = Math.max(0.35, Math.min(1.75, Number(settings.breastSize) || 1.0));
-    targetZoom = Math.max(0.66, Math.min(0.78, 0.78 - Math.max(0, bSz - 0.85) * 0.12));
+    targetZoom = Math.max(0.62, Math.min(0.76, 0.76 - Math.max(0, bSz - 0.85) * 0.14));
   } else if (k === "rear") {
     const pSz = Math.max(0.50, Math.min(1.65, Number(settings.bootySize) || 1.0));
-    targetZoom = Math.max(0.86, Math.min(0.96, 0.96 - Math.max(0, pSz - 1.0) * 0.12));
+    targetZoom = Math.max(0.82, Math.min(0.94, 0.94 - Math.max(0, pSz - 1.0) * 0.14));
   } else {
     targetZoom = 1.0;
   }
-  const cur = getZoom() || 1.0;
-  if (cur > 0.05) zoomBy(targetZoom / cur);
+  setZoomMin(0.55);
+  setZoom(targetZoom);
+  easeZoom(1.0);
 }
 
 function pushStateToRearDisplay(immediate = false) {
