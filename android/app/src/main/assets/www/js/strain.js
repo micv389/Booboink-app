@@ -7,7 +7,11 @@ const CHANNELS = 4;
 const STEEP = 0.9, FLAT_AREA = 1e-12;
 
 export function strainGeometry(geometry) {
-  const { position, normal, skinIndex, skinWeight } = geometry.attributes;
+  const attrs = geometry?.attributes;
+  if (!attrs?.position || !attrs?.normal || !attrs?.skinIndex || !attrs?.skinWeight || !geometry?.index?.array) {
+    return geometry;
+  }
+  const { position, normal, skinIndex, skinWeight } = attrs;
   const count = position.count;
   const index = geometry.index.array;
   const weights = new Float32Array(count * CHANNELS);
