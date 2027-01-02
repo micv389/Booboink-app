@@ -268,6 +268,15 @@ export const STRINGS = {
     raceUnknown: "Unbekannt",
 
     // Updater
+    shareBtnTitle: "Teilen",
+    shareTitle: "Teilen",
+    shareIncludeImage: "Zugeschnittenes Bild mitgeben",
+    shareOnlyLink: "Nur Link teilen",
+    shareCopyLink: "Link kopieren",
+    shareCopied: "Link kopiert",
+    shareNativeBtn: "Teilen…",
+    sharePrivacyNote: "100 % lokal — kein Upload, keine persönlichen Daten.",
+    sharePreparing: "Vorschau wird erstellt…",
     updAvailable: "Update verfügbar",
     updDownload: "Laden",
     updInstalledVer: "Installierte Version",
@@ -568,6 +577,15 @@ export const STRINGS = {
     raceUnknown: "Unknown",
 
     // Updater
+    shareBtnTitle: "Share",
+    shareTitle: "Share",
+    shareIncludeImage: "Include cropped preview",
+    shareOnlyLink: "Share link only",
+    shareCopyLink: "Copy link",
+    shareCopied: "Link copied",
+    shareNativeBtn: "Share…",
+    sharePrivacyNote: "100% local — no uploads, no personal data.",
+    sharePreparing: "Preparing preview…",
     updAvailable: "Update available",
     updDownload: "Update",
     updInstalledVer: "Installed Version",
