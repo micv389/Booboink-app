@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.9.14 (02.01.2027)
+
+### Deutsch
+- **Querformat-Feinschliff für Figuren-Buttons & Saison-Plakette (`index.html`):**
+  - **Figuren-Umschalter unten in einer sauberen Reihe:** Setzt die schwebende Hochformat-Positionierung der Figuren-Leiste im Querformat (`max-height: 560px`) zurück, sodass alle unteren Buttons auf einer gemeinsamen Linie zwischen Social-Links und Audio/Zoom-Leiste sitzen und das 3D-Modell komplett frei bleibt.
+  - **Überlappungsfreier Zähler- & Saison-Stack (`#top-left-stack`):** Zählerkarte und Saison-Plakette teilen sich jetzt einen gemeinsamen Flex-Container oben links — egal ob im Online-Modus (mit `ONLINE · GLOBAL`-Badge), im Offline-Modus, im Hoch- oder Querformat oder bei ausgeblendetem Zähler, die Saison-Plakette sitzt immer sauber direkt darunter. Zudem greift die kompakte Zahlengröße im Querformat nun korrekt auf die Zählerwerte.
+
+### English
+- **Landscape Polish for Figure Controls & Seasonal Ribbon (`index.html`):**
+  - **Single-row bottom dock in landscape:** Resets the stacked portrait bar positioning inside landscape (`max-height: 560px`) so the figure switch buttons sit cleanly centered in the single bottom row between social links and audio/zoom controls, leaving the 3D model unobstructed.
+  - **Overlap-free top-left HUD stack (`#top-left-stack`):** Grouped the counter card and seasonal ribbon into a flex column so the ribbon always sits cleanly beneath the counter card regardless of Online (`ONLINE · GLOBAL` badge) vs. Offline mode, portrait vs. landscape, or hidden counters, and fixed compact counter digit sizing in landscape.
+
 ## v2.9.13 (02.01.2027)
 
 ### Deutsch
