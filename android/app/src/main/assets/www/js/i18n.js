@@ -69,6 +69,9 @@ export const STRINGS = {
     btnFullscreenTitle: "Vollbild ein-/ausschalten",
     snapSaved: (f) => `Gespeichert: ${f}`,
     snapError: "Screenshot fehlgeschlagen",
+    lblRenderStyle: "Darstellungs-Stil",
+    styleRealistic: "Realistisch",
+    styleAnime: "Anime",
     lblStylePresets: "Schnell-Looks",
     lblTrimColor: "Kontrast-Saum & Bänder",
     trimAuto: "Passend",
@@ -346,6 +349,9 @@ export const STRINGS = {
     btnFullscreenTitle: "Toggle Fullscreen",
     snapSaved: (f) => `Saved: ${f}`,
     snapError: "Screenshot failed",
+    lblRenderStyle: "Visual Style",
+    styleRealistic: "Realistic",
+    styleAnime: "Anime",
     lblStylePresets: "Quick Looks",
     lblTrimColor: "Contrast Trim & Straps",
     trimAuto: "Match",
@@ -606,6 +612,7 @@ export const OPTION_LABELS = {
       thanksgiving: "Thanksgiving", sailor: "Matrose", cowgirl: "Cowgirl", safari: "Safari",
       cyber: "Cyber Neon", latex: "Leder / Lack",
       disco: "Disco", sunset: "Sunset", pool: "Pool", midnight: "Mitternacht",
+      seifuku: "Schuluniform", maid: "Maid", onsen: "Onsen", miko: "Miko", bunny: "Bunny",
     },
     en: {
       standard: "Standard", spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter",
@@ -617,6 +624,7 @@ export const OPTION_LABELS = {
       thanksgiving: "Thanksgiving", sailor: "Sailor", cowgirl: "Cowgirl", safari: "Safari",
       cyber: "Cyber Neon", latex: "Leather / Latex",
       disco: "Disco", sunset: "Sunset", pool: "Pool", midnight: "Midnight",
+      seifuku: "School Uniform", maid: "Maid Café", onsen: "Onsen", miko: "Shrine Maiden", bunny: "Bunny Girl",
     },
   },
   pattern: {
@@ -657,6 +665,7 @@ export const OPTION_LABELS = {
       emerald: "Smaragd", beach: "Strand", sunset: "Sunset", pool: "Pool",
       neon: "Neon", club: "Roter Club", nightbridge: "Nachtbrücke",
       bedroom: "Schlafzimmer", nebula: "Nebula", resort: "Resort",
+      classroom: "Klassenzimmer", onsen: "Onsen", shrine: "Schrein", cafe: "Maid Café",
     },
     en: {
       studio: "Studio", fireworks: "Fireworks", christmas: "Christmas", winter: "Northern Lights",
@@ -665,6 +674,7 @@ export const OPTION_LABELS = {
       emerald: "Emerald", beach: "Beach", sunset: "Sunset", pool: "Pool",
       neon: "Neon City", club: "Red Club", nightbridge: "Night Bridge",
       bedroom: "Bedroom", nebula: "Nebula", resort: "Resort",
+      classroom: "Classroom", onsen: "Onsen", shrine: "Shrine", cafe: "Maid Café",
     },
   },
   seasonFx: {
@@ -681,10 +691,12 @@ export const OPTION_LABELS = {
     de: {
       valentine: "Valentinstag", disco: "Disco", sunset: "Sunset", poolside: "Pool",
       cyber: "Holo Cyber", midnight: "Mitternacht", wild: "Wild", latexnoir: "Latex Noir",
+      seifuku: "Schuluniform", maid: "Maid", onsen: "Onsen", miko: "Miko", bunny: "Bunny", sakura: "Sakura",
     },
     en: {
       valentine: "Valentine", disco: "Disco", sunset: "Sunset", poolside: "Poolside",
       cyber: "Holo Cyber", midnight: "Midnight", wild: "Wild", latexnoir: "Latex Noir",
+      seifuku: "School Uniform", maid: "Maid Café", onsen: "Onsen", miko: "Shrine Maiden", bunny: "Bunny Girl", sakura: "Sakura",
     },
   },
   look: {
