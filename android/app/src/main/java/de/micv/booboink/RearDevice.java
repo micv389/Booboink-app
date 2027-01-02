@@ -188,6 +188,22 @@ final class RearDevice {
         int fallback = Math.round(rw * (isCompactPro() ? (296f / 904f) : (296f / 976f)));
         return Math.max(Math.round(rw * 0.28f), Math.min(Math.round(rw * 0.38f), fallback));
     }
+
+    /** Fraction (0.24..0.42) of the full rear display width occupied by the left camera lens column. */
+    @SuppressWarnings("deprecation")
+    static float cameraInsetFraction(Context c) {
+        Display d = rearDisplay(c);
+        int rw = isCompactPro() ? 904 : 976;
+        if (d != null) {
+            DisplayMetrics m = new DisplayMetrics();
+            d.getRealMetrics(m);
+            int w = Math.max(m.widthPixels, m.heightPixels);
+            if (w >= 600 && w <= 1600) rw = w;
+        }
+        int inset = cameraInsetPx(c);
+        float frac = (float) inset / (float) Math.max(1, rw);
+        return Math.max(0.24f, Math.min(0.42f, frac));
+    }
     static void setAvoidCamera(Context c, boolean on) { prefs(c).edit().putBoolean("rear_avoid_cam", on).apply(); }
 
     static boolean keepLit(Context c) { return prefs(c).getBoolean("rear_lit", false); }
