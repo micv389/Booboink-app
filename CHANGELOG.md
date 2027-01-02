@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.9.29 (02.01.2027)
+
+### Deutsch
+- **Sauberes Beenden des Rückseitendisplays (`RearDisplayActivity.java`, `RearKeeperService.java`):**
+  - Beim Ausschalten des Rückseitendisplays (über den Button oben rechts, den Schalter unter *System* oder *Stoppen* in der Benachrichtigung) pausiert Booboink jetzt sofort WebView & Sensor, räumt die Sperrbildschirm-/Wachhalte-Flags auf, schiebt sein Fenster per `moveTaskToBack(true)` direkt in den Hintergrund und entfernt den Task per `finishAndRemoveTask()` vollständig von Display 1.
+  - Das Bild bleibt hinten nicht mehr hängen, sondern gibt das Rückseitendisplay sofort wieder an die darunterliegende Standard-Anzeige oder deine aktive Rückdisplay-App frei.
+
+### English
+- **Clean Rear Display Teardown (`RearDisplayActivity.java`, `RearKeeperService.java`):**
+  - Turning off the rear display (via the top-right toggle, the System switch, or the notification Stop action) now immediately pauses the WebView & accelerometer, clears lockscreen/keep-awake flags, yields focus with `moveTaskToBack(true)`, and removes the task via `finishAndRemoveTask()`.
+  - Prevents a frozen frame on the rear screen and immediately hands control back to Xiaomi's default rear display or any active rear-display app underneath.
+
 ## v2.9.28 (02.01.2027)
 
 ### Deutsch
