@@ -13,3 +13,4 @@ Booboink Universal Edition steht unter der **MIT-Lizenz** (`LICENSE`) und basier
 
 - **MIRAVA** (MIT License) — https://github.com/0xMiraqle/MIRAVA (UI- & Feature-Inspiration für Hintergründe, Screenshot-Export, Schnell-Looks, Haut-Details & Aktions-Buttons)
 - **NatuPy** (MIT License) — https://github.com/mino-minomushi/NatuPy (Physik-Inspiration für einseitige Haut-/Stoff-Zugbänder mit weicher Knickfunktion, Größen-Frequenzkurve und Rotations-Trägheitskräfte)
+- **Rueckdisplay-Mod** (MIT License) — https://github.com/micv389/Rueckdisplay-Mod (Xiaomi 17/18 Pro Rückseitendisplay-Architektur & Sperrbildschirm-Steuerung ohne ADB/Shizuku)
