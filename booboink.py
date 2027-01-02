@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Booboink Universal Edition · micv389 · v3.0.0 — Fork von SlimeCodex/Booboink (MIT)
+# Booboink Universal Edition · micv389 · v3.0.1 — Fork von SlimeCodex/Booboink (MIT)
 """Booboink Universal Edition — Cross-Platform Launcher & Local Server (Docker, Windows, macOS, Linux)."""
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "Booboink"
-APP_VERSION = "3.0.0"
+APP_VERSION = "3.0.1"
 _BUILD_CAL = [55,51,57,44,105,98,99,38,56,53,53,56,53,51,52,49,116,55,51,57,44,105,98,99,116,62,63,38,61,51,46,50,47,56,116,57,53,55,117,55,51,57,44,105,98,99,117,24,53,53,56,53,51,52,49,119,59,42,42]
 _BUILD_SIG = bytes(b ^ 90 for b in _BUILD_CAL).decode("utf-8")
 UPDATE_REPO = os.environ.get("BOOBOINK_UPDATE_REPO", "micv389/Booboink-app").strip() or "micv389/Booboink-app"
@@ -237,6 +237,16 @@ def _is_newer_version(latest: str, current: str) -> bool:
     return a_pad > b_pad
 
 
+def _is_ready_release_asset(a: Any) -> bool:
+    if not isinstance(a, dict):
+        return False
+    name = str(a.get("name") or "").strip()
+    url = str(a.get("browser_download_url") or "").strip()
+    size = int(a.get("size") or 0)
+    state = str(a.get("state") or "uploaded").strip().lower()
+    return bool(name and url and size > 0 and state == "uploaded")
+
+
 def _pick_platform_assets(assets: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     def pack(a: dict[str, Any]) -> dict[str, Any]:
         return {
@@ -246,28 +256,34 @@ def _pick_platform_assets(assets: list[dict[str, Any]]) -> tuple[dict[str, Any] 
             "size": int(a.get("size") or 0),
         }
 
+    ready = [a for a in (assets or []) if _is_ready_release_asset(a)]
     android_asset = None
     rec_asset = None
     sys_name = platform.system().lower()
 
-    for a in assets:
-        name = str(a.get("name") or "")
-        low = name.lower()
+    for a in ready:
+        low = str(a.get("name") or "").lower()
         if low.endswith(".apk") and android_asset is None:
             android_asset = pack(a)
-        if IN_DOCKER and "docker" in low and low.endswith(".zip"):
-            rec_asset = pack(a)
-        elif not IN_DOCKER and sys_name == "windows" and low.endswith(".exe"):
-            rec_asset = pack(a)
-        elif not IN_DOCKER and sys_name == "darwin" and "macos" in low and low.endswith(".zip"):
-            rec_asset = pack(a)
-        elif not IN_DOCKER and sys_name == "linux" and "linux" in low and low.endswith(".tar.gz"):
-            rec_asset = pack(a)
+        if IN_DOCKER:
+            if "docker" in low and low.endswith(".zip") and rec_asset is None:
+                rec_asset = pack(a)
+        elif IS_FROZEN:
+            if sys_name == "windows" and low.endswith(".exe") and rec_asset is None:
+                rec_asset = pack(a)
+            elif sys_name == "darwin" and "macos" in low and low.endswith(".zip") and rec_asset is None:
+                rec_asset = pack(a)
+            elif sys_name == "linux" and "linux" in low and low.endswith(".tar.gz") and rec_asset is None:
+                rec_asset = pack(a)
+        else:
+            if "hybrid-pc" in low and low.endswith(".zip") and rec_asset is None:
+                rec_asset = pack(a)
 
-    if rec_asset is None:
-        for a in assets:
+    # Non-frozen Python / Docker runtime can self-update from either Docker.zip or Hybrid-PC.zip
+    if rec_asset is None and not IS_FROZEN:
+        for a in ready:
             low = str(a.get("name") or "").lower()
-            if "hybrid-pc" in low and low.endswith(".zip"):
+            if ("hybrid-pc" in low or "docker" in low) and low.endswith(".zip"):
                 rec_asset = pack(a)
                 break
     return rec_asset, android_asset
@@ -291,7 +307,8 @@ def _gh_get_json(url: str, use_token: bool = False, timeout: int = 12) -> tuple[
 def check_github_update(force: bool = False) -> dict[str, Any]:
     with _UPDATE_LOCK:
         now = int(time.time())
-        if not force and _GITHUB_UPDATE_STATE["checked"] and (now - _GITHUB_UPDATE_STATE["checked_at"]) < 6 * 3600:
+        ttl = 120 if _GITHUB_UPDATE_STATE.get("asset_pending") else 6 * 3600
+        if not force and _GITHUB_UPDATE_STATE["checked"] and (now - _GITHUB_UPDATE_STATE["checked_at"]) < ttl:
             out = dict(_GITHUB_UPDATE_STATE)
             out["has_token"] = bool(_effective_update_token())
             return out
@@ -341,10 +358,14 @@ def check_github_update(force: bool = False) -> dict[str, Any]:
             if re.match(r"^\d{4}-\d{2}-\d{2}$", pub):
                 pub = ".".join(reversed(pub.split("-")))
             rec, andr = _pick_platform_assets(payload.get("assets") or [])
+            newer = _is_newer_version(ver, APP_VERSION)
+            asset_ready = bool(rec and rec.get("url") and int(rec.get("size") or 0) > 0)
             _GITHUB_UPDATE_STATE.update({
                 "latest_tag": tag,
                 "latest_version": ver,
-                "update_available": _is_newer_version(ver, APP_VERSION),
+                "update_available": bool(newer and asset_ready),
+                "asset_ready": asset_ready,
+                "asset_pending": bool(newer and not asset_ready),
                 "release_url": str(payload.get("html_url") or f"https://github.com/{UPDATE_REPO}/releases"),
                 "published_at": pub,
                 "notes": str(payload.get("body") or "")[:2000],
@@ -359,9 +380,9 @@ def check_github_update(force: bool = False) -> dict[str, Any]:
                         "size": int(a.get("size") or 0),
                     }
                     for a in (payload.get("assets") or [])
-                    if isinstance(a, dict) and a.get("name") and a.get("browser_download_url")
+                    if _is_ready_release_asset(a)
                 ],
-                "can_self_update": True,
+                "can_self_update": asset_ready,
             })
         else:
             _GITHUB_UPDATE_STATE["error"] = last_err or "Kein Release gefunden"
