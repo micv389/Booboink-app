@@ -38,6 +38,7 @@ export function setShimmyEnabled(on) {
   if (!enabled && !breathingOn && !danceOn && shown?.model) {
     turn(shown.model, shown.axis, 0, 0, 1);
     twist.rate = 0;
+    twist.omega = 0;
   }
 }
 
@@ -75,6 +76,7 @@ export function shimmy(seconds, model, figure) {
   const breathScale = breathingOn ? 1 + breathWave * _mt[7] : 1;
 
   let danceAngle = 0;
+  let danceOmega = 0;
   let danceChange = 0;
   if (danceOn) {
     const beatIdx = Math.floor(seconds / DANCE_PERIOD_S);
@@ -85,10 +87,12 @@ export function shimmy(seconds, model, figure) {
     }
     const dw = Math.PI / DANCE_PERIOD_S;
     danceAngle = _mt[12] * Math.sin(dw * seconds);
+    danceOmega = _mt[12] * dw * Math.cos(dw * seconds);
     danceChange = -dw * dw * danceAngle;
   }
 
   let angle = danceAngle;
+  let omega = danceOmega;
   let change = danceChange;
 
   if (enabled) {
@@ -99,16 +103,19 @@ export function shimmy(seconds, model, figure) {
     const bend = 2 * SWELL ** 2 * Math.cos(2 * SWELL * t);
     const wave = Math.sin(BEAT * t), slope = Math.cos(BEAT * t);
     angle += on ? side * reach * swell * wave : 0;
+    omega += on ? side * reach * (rate * wave + swell * BEAT * slope) : 0;
     change += on ? side * reach * (bend * wave + 2 * rate * BEAT * slope - swell * BEAT ** 2 * wave) : 0;
     for (const [far, swing] of DRIFT) {
       const pace = 2 * Math.PI / swing, part = far * Math.sin(pace * seconds);
       angle += part;
+      omega += far * pace * Math.cos(pace * seconds);
       change -= pace ** 2 * part;
     }
   }
 
   turn(model, figure.axis, angle, breathY, breathScale);
   twist.z = figure.axis;
+  twist.omega = omega;
   twist.rate = change;
 }
 
