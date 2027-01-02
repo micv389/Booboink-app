@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v2.9.27 (02.01.2027)
+
+### Deutsch
+- **Hotfix Startfehler (`main.js`):**
+  - Behebt den `ReferenceError: syncXxxModeUI is not defined` beim App-Start auf Basis von `v2.9.26` (inkl. vollständigem Xiaomi-Rückseitendisplay-Modus), indem `setXxxModalOpen()`, `syncXxxModeUI()` sowie alle Event-Handler für den 18+-Altersbestätigungs-Dialog, die Escape- und die Android-Zurück-Taste sauber ergänzt wurden.
+
+### English
+- **Startup Hotfix (`main.js`):**
+  - Fixed `ReferenceError: syncXxxModeUI is not defined` on startup based on `v2.9.26` (preserving full Xiaomi Rear Display support) by restoring `setXxxModalOpen()`, `syncXxxModeUI()`, and the 18+ confirmation dialog / Escape / Android back-button handlers.
+
 ## v2.9.26 (02.01.2027)
 
 ### Deutsch
