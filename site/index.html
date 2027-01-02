@@ -1,4 +1,4 @@
-<!-- Booboink Universal Edition · micv389 · v2.9.10 — Fork von SlimeCodex/Booboink (MIT) -->
+<!-- Booboink Universal Edition · micv389 · v2.9.11 — Fork von SlimeCodex/Booboink (MIT) -->
 <!doctype html>
 <html lang="de">
 <head>
@@ -1204,7 +1204,7 @@
     color: #cbd5e1;
     margin-top: 0.28rem;
   }
-  /* Tidy Settings Dropdowns & Collapsible Groups (v2.9.10) */
+  /* Tidy Settings Dropdowns & Collapsible Groups (v2.9.11) */
   .set-group {
     border-radius: 1rem;
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1354,7 +1354,7 @@
   #secret-tap-hint[hidden] { display: none; }
 
 
-  /* v2.9.10 Backdrop Canvas, Shutter Flash, Snap Toast, Camera Button & 4-Tab Visual Settings */
+  /* v2.9.11 Backdrop Canvas, Shutter Flash, Snap Toast, Camera Button & 4-Tab Visual Settings */
   #bg-canvas {
     position: fixed;
     inset: 0;
@@ -1661,7 +1661,7 @@
     color: #d6c5e0;
   }
 
-  /* v2.9.10 Interactive Season-Auto Pill, Floating Right-Edge Motion Controls & Clean Settings Overlay */
+  /* v2.9.11 Interactive Season-Auto Pill, Floating Right-Edge Motion Controls & Clean Settings Overlay */
   #season-ribbon {
     pointer-events: auto;
     cursor: pointer;
@@ -1731,7 +1731,7 @@
     transition: opacity 0.2s ease;
   }
 
-  /* v2.9.10 Custom Glassmorphic Inline Chip Pickers (Replaces Fullscreen Native <select> Modals) */
+  /* v2.9.11 Custom Glassmorphic Inline Chip Pickers (Replaces Fullscreen Native <select> Modals) */
   .set-select.is-enhanced {
     display: none !important;
   }
@@ -1890,7 +1890,7 @@
   }
 
   /* ============================================================
-     v2.9.10 Large Monitor & Desktop Studio Layout
+     v2.9.11 Large Monitor & Desktop Studio Layout
      - Proportional rem scaling on Laptops, Full-HD, WQHD & 4K monitors
      - Docked right-hand Settings sidebar beside the live 3D stage (no blocking backdrop!)
      - Smooth HUD & 3D stage shift so every control stays visible and centered beside the panel
@@ -2092,7 +2092,7 @@
     }
   }
 
-  /* v2.9.10 Compact Scrollable 22-Scene Grid */
+  /* v2.9.11 Compact Scrollable 22-Scene Grid */
   #bg-grid {
     max-height: 15.8rem;
     overflow-y: auto;
@@ -2100,7 +2100,7 @@
     padding-right: 0.16rem;
   }
 
-  /* v2.9.10 Hosted Website App / Desktop Download Banner (strictly shown only on public webserver) */
+  /* v2.9.11 Hosted Website App / Desktop Download Banner (strictly shown only on public webserver) */
   #download-banner {
     position: fixed;
     top: calc(max(var(--safe-top), env(safe-area-inset-top, 24px)) + 8.15rem);
@@ -2187,7 +2187,7 @@
     }
   }
 
-  /* v2.9.10 Compact Website App & PC Download Hub (Top Pill, Modal & Direct-Download Grid) */
+  /* v2.9.11 Compact Website App & PC Download Hub (Top Pill, Modal & Direct-Download Grid) */
   #btn-web-downloads {
     height: 3.1rem;
     padding: 0 0.88rem 0 0.72rem;
@@ -2236,20 +2236,20 @@
     position: fixed;
     left: 50%;
     top: 50%;
-    width: min(29.5rem, calc(100vw - 1.4rem));
-    max-height: min(86vh, 42rem);
+    width: min(26.5rem, calc(100vw - 1.4rem));
+    max-height: min(84vh, 36rem);
     display: flex;
     flex-direction: column;
-    border-radius: 1.35rem;
+    border-radius: 1.2rem;
     border: 1px solid rgba(255, 255, 255, 0.22);
-    background: rgba(22, 10, 20, 0.90);
+    background: rgba(22, 10, 20, 0.92);
     -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
-    box-shadow: 0 22px 58px rgba(0, 0, 0, 0.62);
+    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.62);
     transform: translate(-50%, -46%) scale(0.96);
     opacity: 0;
     pointer-events: none;
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.20s ease;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
     z-index: 45;
     overflow: hidden;
   }
@@ -2262,224 +2262,255 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.6rem;
-    padding: 0.90rem 1.05rem 0.72rem;
+    gap: 0.5rem;
+    padding: 0.66rem 0.86rem 0.56rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.10);
   }
   .dl-modal-brand {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.48rem;
     min-width: 0;
   }
   .dl-modal-title {
-    font-size: 0.98rem;
+    font-size: 0.92rem;
     font-weight: 750;
     color: #ffffff;
     white-space: nowrap;
   }
   .dl-ver-pill {
-    padding: 0.14rem 0.50rem;
+    padding: 0.12rem 0.46rem;
     border-radius: 999px;
     background: rgba(196, 35, 70, 0.38);
     border: 1px solid rgba(255, 178, 202, 0.42);
     color: #ffe8f0;
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     font-weight: 700;
   }
   .dl-modal-body {
-    padding: 0.85rem 1.02rem 1.02rem;
+    padding: 0.68rem 0.84rem 0.82rem;
     display: flex;
     flex-direction: column;
-    gap: 0.72rem;
+    gap: 0.52rem;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
   .dl-modal-desc {
-    font-size: 0.76rem;
-    line-height: 1.42;
-    color: #dfd0e8;
+    font-size: 0.72rem;
+    line-height: 1.32;
+    color: #d9c8e4;
     margin: 0;
   }
+  .dl-status-note {
+    font-size: 0.69rem;
+    line-height: 1.3;
+    color: #f6c2d4;
+    padding: 0.32rem 0.54rem;
+    border-radius: 0.58rem;
+    background: rgba(255, 180, 205, 0.10);
+    border: 1px solid rgba(255, 180, 205, 0.22);
+  }
+  .dl-status-note[hidden] { display: none !important; }
 
   .dl-plat-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.50rem;
+    gap: 0.38rem;
   }
-  @media (max-width: 340px) {
+  @media (max-width: 310px) {
     .dl-plat-grid { grid-template-columns: 1fr; }
   }
   .dl-plat-card {
     display: flex;
     flex-direction: column;
-    gap: 0.24rem;
-    padding: 0.60rem 0.66rem;
-    border-radius: 0.85rem;
+    gap: 0.16rem;
+    padding: 0.46rem 0.56rem;
+    border-radius: 0.72rem;
     border: 1px solid rgba(255, 255, 255, 0.14);
     background: rgba(255, 255, 255, 0.06);
     color: #ffffff;
     text-decoration: none;
     cursor: pointer;
     touch-action: manipulation;
-    transition: transform 0.12s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
   }
   .dl-plat-card:active { transform: scale(0.97); }
   @media (hover: hover) {
-    .dl-plat-card:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 185, 208, 0.50);
+    .dl-plat-card:not(.is-unavail):not(.is-loading):hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 185, 208, 0.52);
     }
   }
   .dl-plat-card.is-rec {
     background: rgba(196, 35, 70, 0.22);
-    border-color: rgba(255, 162, 192, 0.66);
-    box-shadow: 0 0 0 1px rgba(255, 162, 192, 0.24), 0 6px 18px rgba(196, 35, 70, 0.22);
+    border-color: rgba(255, 162, 192, 0.68);
+    box-shadow: 0 0 0 1px rgba(255, 162, 192, 0.20), 0 4px 14px rgba(196, 35, 70, 0.22);
+  }
+  .dl-plat-card.is-unavail {
+    opacity: 0.42;
+    cursor: default;
+    pointer-events: none;
+    border-style: dashed;
+    border-color: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.025);
+  }
+  .dl-plat-card.is-loading {
+    opacity: 0.68;
+    cursor: default;
+    pointer-events: none;
   }
   .dl-plat-top {
     display: flex;
     align-items: center;
-    gap: 0.38rem;
+    gap: 0.34rem;
     min-width: 0;
   }
   .dl-plat-ico {
-    width: 1.05rem;
-    height: 1.05rem;
+    width: 0.92rem;
+    height: 0.92rem;
     color: #ffc7da;
     flex-shrink: 0;
     display: grid;
     place-items: center;
   }
+  .dl-plat-card.is-unavail .dl-plat-ico { color: rgba(215, 198, 226, 0.55); }
   .dl-plat-ico svg { width: 100%; height: 100%; }
   .dl-plat-name {
-    font-size: 0.80rem;
+    font-size: 0.78rem;
     font-weight: 700;
     color: #ffffff;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
-  .dl-rec-badge {
+  .dl-plat-go {
     margin-left: auto;
-    padding: 0.08rem 0.38rem;
-    border-radius: 999px;
-    background: rgba(230, 49, 91, 0.86);
-    color: #ffffff;
-    font-size: 0.58rem;
+    color: #ffd0e0;
+    font-size: 0.64rem;
     font-weight: 700;
     white-space: nowrap;
     flex-shrink: 0;
   }
-  .dl-plat-sub {
-    font-size: 0.67rem;
-    line-height: 1.28;
-    color: #d0bedb;
+  .dl-plat-na {
+    margin-left: auto;
+    color: rgba(210, 192, 222, 0.50);
+    font-size: 0.66rem;
+    font-weight: 600;
+    flex-shrink: 0;
   }
-  .dl-plat-foot {
-    margin-top: 0.16rem;
+  .dl-plat-bot {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.3rem;
-    font-size: 0.66rem;
+    min-width: 0;
   }
-  .dl-plat-meta {
-    color: rgba(220, 200, 232, 0.72);
-    font-weight: 600;
+  .dl-plat-sub {
+    font-size: 0.64rem;
+    line-height: 1.2;
+    color: #cbb8d8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .dl-plat-go {
-    color: #ffd0e0;
+  .dl-rec-dot {
+    padding: 0.05rem 0.34rem;
+    border-radius: 999px;
+    background: rgba(230, 49, 91, 0.88);
+    color: #ffffff;
+    font-size: 0.56rem;
     font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .dl-ios-tip {
-    padding: 0.50rem 0.68rem;
-    border-radius: 0.75rem;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    font-size: 0.71rem;
-    line-height: 1.38;
-    color: #e4d6ee;
+    padding: 0.36rem 0.56rem;
+    border-radius: 0.62rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    font-size: 0.67rem;
+    line-height: 1.3;
+    color: #dfd0ea;
   }
   .dl-ios-tip.is-rec {
     background: rgba(196, 35, 70, 0.20);
     border-color: rgba(255, 165, 195, 0.55);
   }
   .dl-foot-links {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.45rem;
+    display: flex;
+    gap: 0.40rem;
   }
   .dl-foot-link {
-    min-height: 2.2rem;
-    padding: 0.35rem 0.65rem;
-    border-radius: 0.72rem;
+    flex: 1 1 0;
+    min-height: 1.98rem;
+    padding: 0.28rem 0.56rem;
+    border-radius: 0.64rem;
     border: 1px solid rgba(255, 255, 255, 0.16);
     background: rgba(255, 255, 255, 0.07);
     color: #f4eaf9;
-    font-size: 0.74rem;
+    font-size: 0.71rem;
     font-weight: 650;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     text-align: center;
+    white-space: nowrap;
     transition: background-color 0.15s ease, border-color 0.15s ease;
   }
+  .dl-foot-link[hidden] { display: none !important; }
   @media (hover: hover) {
     .dl-foot-link:hover {
       background: rgba(255, 255, 255, 0.14);
       border-color: rgba(255, 195, 215, 0.44);
     }
   }
-
 </style>
 <script type="importmap">
 {
   "imports": {
   "three": "./vendor/three/build/three.module.js?v=ce1fa418",
-  "three/addons/loaders/GLTFLoader.js": "./vendor/three/examples/jsm/loaders/GLTFLoader.js?v=48139fad",
+  "three/addons/loaders/GLTFLoader.js": "./vendor/three/examples/jsm/loaders/GLTFLoader.js?v=49139fad",
   "three/addons/environments/RoomEnvironment.js": "./vendor/three/examples/jsm/environments/RoomEnvironment.js?v=155869bdd",
   "three/addons/jsm/utils/BufferGeometryUtils.js": "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
   "three/addons/examples/jsm/utils/BufferGeometryUtils.js": "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
   "three/addons/utils/BufferGeometryUtils.js": "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
-  "./js/anatomy.js": "./js/anatomy.js?v=48",
-  "./js/backgrounds.js": "./js/backgrounds.js?v=48",
-  "./js/bones.js": "./js/bones.js?v=48",
-  "./js/christmas.js": "./js/christmas.js?v=48",
-  "./js/cloth.js": "./js/cloth.js?v=48",
-  "./js/effects.js": "./js/effects.js?v=48",
-  "./js/figures.js": "./js/figures.js?v=48",
-  "./js/finishes.js": "./js/finishes.js?v=48",
-  "./js/fur.js": "./js/fur.js?v=48",
-  "./js/heat.js": "./js/heat.js?v=48",
-  "./js/hud.js": "./js/hud.js?v=48",
-  "./js/i18n.js": "./js/i18n.js?v=48",
-  "./js/imaging.js": "./js/imaging.js?v=48",
-  "./js/input.js": "./js/input.js?v=48",
-  "./js/look.js": "./js/look.js?v=48",
-  "./js/main.js": "./js/main.js?v=48",
-  "./js/male.js": "./js/male.js?v=48",
-  "./js/modes.js": "./js/modes.js?v=48",
-  "./js/morph.js": "./js/morph.js?v=48",
-  "./js/physics.js": "./js/physics.js?v=48",
-  "./js/pickers.js": "./js/pickers.js?v=48",
-  "./js/race.js": "./js/race.js?v=48",
-  "./js/rear_smooth.js": "./js/rear_smooth.js?v=48",
-  "./js/screenshot.js": "./js/screenshot.js?v=48",
-  "./js/seasons.js": "./js/seasons.js?v=48",
-  "./js/settings.js": "./js/settings.js?v=48",
-  "./js/shaders.js": "./js/shaders.js?v=48",
-  "./js/shared.js": "./js/shared.js?v=48",
-  "./js/shimmy.js": "./js/shimmy.js?v=48",
-  "./js/snow.js": "./js/snow.js?v=48",
-  "./js/snowSurface.js": "./js/snowSurface.js?v=48",
-  "./js/sound.js": "./js/sound.js?v=48",
-  "./js/stage.js": "./js/stage.js?v=48",
-  "./js/strain.js": "./js/strain.js?v=48",
-  "./js/totals.js": "./js/totals.js?v=48",
-  "./js/updater.js": "./js/updater.js?v=48",
-  "./js/words.js": "./js/words.js?v=48"
+  "./js/anatomy.js": "./js/anatomy.js?v=49",
+  "./js/backgrounds.js": "./js/backgrounds.js?v=49",
+  "./js/bones.js": "./js/bones.js?v=49",
+  "./js/christmas.js": "./js/christmas.js?v=49",
+  "./js/cloth.js": "./js/cloth.js?v=49",
+  "./js/effects.js": "./js/effects.js?v=49",
+  "./js/figures.js": "./js/figures.js?v=49",
+  "./js/finishes.js": "./js/finishes.js?v=49",
+  "./js/fur.js": "./js/fur.js?v=49",
+  "./js/heat.js": "./js/heat.js?v=49",
+  "./js/hud.js": "./js/hud.js?v=49",
+  "./js/i18n.js": "./js/i18n.js?v=49",
+  "./js/imaging.js": "./js/imaging.js?v=49",
+  "./js/input.js": "./js/input.js?v=49",
+  "./js/look.js": "./js/look.js?v=49",
+  "./js/main.js": "./js/main.js?v=49",
+  "./js/male.js": "./js/male.js?v=49",
+  "./js/modes.js": "./js/modes.js?v=49",
+  "./js/morph.js": "./js/morph.js?v=49",
+  "./js/physics.js": "./js/physics.js?v=49",
+  "./js/pickers.js": "./js/pickers.js?v=49",
+  "./js/race.js": "./js/race.js?v=49",
+  "./js/rear_smooth.js": "./js/rear_smooth.js?v=49",
+  "./js/screenshot.js": "./js/screenshot.js?v=49",
+  "./js/seasons.js": "./js/seasons.js?v=49",
+  "./js/settings.js": "./js/settings.js?v=49",
+  "./js/shaders.js": "./js/shaders.js?v=49",
+  "./js/shared.js": "./js/shared.js?v=49",
+  "./js/shimmy.js": "./js/shimmy.js?v=49",
+  "./js/snow.js": "./js/snow.js?v=49",
+  "./js/snowSurface.js": "./js/snowSurface.js?v=49",
+  "./js/sound.js": "./js/sound.js?v=49",
+  "./js/stage.js": "./js/stage.js?v=49",
+  "./js/strain.js": "./js/strain.js?v=49",
+  "./js/totals.js": "./js/totals.js?v=49",
+  "./js/updater.js": "./js/updater.js?v=49",
+  "./js/words.js": "./js/words.js?v=49"
   }
 }
 </script>
@@ -2553,16 +2584,17 @@
     <div class="dl-modal-brand">
       <span class="sheet-logo" aria-hidden="true"><img src="favicon.svg" alt=""></span>
       <span id="dl-modal-title-txt" class="dl-modal-title" data-i18n="dlModalTitle">Apps &amp; PC-Software</span>
-      <span id="dl-modal-ver" class="dl-ver-pill" data-app-ver>v2.9.10</span>
+      <span id="dl-modal-ver" class="dl-ver-pill" data-app-ver>v2.9.11</span>
     </div>
     <button id="dl-modal-close" type="button" aria-label="Schließen">&times;</button>
   </div>
   <div class="dl-modal-body">
-    <p class="dl-modal-desc" data-i18n="dlModalDesc">100 % eigenständig &amp; offline — identischer Funktionsumfang direkt als Datei für dein Gerät:</p>
+    <p class="dl-modal-desc" data-i18n="dlModalDesc">Offline &amp; eigenständig — verfügbare Dateien im aktuellen Release:</p>
+    <div id="dl-modal-status" class="dl-status-note" hidden></div>
     <div id="dl-modal-grid" class="dl-plat-grid"></div>
-    <div id="dl-modal-ios" class="dl-ios-tip" data-i18n-html="dlIosTip"><strong>iPhone / iPad (iOS):</strong> In Safari auf <strong>Teilen → Zum Home-Bildschirm</strong> tippen.</div>
+    <div id="dl-modal-ios" class="dl-ios-tip" data-i18n-html="dlIosTip"><strong>iOS:</strong> Safari → <strong>Teilen → Zum Home-Bildschirm</strong></div>
     <div class="dl-foot-links">
-      <a id="dl-modal-webserver" class="dl-foot-link" href="#" target="_blank" rel="noopener noreferrer" data-i18n="dlWebserverZip">Webserver (.zip)</a>
+      <a id="dl-modal-webserver" class="dl-foot-link" hidden target="_blank" rel="noopener noreferrer" data-i18n="dlWebserverZip">Webserver (.zip)</a>
       <a id="dl-modal-all" class="dl-foot-link" href="https://github.com/micv389/Booboink-app/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="webDlAllBtn">Alle Downloads (GitHub)</a>
     </div>
   </div>
@@ -2660,7 +2692,7 @@
 </div>
 
 <div id="app-credit" aria-hidden="true">
-  <div>Booboink · micv389 · <span data-app-ver>v2.9.10</span></div>
+  <div>Booboink · micv389 · <span data-app-ver>v2.9.11</span></div>
   <div data-i18n="forkOf">Fork von SlimeCodex/Booboink (MIT)</div>
 </div>
 
@@ -3059,12 +3091,13 @@
 
       <div id="section-downloads" hidden>
         <div class="section-label"><span data-i18n="grpDownloads">App &amp; Desktop-Software</span></div>
-        <div class="update-box" style="gap:0.65rem;">
-          <div id="web-dl-desc" class="update-status" data-i18n="dlModalDesc">100 % eigenständig &amp; offline — identischer Funktionsumfang direkt als Datei für dein Gerät:</div>
+        <div class="update-box" style="gap:0.50rem;">
+          <div id="web-dl-desc" class="update-status" data-i18n="dlModalDesc">Offline &amp; eigenständig — verfügbare Dateien im aktuellen Release:</div>
+          <div id="web-dl-status" class="dl-status-note" hidden></div>
           <div id="web-dl-grid" class="dl-plat-grid"></div>
-          <div class="dl-ios-tip" data-i18n-html="dlIosTip"><strong>iPhone / iPad (iOS):</strong> In Safari auf <strong>Teilen → Zum Home-Bildschirm</strong> tippen.</div>
+          <div class="dl-ios-tip" data-i18n-html="dlIosTip"><strong>iOS:</strong> Safari → <strong>Teilen → Zum Home-Bildschirm</strong></div>
           <div class="dl-foot-links">
-            <a id="btn-web-dl-webserver" class="dl-foot-link" href="#" target="_blank" rel="noopener noreferrer" data-i18n="dlWebserverZip">Webserver (.zip)</a>
+            <a id="btn-web-dl-webserver" class="dl-foot-link" hidden target="_blank" rel="noopener noreferrer" data-i18n="dlWebserverZip">Webserver (.zip)</a>
             <a id="btn-web-dl-all" class="dl-foot-link" href="https://github.com/micv389/Booboink-app/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="webDlAllBtn">Alle Downloads (GitHub)</a>
           </div>
         </div>
@@ -3075,7 +3108,7 @@
         <div class="update-box">
           <div class="update-meta-row">
             <span data-i18n="updInstalledVer">Installierte Version</span>
-            <span id="sys-version">v2.9.10</span>
+            <span id="sys-version">v2.9.11</span>
           </div>
           <div id="sys-update-status" class="update-status">Prüfe GitHub-Releases…</div>
           <button id="btn-download-update" class="update-btn success" type="button" hidden data-i18n="updDirectBtn">Jetzt direkt updaten</button>
@@ -3110,7 +3143,7 @@
         <div class="section-label"><span data-i18n="grpInfo">Info &amp; Lizenz</span></div>
         <div class="info-box">
           <div id="info-credit-head" class="info-credit-head" role="button" tabindex="0">
-            <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.9.10</span></div>
+            <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.9.11</span></div>
             <div class="info-credit-sub" data-i18n="forkOf">Fork von SlimeCodex/Booboink (MIT)</div>
             <div id="secret-tap-hint" hidden></div>
           </div>
@@ -3148,6 +3181,6 @@
     hint.textContent = `Start fehlgeschlagen (${event.message || "Datei konnte nicht geladen werden"}).`;
   }, true);
 </script>
-<script type="module" src="js/main.js?v=48"></script>
+<script type="module" src="js/main.js?v=49"></script>
 </body>
 </html>
