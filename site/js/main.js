@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.29 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.30 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -624,6 +624,12 @@ addEventListener("keydown", (e) => {
 });
 
 window.__handleBack = () => {
+  if (rearSetupModal?.classList.contains("open")) {
+    setRearSetupModalOpen(false);
+  } else if (rearSetupModal?.classList.contains("open")) {
+    setRearSetupModalOpen(false);
+    return true;
+  }
   if (xxxModal?.classList.contains("open")) {
     setXxxModalOpen(false);
     return true;
@@ -1566,7 +1572,10 @@ toggleXxxMode?.addEventListener("change", () => {
 });
 
 xxxBtnCancel?.addEventListener("click", () => setXxxModalOpen(false));
-xxxModalBackdrop?.addEventListener("click", () => setXxxModalOpen(false));
+xxxModalBackdrop?.addEventListener("click", () => {
+  setXxxModalOpen(false);
+  setRearSetupModalOpen(false);
+});
 xxxBtnConfirm?.addEventListener("click", () => {
   settings.xxxMode = true;
   saveSettings();
@@ -1822,6 +1831,39 @@ const optRearAvoidCam = document.getElementById("opt-rear-avoid-cam");
 const optRearKeepLit = document.getElementById("opt-rear-keep-lit");
 const optRearPinLock = document.getElementById("opt-rear-pin-lock");
 const rearPermBtns = [0, 1, 2].map((idx) => document.getElementById(`btn-rear-perm-${idx}`));
+const rearSetupModal = document.getElementById("rear-setup-modal");
+const rearSetupCancel = document.getElementById("rear-setup-cancel");
+const rearSetupConfirm = document.getElementById("rear-setup-confirm");
+const REAR_HINT_SHOWN_KEY = "booboink_rear_hint_shown_v1";
+
+function setRearSetupModalOpen(open) {
+  const showModal = Boolean(open);
+  xxxModalBackdrop?.classList.toggle("open", showModal);
+  rearSetupModal?.classList.toggle("open", showModal);
+  rearSetupModal?.setAttribute("aria-hidden", String(!showModal));
+}
+
+function openRearDisplayOptions() {
+  setRearSetupModalOpen(false);
+  const sysTab = document.querySelector('.sheet-tab[data-tab="system"]');
+  sysTab?.click();
+  setSheetOpen(true);
+  if (secRearDisplay) {
+    secRearDisplay.open = true;
+    requestAnimationFrame(() => secRearDisplay.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+  }
+}
+
+function maybePromptRearPermissions(onContinue) {
+  let already = false;
+  try { already = localStorage.getItem(REAR_HINT_SHOWN_KEY) === "1"; } catch {}
+  if (already) {
+    onContinue?.();
+    return;
+  }
+  try { localStorage.setItem(REAR_HINT_SHOWN_KEY, "1"); } catch {}
+  setRearSetupModalOpen(true);
+}
 
 function syncRearDisplayUI() {
   if (IS_REAR_SCREEN) return;
@@ -1847,22 +1889,41 @@ function syncRearDisplayUI() {
   rearPermBtns.forEach((b, idx) => b?.classList.toggle("granted", perms[idx]));
 }
 
-btnRearDisplay?.addEventListener("click", () => {
+function activateRearDisplayNow() {
   const bridge = window.BooboinkAndroid;
   if (!bridge?.setRearDisplayEnabled) return;
   pushStateToRearDisplay(true);
-  const next = !btnRearDisplay.classList.contains("is-active");
-  try { bridge.setRearDisplayEnabled(next); } catch {}
+  try { bridge.setRearDisplayEnabled(true); } catch {}
   setTimeout(syncRearDisplayUI, 180);
+}
+
+btnRearDisplay?.addEventListener("click", () => {
+  const bridge = window.BooboinkAndroid;
+  if (!bridge?.setRearDisplayEnabled) return;
+  const next = !btnRearDisplay.classList.contains("is-active");
+  if (!next) {
+    try { bridge.setRearDisplayEnabled(false); } catch {}
+    setTimeout(syncRearDisplayUI, 180);
+    return;
+  }
+  activateRearDisplayNow();
+  maybePromptRearPermissions(null);
 });
 
 optRearEnabled?.addEventListener("change", () => {
   const bridge = window.BooboinkAndroid;
   if (!bridge?.setRearDisplayEnabled) return;
-  if (optRearEnabled.checked) pushStateToRearDisplay(true);
-  try { bridge.setRearDisplayEnabled(optRearEnabled.checked); } catch {}
-  setTimeout(syncRearDisplayUI, 180);
+  if (optRearEnabled.checked) {
+    activateRearDisplayNow();
+    maybePromptRearPermissions(null);
+  } else {
+    try { bridge.setRearDisplayEnabled(false); } catch {}
+    setTimeout(syncRearDisplayUI, 180);
+  }
 });
+
+rearSetupCancel?.addEventListener("click", () => setRearSetupModalOpen(false));
+rearSetupConfirm?.addEventListener("click", () => openRearDisplayOptions());
 
 optRearAvoidCam?.addEventListener("change", () => {
   try { window.BooboinkAndroid?.setRearDisplayOption?.("avoidCamera", optRearAvoidCam.checked); } catch {}
@@ -1973,7 +2034,9 @@ if (IS_REAR_SCREEN) {
       }
     }
   } catch {}
-  show(startFig);
+  show(startFig).then(() => {
+    zoomBy(0.84);
+  });
 } else {
   configureOnlineRace({ active: settings.onlineMode, url: settings.onlineServer });
   initUpdater();
