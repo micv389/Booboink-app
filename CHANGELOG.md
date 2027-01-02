@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v2.9.31 (02.01.2027)
+
+### Deutsch
+- **Dynamischer Rückseiten-Zoom pro Figur & Größe (`main.js`):**
+  - Ersetzt den festen Einmal-Zoom auf dem Rückseitendisplay durch `applyRearDynamicZoom()`, der bei Start, Figurwechsel und Live-Sync die Kamera gezielt anpasst: *Brüste* zoomt deutlich weiter heraus (inkl. Kompensation bei `breastSize > 1.0`), *Po* bekommt einen leichten Feinschliff (`0.86–0.96`), *Mann* bleibt unverändert.
+
+### English
+- **Dynamic Per-Figure & Size-Aware Rear Zoom (`main.js`):**
+  - Replaces the static rear startup zoom with `applyRearDynamicZoom()` on boot, figure switch, and live sync so *Brüste* frames with generous margin (plus `breastSize` compensation), *Po* gets a light trim, and *Mann* stays untouched.
+
 ## v2.9.30 (02.01.2027)
 
 ### Deutsch
