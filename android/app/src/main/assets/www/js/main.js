@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v3.0.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v3.0.1 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -223,6 +223,14 @@ function syncSceneDecorations() {
 
 let rearSyncTimer = 0;
 let rearFrontZoom = 1.0;
+let rearCameraInsetFrac = 0;
+
+function applyRearCameraShift(immediate = false) {
+  if (!IS_REAR_SCREEN) return;
+  const f = Math.max(0, Math.min(0.42, Number(rearCameraInsetFrac) || 0));
+  const w = Math.max(1, innerWidth);
+  setStageShift(f > 0.005 ? -(w * f * 0.5) : 0, immediate);
+}
 function applyRearDynamicZoom(figKey) {
   if (!IS_REAR_SCREEN) return;
   const k = figKey || activeKey();
@@ -595,6 +603,10 @@ function hideResetConfirm() {
 const DESKTOP_SIDEBAR_MQ = matchMedia("(min-width: 1024px) and (min-aspect-ratio: 11/10)");
 
 function syncDesktopStageShift(immediate = false) {
+  if (IS_REAR_SCREEN) {
+    applyRearCameraShift(immediate);
+    return;
+  }
   const isOpen = sheet.classList.contains("open");
   if (!isOpen || !DESKTOP_SIDEBAR_MQ.matches) {
     setStageShift(0, immediate);
@@ -1989,6 +2001,13 @@ rearPermBtns.forEach((b, idx) => {
 window.__bbkRearStateChanged = () => syncRearDisplayUI();
 
 // Live sync receiver & power-saving pause hook when running inside RearDisplayActivity (?rearscreen=1)
+window.__bbkSetRearCameraInset = (frac) => {
+  if (!IS_REAR_SCREEN) return;
+  const n = Number(frac);
+  rearCameraInsetFrac = Number.isFinite(n) ? Math.max(0, Math.min(0.42, n)) : 0;
+  applyRearCameraShift(false);
+};
+
 window.__bbkSetRearPaused = (paused) => {
   rearPaused = Boolean(paused);
 };
@@ -2089,9 +2108,14 @@ if (IS_REAR_SCREEN) {
       if (parsedInit?.figure && FIGURES[parsedInit.figure]) {
         startFig = FIGURES[parsedInit.figure];
       }
+      if (typeof parsedInit?.cameraInsetFrac === "number" && Number.isFinite(parsedInit.cameraInsetFrac)) {
+        rearCameraInsetFrac = Math.max(0, Math.min(0.42, parsedInit.cameraInsetFrac));
+      }
     }
   } catch {}
+  applyRearCameraShift(true);
   show(startFig).then(() => {
+    applyRearCameraShift(true);
     applyRearDynamicZoom(FIGURE_KEY.get(startFig) ?? "front");
   });
 } else {
