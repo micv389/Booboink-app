@@ -208,8 +208,14 @@ function enhanceOne(selectEl) {
 
   let isOpen = false;
 
+  function visibleOptions() {
+    return [...selectEl.options].filter((o) => !o.hidden && !o.disabled);
+  }
+
   function syncTrigger() {
-    const opt = selectEl.options[selectEl.selectedIndex] ?? selectEl.options[0];
+    const vis = visibleOptions();
+    const selOpt = selectEl.options[selectEl.selectedIndex];
+    const opt = (selOpt && !selOpt.hidden && !selOpt.disabled) ? selOpt : (vis[0] ?? selectEl.options[0]);
     const lbl = opt ? opt.textContent : "";
     const val = opt ? opt.value : "";
     valEl.textContent = lbl;
@@ -222,12 +228,12 @@ function enhanceOne(selectEl) {
     }
     const fieldLbl = fieldEl.querySelector(".select-label")?.textContent?.trim() || selectEl.getAttribute("aria-label") || "";
     btn.setAttribute("aria-label", `${fieldLbl}: ${lbl}`);
-    trayTitle.textContent = `${fieldLbl} (${selectEl.options.length})`;
+    trayTitle.textContent = `${fieldLbl} (${vis.length})`;
   }
 
   function buildChips() {
     chipGrid.innerHTML = "";
-    const opts = [...selectEl.options];
+    const opts = visibleOptions();
     const curVal = selectEl.value;
     const longLabels = selectEl.id === "sel-theme" || selectEl.id === "sel-pattern" || selectEl.id === "sel-look" || selectEl.id === "sel-male-cut" || selectEl.id === "sel-season-fx";
     chipGrid.classList.toggle("is-two-col", longLabels);
@@ -254,6 +260,12 @@ function enhanceOne(selectEl) {
       txt.className = "cpick-chip-txt";
       txt.textContent = opt.textContent;
       chip.appendChild(txt);
+      if (opt.dataset.xxx === "1") {
+        const xb = document.createElement("span");
+        xb.className = "cpick-xxx-tag";
+        xb.textContent = "XXX";
+        chip.appendChild(xb);
+      }
 
       chip.addEventListener("click", () => {
         if (selectEl.value !== opt.value) {
