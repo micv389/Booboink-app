@@ -2135,7 +2135,10 @@ if (IS_REAR_SCREEN) {
     applyRearDynamicZoom(FIGURE_KEY.get(startFig) ?? "front");
   });
 } else {
-  configureOnlineRace({ active: settings.onlineMode, url: settings.  const sysShareBtn = document.getElementById("btn-sys-share");
+  configureOnlineRace({ active: settings.onlineMode, url: settings.onlineServer });
+  initUpdater();
+
+  const sysShareBtn = document.getElementById("btn-sys-share");
   const snapShareBar = document.getElementById("snap-share-bar");
   const snapShareThumb = document.getElementById("snap-share-thumb");
   const snapShareFile = document.getElementById("snap-share-file");
@@ -2384,9 +2387,6 @@ if (IS_REAR_SCREEN) {
   });
 
   openSnapSharePopup = showSnapShareBar;
-
-st(t("shareCopied"), true);
-  });
 
   const params = new URLSearchParams(location.search);
   show(BASE_ORDER.find((entry) => entry.query && params.has(entry.query)) ?? BASE_ORDER[0]);
