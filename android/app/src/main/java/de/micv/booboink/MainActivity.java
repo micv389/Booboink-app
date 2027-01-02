@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v3.0.4 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v3.0.5 — Fork von SlimeCodex/Booboink (MIT)
 package de.micv.booboink;
 
 import android.Manifest;
@@ -255,7 +255,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             }
         } catch (Exception ignored) {
         }
-        return "3.0.4";
+        return "3.0.5";
     }
 
     private void openExternal(String url) {
@@ -516,6 +516,30 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                     releaseUrl
             ));
         }
+        @JavascriptInterface
+        public void sharePngBase64(String base64Png, String title, String shareUrl) {
+            runOnUiThread(() -> {
+                try {
+                    if (base64Png == null || base64Png.isEmpty()) return;
+                    byte[] raw = android.util.Base64.decode(base64Png, android.util.Base64.DEFAULT);
+                    File dir = new File(getCacheDir(), "share");
+                    if (!dir.exists()) dir.mkdirs();
+                    File out = new File(dir, "booboink-share.png");
+                    try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
+                        fos.write(raw);
+                    }
+                    Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", out);
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("image/png");
+                    send.putExtra(Intent.EXTRA_STREAM, uri);
+                    if (shareUrl != null && !shareUrl.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, shareUrl);
+                    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    Intent chooser = Intent.createChooser(send, title != null && !title.isEmpty() ? title : "Teilen");
+                    startActivity(chooser);
+                } catch (Throwable ignored) {}
+            });
+        }
+
         @JavascriptInterface
         public void installApkUpdate(String apkUrl, String version) {
             runOnUiThread(() -> downloadAndInstallApk(apkUrl, version));
