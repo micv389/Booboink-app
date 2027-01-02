@@ -15,8 +15,8 @@ android {
         applicationId = "de.micv.booboink"
         minSdk = 26
         targetSdk = 35
-        versionCode = (System.getenv("VERSION_CODE")?.toIntOrNull()) ?: 20935
-        versionName = System.getenv("VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "2.9.35"
+        versionCode = (System.getenv("VERSION_CODE")?.toIntOrNull()) ?: 30000
+        versionName = System.getenv("VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "3.0.0"
     }
 
     signingConfigs {
