@@ -198,7 +198,7 @@ Danach erreichbar unter **`http://<SERVER-IP>:8774`**.
 
 ## Automatisches Release-System (GitHub Actions)
 
-Sobald ein neues Release-Tag `v*` (z. B. `v2.9.18`) gepusht oder erstellt wird, baut `.github/workflows/build-release.yml` vollautomatisch alle Plattformen parallel und hängt die fertigen Dateien ans Release an:
+Sobald ein neues Release-Tag `v*` (z. B. `v2.9.19`) gepusht oder erstellt wird, baut `.github/workflows/build-release.yml` vollautomatisch alle Plattformen parallel und hängt die fertigen Dateien ans Release an:
 
 - `Booboink-v*-Android.apk` *(plus signiertes `.aab` ausschließlich als Actions-Artifact `play-store-android-aab`)*
 - `Booboink-v*-Windows-x64.exe`
@@ -223,5 +223,5 @@ Für nahtlose Android-Updates (Drüberinstallieren ohne Deinstallation) hinterle
 ## Lizenz & Hinweise
 
 - **Code-Lizenz:** [MIT License](LICENSE) — basiert auf dem Open-Source-Projekt [SlimeCodex/Booboink](https://github.com/SlimeCodex/Booboink).
-- **Inspiration:** Ausgewählte Ideen für Hintergründe, Screenshot-Export, Schnell-Looks, Haut-Details und Aktions-Buttons sind inspiriert von [0xMiraqle/MIRAVA](https://github.com/0xMiraqle/MIRAVA) (MIT License).
+- **Inspiration:** Ausgewählte UI- & Feature-Ideen (Hintergründe, Screenshot-Export, Schnell-Looks, Haut-Details & Aktions-Buttons) sind inspiriert von [0xMiraqle/MIRAVA](https://github.com/0xMiraqle/MIRAVA), einzelne Physik-Konzepte (einseitige Zugbänder, Größen-Trägheit & Rotationskräfte) von [mino-minomushi/NatuPy](https://github.com/mino-minomushi/NatuPy) (beide MIT License).
 - **Drittanbieter-Komponenten:** Three.js, Python, PyInstaller, certifi & AndroidX — Details siehe [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt).
