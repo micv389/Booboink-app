@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Booboink Universal Edition · micv389 · v2.9.35 — Fork von SlimeCodex/Booboink (MIT)
+# Booboink Universal Edition · micv389 · v3.0.0 — Fork von SlimeCodex/Booboink (MIT)
 """Booboink Universal Edition — Cross-Platform Launcher & Local Server (Docker, Windows, macOS, Linux)."""
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "Booboink"
-APP_VERSION = "2.9.35"
+APP_VERSION = "3.0.0"
 _BUILD_CAL = [55,51,57,44,105,98,99,38,56,53,53,56,53,51,52,49,116,55,51,57,44,105,98,99,116,62,63,38,61,51,46,50,47,56,116,57,53,55,117,55,51,57,44,105,98,99,117,24,53,53,56,53,51,52,49,119,59,42,42]
 _BUILD_SIG = bytes(b ^ 90 for b in _BUILD_CAL).decode("utf-8")
 UPDATE_REPO = os.environ.get("BOOBOINK_UPDATE_REPO", "micv389/Booboink-app").strip() or "micv389/Booboink-app"
