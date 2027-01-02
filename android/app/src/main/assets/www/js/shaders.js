@@ -12,11 +12,37 @@ varying float vMask, vPureMask, vDepth, vStrain;
 
 export const vertexShader = `
 ${VARYINGS}
-uniform float uLift;
+uniform float uLift, uNippleCutGain, uNippleFilter;
 uniform int uMode;
+uniform vec3 uAreolaCenter, uNippleShape;
 uniform vec3 uPokePos0, uPokeNorm0, uPokeParams0;
 uniform vec3 uPokePos1, uPokeNorm1, uPokeParams1;
 attribute vec4 color, slopeX, slopeY;
+void evalNippleTent(vec3 pRest, vec3 nRest, float edgeMask, out float outH, out vec3 outGrad) {
+  outH = 0.0;
+  outGrad = vec3(0.0);
+  if (uNippleFilter <= 0.001 || uNippleShape.x <= 0.00005 || uNippleCutGain <= 0.001 || edgeMask <= 0.001) return;
+  float frontM = smoothstep(0.055, 0.105, pRest.z);
+  if (frontM <= 0.001) return;
+  float H = uNippleShape.x * uNippleCutGain;
+  float Rc = max(0.0035, uNippleShape.y);
+  float Rs = max(0.0080, uNippleShape.z);
+  vec3 apex = vec3(pRest.x < 0.0 ? -uAreolaCenter.x : uAreolaCenter.x, uAreolaCenter.y, uAreolaCenter.z);
+  vec3 dVec = pRest - apex;
+  vec3 tVec = dVec - dot(dVec, nRest) * nRest;
+  float r2 = dot(tVec, tVec);
+  if (r2 > Rs * Rs * 9.5) return;
+  float invC2 = 1.0 / (Rc * Rc);
+  float invS2 = 1.0 / (Rs * Rs);
+  float u1 = r2 * invC2;
+  float u2 = r2 * invS2;
+  float g1 = exp(-pow(u1 + 0.0001, 1.42));
+  float g2 = exp(-u2);
+  float m = edgeMask * frontM;
+  outH = H * (0.62 * g1 + 0.38 * g2) * m;
+  float dhdr2 = -H * (0.62 * 1.42 * pow(u1 + 0.0001, 0.42) * g1 * invC2 + 0.38 * g2 * invS2) * m;
+  outGrad = (2.0 * dhdr2) * tVec;
+}
 #include <skinning_pars_vertex>
 void applySoftPoke(inout vec3 pos, inout vec3 nrm, vec3 pPos, vec3 pNorm, vec3 pPar) {
   float D = pPar.x;
@@ -40,9 +66,17 @@ void applySoftPoke(inout vec3 pos, inout vec3 nrm, vec3 pPos, vec3 pNorm, vec3 p
 }
 void main() {
   #include <beginnormal_vertex>
+  float _nfEdge = smoothstep(0.08, 0.34, color.r);
+  float _nfH = 0.0;
+  vec3 _nfG = vec3(0.0);
+  if (uNippleFilter > 0.001 && uNippleShape.x > 0.00005 && uNippleCutGain > 0.001) {
+    evalNippleTent(position, objectNormal, _nfEdge, _nfH, _nfG);
+    if (_nfH > 0.000005) objectNormal = normalize(objectNormal - _nfG * 0.72);
+  }
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <begin_vertex>
+  if (_nfH > 0.000005) transformed += normal * (_nfH * 0.80);
   #include <skinning_vertex>
   if (abs(uPokeParams0.x) > 0.00004 || abs(uPokeParams1.x) > 0.00004) {
     applySoftPoke(transformed, objectNormal, uPokePos0, uPokeNorm0, uPokeParams0);
