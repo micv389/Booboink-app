@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v3.0.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v3.0.1 — Fork von SlimeCodex/Booboink (MIT)
 // Dedicated secondary-display Activity for Xiaomi 17/18 Pro & Pro Max rear screen.
 package de.micv.booboink;
 
@@ -152,6 +152,7 @@ public class RearDisplayActivity extends Activity implements SensorEventListener
                 super.onPageFinished(view, url);
                 pageLoaded = true;
                 pushStateToWeb(RearDevice.getSettingsJson(RearDisplayActivity.this), RearDevice.getFigure(RearDisplayActivity.this));
+                pushCameraInsetToWeb();
                 syncActivePowerState();
             }
         });
@@ -162,7 +163,7 @@ public class RearDisplayActivity extends Activity implements SensorEventListener
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
         );
-        wlp.leftMargin = RearDevice.avoidCamera(this) ? RearDevice.cameraInsetPx(this) : 0;
+        wlp.leftMargin = 0;
         rootContainer.addView(webView, wlp);
         setContentView(rootContainer);
         enableImmersive();
@@ -202,13 +203,13 @@ public class RearDisplayActivity extends Activity implements SensorEventListener
             }
             if (webView != null && webView.getLayoutParams() instanceof FrameLayout.LayoutParams) {
                 FrameLayout.LayoutParams wlp = (FrameLayout.LayoutParams) webView.getLayoutParams();
-                int nextLeft = RearDevice.avoidCamera(this) ? RearDevice.cameraInsetPx(this) : 0;
-                if (wlp.leftMargin != nextLeft) {
-                    wlp.leftMargin = nextLeft;
+                if (wlp.leftMargin != 0) {
+                    wlp.leftMargin = 0;
                     webView.setLayoutParams(wlp);
                     if (rootContainer != null) rootContainer.requestLayout();
                 }
             }
+            pushCameraInsetToWeb();
             if (RearDevice.keepLit(this)) {
                 getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             } else {
@@ -257,6 +258,19 @@ public class RearDisplayActivity extends Activity implements SensorEventListener
                 try { finish(); } catch (Throwable ignored2) {}
             }
         });
+    }
+
+    private float currentCameraInsetFrac() {
+        return RearDevice.avoidCamera(this) ? RearDevice.cameraInsetFraction(this) : 0f;
+    }
+
+    private void pushCameraInsetToWeb() {
+        if (!pageLoaded || webView == null) return;
+        String fStr = String.format(Locale.US, "%.5f", currentCameraInsetFrac());
+        webView.evaluateJavascript(
+                "window.__bbkSetRearCameraInset && window.__bbkSetRearCameraInset(" + fStr + ");",
+                null
+        );
     }
 
     void pushStateToWeb(final String settingsJson, final String figureKey) {
@@ -425,7 +439,7 @@ public class RearDisplayActivity extends Activity implements SensorEventListener
                     return pi.versionName.trim();
                 }
             } catch (Throwable ignored) {}
-            return "3.0.0";
+            return "3.0.1";
         }
 
         @JavascriptInterface
@@ -434,6 +448,7 @@ public class RearDisplayActivity extends Activity implements SensorEventListener
                 JSONObject o = new JSONObject();
                 o.put("settingsJson", RearDevice.getSettingsJson(RearDisplayActivity.this));
                 o.put("figure", RearDevice.getFigure(RearDisplayActivity.this));
+                o.put("cameraInsetFrac", (double) currentCameraInsetFrac());
                 return o.toString();
             } catch (Throwable ignored) {
                 return "{}";
