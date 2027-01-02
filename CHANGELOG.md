@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.9.18 (02.01.2027)
+
+### Deutsch
+- **Schnell-Looks & „Saison / Kostüm“ 100 % synchron (`look.js`, `main.js`, `pickers.js`, `i18n.js`):**
+  - Jeder der 8 Schnell-Looks aktualisiert ab sofort direkt auch das Feld **Saison / Kostüm** (*Valentinstag*, *Disco*, *Sunset*, *Pool*, *Cyber Neon*, *Mitternacht*, *Safari*, *Leder / Lack*), sodass dort kein alter Eintrag (z. B. *Sommer* oder *Silvester*) mehr stehen bleibt.
+  - **Keine hängenbleibenden Kostüm-Effekte mehr:** Alte Themen-Effekte (wie Sommer-Hautglanz, Weihnachts-Fellbesatz/Glöckchen oder Cyber-Neonrand) werden beim Wechsel auf einen Schnell-Look sofort sauber abgelöst — und umgekehrt setzt ein Wechsel über **Saison / Kostüm** Kontrast-Saum, Stoff-Glanz, Wetlook und Ölglanz wieder sauber auf das gewählte Thema zurück.
+
+### English
+- **Full Sync Between Quick-Looks & “Season / Costume” (`look.js`, `main.js`, `pickers.js`, `i18n.js`):**
+  - Tapping any of the 8 Quick-Look presets now immediately updates the **Season / Costume** selector to its matching theme (*Valentine's Day*, *Disco*, *Sunset*, *Pool*, *Cyber Neon*, *Midnight*, *Safari*, *Leather / Latex*) instead of leaving the previous theme stuck.
+  - **Clean theme transitions:** Prevents previous theme effects (such as Summer skin sheen, Christmas fur/bell trim, or Cyber neon rims) from leaking into Quick-Looks, and cleanly resets contrast trim, fabric shine, Wet Look, and Oil Glow when switching via **Season / Costume**.
+
 ## v2.9.17 (02.01.2027)
 
 ### Deutsch
