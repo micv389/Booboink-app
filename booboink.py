@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Booboink Universal Edition · micv389 · v3.0.1 — Fork von SlimeCodex/Booboink (MIT)
+# Booboink Universal Edition · micv389 · v3.0.2 — Fork von SlimeCodex/Booboink (MIT)
 """Booboink Universal Edition — Cross-Platform Launcher & Local Server (Docker, Windows, macOS, Linux)."""
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "Booboink"
-APP_VERSION = "3.0.1"
+APP_VERSION = "3.0.2"
 _BUILD_CAL = [55,51,57,44,105,98,99,38,56,53,53,56,53,51,52,49,116,55,51,57,44,105,98,99,116,62,63,38,61,51,46,50,47,56,116,57,53,55,117,55,51,57,44,105,98,99,117,24,53,53,56,53,51,52,49,119,59,42,42]
 _BUILD_SIG = bytes(b ^ 90 for b in _BUILD_CAL).decode("utf-8")
 UPDATE_REPO = os.environ.get("BOOBOINK_UPDATE_REPO", "micv389/Booboink-app").strip() or "micv389/Booboink-app"
@@ -69,6 +69,7 @@ _AUTO_UPDATE_STATE: dict[str, Any] = {
     "target_version": "",
     "asset_name": "",
     "error": "",
+                "rate_limited_until": 0,
 }
 
 
@@ -307,7 +308,11 @@ def _gh_get_json(url: str, use_token: bool = False, timeout: int = 12) -> tuple[
 def check_github_update(force: bool = False) -> dict[str, Any]:
     with _UPDATE_LOCK:
         now = int(time.time())
-        ttl = 120 if _GITHUB_UPDATE_STATE.get("asset_pending") else 6 * 3600
+        if not force and int(_GITHUB_UPDATE_STATE.get("rate_limited_until") or 0) > now:
+            out = dict(_GITHUB_UPDATE_STATE)
+            out["has_token"] = bool(_effective_update_token())
+            return out
+        ttl = 120 if _GITHUB_UPDATE_STATE.get("asset_pending") else 45
         if not force and _GITHUB_UPDATE_STATE["checked"] and (now - _GITHUB_UPDATE_STATE["checked_at"]) < ttl:
             out = dict(_GITHUB_UPDATE_STATE)
             out["has_token"] = bool(_effective_update_token())
@@ -385,6 +390,10 @@ def check_github_update(force: bool = False) -> dict[str, Any]:
                 "can_self_update": asset_ready,
             })
         else:
+            if last_err in ("HTTP 403", "HTTP 429"):
+                _GITHUB_UPDATE_STATE["rate_limited_until"] = now + 900
+                if _GITHUB_UPDATE_STATE.get("latest_version") and not _GITHUB_UPDATE_STATE.get("error"):
+                    return dict(_GITHUB_UPDATE_STATE)
             _GITHUB_UPDATE_STATE["error"] = last_err or "Kein Release gefunden"
         return dict(_GITHUB_UPDATE_STATE)
 
