@@ -79,7 +79,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     private float lastAy = 9.81f;
     private float lastAz = 0f;
     private long lastDispatchMs = 0L;
-    private int safeTopDp = 28;
+    private int safeTopDp = 16;
     private int safeBottomDp = 24;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -130,7 +130,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
                     bottomPx = Math.max(bottomPx, cutout.getSafeInsetBottom());
                 }
             }
-            safeTopDp = Math.max(24, Math.round(topPx / density) + 10);
+            safeTopDp = Math.max(14, Math.round(topPx / density) + 2);
             safeBottomDp = Math.max(22, Math.round(bottomPx / density) + 12);
             applySafeInsetsToWeb();
             return v.onApplyWindowInsets(insets);
