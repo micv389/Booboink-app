@@ -1,5 +1,19 @@
 # Verlauf / Changelog
 
+## v2.9.17 (02.01.2027)
+
+### Deutsch
+- **Organischere Brust-Physik (`physics.js`, `shimmy.js`, `THIRD_PARTY_NOTICES.txt`):**
+  - **Einseitige Haut- & Stoff-Zugbänder:** Ergänzt eine weiche, asymmetrische Zugband-Bremse mit Spannungsdämpfung (inspiriert von *NatuPy*, MIT-Lizenz), die sich dynamisch an den gewählten Kleidungs-Halt anpasst — freier und schwerer im Fallen, aber organisch abgefangen statt gummiartig zurückzuschnalzen, bei exakt unveränderter Ruhelage.
+  - **Natürlichere Größen-Trägheit:** Schärfere Frequenz- und Dämpfungskurve über den gesamten Größenbereich (`35 %–175 %`), sodass kleine Größen knackiger reagieren und große Größen spürbar schwerer und tiefer nachschwingen.
+  - **Fliehkraft & Coriolis beim Drehen/Tanzen:** `shimmy.js` liefert ab sofort zusätzlich die exakte Winkelgeschwindigkeit (`twist.omega`), sodass beim Schütteln und im Tanz-Modus eine leichte natürliche Auswärts-Fliehkraft und organische 8er-Bewegung entsteht.
+
+### English
+- **More Organic Breast Physics (`physics.js`, `shimmy.js`, `THIRD_PARTY_NOTICES.txt`):**
+  - **One-sided skin & cloth straps:** Added smooth asymmetric tension straps with velocity-dependent strain damping (inspired by *NatuPy*, MIT License), adapting to outfit support for heavier natural drop and organic catch without rubbery rebound, keeping zero rest-position drift.
+  - **Refined size inertia curve:** Steeper frequency and damping scaling across `35%–175%` so smaller sizes respond crisply while larger sizes carry heavier, deeper sway.
+  - **Centrifugal & Coriolis rotational coupling:** `shimmy.js` now provides exact angular velocity (`twist.omega`) so shakes and Dance Mode produce subtle outward centrifugal pull and fluid figure-8 motion.
+
 ## v2.9.16 (02.01.2027)
 
 ### Deutsch
