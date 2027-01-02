@@ -4,6 +4,8 @@
 // - Live 1-tap switching so you can cycle through cuts, patterns, themes & filters while watching the 3D view
 // - Subtle visual mini-swatches for themes, patterns, finishes & shader looks.
 
+import { t } from "./i18n.js";
+
 const THEME_DOTS = {
   standard:       "linear-gradient(135deg, #c21533, #8c0019)",
   spring:         "linear-gradient(135deg, #fb7185, #4ade80)",
@@ -187,7 +189,7 @@ function enhanceOne(selectEl) {
   const trayClose = document.createElement("button");
   trayClose.type = "button";
   trayClose.className = "cpick-tray-close";
-  trayClose.setAttribute("aria-label", "Schließen");
+  trayClose.setAttribute("aria-label", t("close"));
   trayClose.innerHTML = "&times;";
   trayHead.append(trayTitle, trayClose);
 
