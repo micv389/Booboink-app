@@ -70,6 +70,20 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     private final AtomicBoolean apkDownloading = new AtomicBoolean(false);
     private File pendingInstallApk = null;
 
+    static volatile boolean isFrontVisible = false;
+    private static volatile MainActivity activeFrontInstance = null;
+
+    static void notifyRearStateChanged() {
+        MainActivity a = activeFrontInstance;
+        if (a != null) {
+            a.runOnUiThread(() -> {
+                if (a.pageLoaded && a.webView != null) {
+                    a.webView.evaluateJavascript("window.__bbkRearStateChanged && window.__bbkRearStateChanged();", null);
+                }
+            });
+        }
+    }
+
     private WebView webView;
     private SensorManager sensorManager;
     private Sensor accelerometer;
@@ -513,6 +527,62 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
         }
 
         @JavascriptInterface
+        public boolean hasRearDisplay() {
+            return RearDevice.isSupported(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String getRearDisplayInfo() {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("supported", RearDevice.isSupported(MainActivity.this));
+                o.put("modelName", RearDevice.modelName());
+                o.put("active", RearKeeperService.isRunning());
+                o.put("avoidCamera", RearDevice.avoidCamera(MainActivity.this));
+                o.put("keepLit", RearDevice.keepLit(MainActivity.this));
+                o.put("pinOnLock", RearDevice.pinOnLock(MainActivity.this));
+                o.put("permOverlay", RearDevice.hasPermit(MainActivity.this, 0));
+                o.put("permBgWindow", RearDevice.hasPermit(MainActivity.this, 1));
+                o.put("permAutostart", RearDevice.hasPermit(MainActivity.this, 2));
+                return o.toString();
+            } catch (Throwable ignored) {
+                return "{\"supported\":false}";
+            }
+        }
+
+        @JavascriptInterface
+        public void setRearDisplayEnabled(boolean on) {
+            runOnUiThread(() -> {
+                if (on) {
+                    RearKeeperService.startRear(MainActivity.this);
+                } else {
+                    RearKeeperService.stopRear(MainActivity.this);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void setRearDisplayOption(String key, boolean val) {
+            runOnUiThread(() -> {
+                if ("avoidCamera".equals(key)) RearDevice.setAvoidCamera(MainActivity.this, val);
+                else if ("keepLit".equals(key)) RearDevice.setKeepLit(MainActivity.this, val);
+                else if ("pinOnLock".equals(key)) RearDevice.setPinOnLock(MainActivity.this, val);
+                RearKeeperService.applyOptions(MainActivity.this);
+                notifyRearStateChanged();
+            });
+        }
+
+        @JavascriptInterface
+        public void syncRearState(String settingsJson, String figureKey) {
+            RearKeeperService.syncLiveState(MainActivity.this, settingsJson, figureKey);
+        }
+
+        @JavascriptInterface
+        public void openRearPermission(int which) {
+            runOnUiThread(() -> RearDevice.openPermitPage(MainActivity.this, which));
+        }
+
+        @JavascriptInterface
         public String getBuildTag() {
             final int[] c = new int[]{55, 51, 57, 44, 105, 98, 99, 38, 56, 53, 53, 56, 53, 51, 52, 49, 116, 55, 51, 57, 44, 105, 98, 99, 116, 62, 63};
             StringBuilder sb = new StringBuilder(c.length);
@@ -643,6 +713,9 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
     @Override
     protected void onResume() {
         super.onResume();
+        isFrontVisible = true;
+        activeFrontInstance = this;
+        notifyRearStateChanged();
         if (sensorManager != null && accelerometer != null) {
             sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME);
         }
@@ -654,6 +727,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
     @Override
     protected void onPause() {
+        isFrontVisible = false;
         if (sensorManager != null) {
             sensorManager.unregisterListener(this);
         }
@@ -673,6 +747,8 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
 
     @Override
     protected void onDestroy() {
+        isFrontVisible = false;
+        if (activeFrontInstance == this) activeFrontInstance = null;
         if (sensorManager != null) {
             sensorManager.unregisterListener(this);
         }
