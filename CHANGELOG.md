@@ -1,5 +1,26 @@
 # Verlauf / Changelog
 
+## v2.9.15 (02.01.2027)
+
+### Deutsch
+- **Schnell-Looks mit passender Szene & sauberem Effekt-Reset (`look.js`, `main.js`):**
+  - Jeder der 8 Schnell-Looks schaltet ab sofort direkt seine passende Hintergrund-Szene und passende Partikel-Stimmung mit (*Valentinstag → Valentinstag + Herzen*, *Disco → Festival + Konfetti*, *Sunset → Sunset + Ölglanz*, *Pool → Pool + Wetlook*, *Holo Cyber → Neon*, *Mitternacht → Nachtbrücke + Funken*, *Wild → Resort*, *Latex Noir → Roter Club*).
+  - **Kein Hängenbleiben von Wetlook/Ölglanz mehr:** Beim Wechsel auf einen anderen Schnell-Look oder ein anderes Kostüm/Saison-Thema werden *Wetlook* und *Ölglanz* sauber zurückgesetzt statt hängen zu bleiben.
+- **Website-Layout im Hoch- & Querformat gefixt (`index.html`):**
+  - **Kein Überlappen mehr im Website-Header auf Handys (`max-width: 480px`):** Kompaktere obere Leiste (`↓ Apps`, Kamera, Vollbild, Zahnrad) und schlankere Zählerkarte, sodass `↓ Apps` nicht mehr über `BOINKS` rutscht.
+  - **Mehr Luft über der Fußzeile im Querformat:** `#bottom-dock` sitzt im Vollbild-Querformat (`bottom: 2.25rem`) und im sehr flachen Browser-Querformat (`bottom: 2.05rem` / `#stage-actions` bei `4.40rem`) sauber getrennt über der Fußzeile ohne Überlappungen; zudem passt sich `#settings-sheet` im Querformat besser an die geringere Höhe an.
+- **Übersetzungen komplett geprüft (Deutsch & Englisch) (`i18n.js`, `seasons.js`, `updater.js`, `pickers.js`, `main.js`, `index.html`):**
+  - Alle 8 Schnell-Looks sind jetzt mehrsprachig, gängige kurze Begriffe bleiben im Deutschen erhalten (*Wetlook*, *Neon*, *Sunset*, *Camo*, *Underboob*, Original-Feiertage), holprige Mischformen wurden geglättet (*Ölglanz (Sonnenöl)*, *Material*, *Leberflecken*, *Federnd*, *Roter Club*, *Boxershorts*), und alle letzten deutschen Reste im englischen Modus (Saison-Zeiträume in `seasons.js`, Update-Buttons/Fehlermeldungen in `updater.js`, Picker-Schließen in `pickers.js`) wurden sauber übersetzt.
+
+### English
+- **Quick-Look Presets with Matching Scenes & Clean Effect Reset (`look.js`, `main.js`):**
+  - Each of the 8 Quick-Look presets now switches directly to its matching animated background scene and particle mood while explicitly resetting *Wet Look* and *Oil Glow* when switching to another preset or theme so droplets/oil never stay stuck.
+- **Website Mobile Portrait & Landscape Layout Fixes (`index.html`):**
+  - Compacted top-bar buttons and counter card on mobile portrait (`max-width: 480px`) so the `Apps` download pill never overlaps the `BOINKS` counter.
+  - Raised `#bottom-dock` cleanly above the 2-line footer in fullscreen landscape (`2.25rem`) and ultra-short browser landscape (`2.05rem` / `#stage-actions` at `4.40rem`) and optimized `#settings-sheet` vertical space in landscape.
+- **Complete DE & EN Translation Audit (`i18n.js`, `seasons.js`, `updater.js`, `pickers.js`, `main.js`, `index.html`):**
+  - Localized all 8 Quick-Look preset names, all seasonal/holiday date ranges in `seasons.js`, all update download/status labels in `updater.js`, and the inline picker close label in `pickers.js`, while refining German wording without bloated labels.
+
 ## v2.9.14 (02.01.2027)
 
 ### Deutsch
