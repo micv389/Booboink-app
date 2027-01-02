@@ -134,5 +134,5 @@ Optional Repository Secrets for persistent Android signing: `KEYSTORE_BASE64`, `
 ## License & Notices
 
 - **License:** [MIT License](LICENSE) — based on [SlimeCodex/Booboink](https://github.com/SlimeCodex/Booboink).
-- **Inspiration:** Selected ideas for scenic backdrops, PNG screenshot capture, quick looks, skin details, and action buttons were inspired by [0xMiraqle/MIRAVA](https://github.com/0xMiraqle/MIRAVA) (MIT License).
+- **Inspiration:** Selected UI & feature ideas (scenic backdrops, PNG screenshot capture, quick looks, skin details & action buttons) were inspired by [0xMiraqle/MIRAVA](https://github.com/0xMiraqle/MIRAVA), and select physics concepts (one-sided tension straps, size inertia & rotational forces) by [mino-minomushi/NatuPy](https://github.com/mino-minomushi/NatuPy) (both MIT License).
 - **Third-Party Components:** Three.js, Python, PyInstaller, certifi & AndroidX — see [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt).
