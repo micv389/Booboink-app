@@ -45,7 +45,7 @@ const FOV = THREE.MathUtils.clamp(Math.abs(_sc[2]), 5, 135);
 const NEAR = 0.1, FAR = 10;
 export const FADE_W = Math.max(0.02, Math.abs(_sc[3]));
 export let fadeHeight = fit.fade;
-const ZOOM_MIN_REAR = 0.55, ZOOM_MAX = 3, ZOOM_EASE = 10, ZOOM_DONE = 1e-4;
+const ZOOM_MIN_REAR = 0.45, ZOOM_MAX = 3, ZOOM_EASE = 10, ZOOM_DONE = 1e-4;
 let zoomMin = 1;
 const SENSOR_WIDTH = 320;
 const KEY = { color: OUTFIT.key, intensity: _sc[4], from: [_sc[5], _sc[6], _sc[7]] };
