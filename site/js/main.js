@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.26 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.27 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -611,7 +611,9 @@ addEventListener("keydown", (e) => {
     window.__bbkVerify?.(true);
     return;
   }
-  if (e.key === "Escape" && sheet.classList.contains("open")) {
+  if (e.key === "Escape" && xxxModal?.classList.contains("open")) {
+    setXxxModalOpen(false);
+  } else if (e.key === "Escape" && sheet.classList.contains("open")) {
     setSheetOpen(false);
   } else if ((e.key === "s" || e.key === "S") && !e.ctrlKey && !e.metaKey && !e.altKey) {
     setSheetOpen(!sheet.classList.contains("open"));
@@ -622,6 +624,10 @@ addEventListener("keydown", (e) => {
 });
 
 window.__handleBack = () => {
+  if (xxxModal?.classList.contains("open")) {
+    setXxxModalOpen(false);
+    return true;
+  }
   if (sheet.classList.contains("open")) {
     setSheetOpen(false);
     return true;
@@ -1510,6 +1516,63 @@ if (toggleWatermark) {
     saveSettings();
   });
 }
+
+function setXxxModalOpen(open) {
+  const showModal = Boolean(open);
+  xxxModalBackdrop?.classList.toggle("open", showModal);
+  xxxModal?.classList.toggle("open", showModal);
+  xxxModal?.setAttribute("aria-hidden", String(!showModal));
+}
+
+function syncXxxModeUI(applyNow = false) {
+  const on = Boolean(settings.xxxMode);
+  let reverted = false;
+  if (!on) {
+    if (settings.boobsCut === "none" || settings.boobsCut === "cutout") {
+      settings.boobsCut = "bikini";
+      reverted = true;
+    }
+    if (settings.bootyCut === "none") {
+      settings.bootyCut = "bikini";
+      reverted = true;
+    }
+  }
+  for (const sel of [selBoobsCut, selBootyCut]) {
+    if (!sel) continue;
+    for (const opt of sel.options) {
+      if (opt.dataset.xxx === "1") {
+        opt.hidden = !on;
+        opt.disabled = !on;
+      }
+    }
+  }
+  if (toggleXxxMode) toggleXxxMode.checked = on;
+  if (selBoobsCut) selBoobsCut.value = settings.boobsCut;
+  if (selBootyCut) selBootyCut.value = settings.bootyCut;
+  refreshCustomPickers();
+  if (reverted) saveSettings();
+  if (applyNow && reverted) applyAllAppearance();
+}
+
+toggleXxxMode?.addEventListener("change", () => {
+  if (toggleXxxMode.checked) {
+    toggleXxxMode.checked = false;
+    setXxxModalOpen(true);
+  } else {
+    settings.xxxMode = false;
+    saveSettings();
+    syncXxxModeUI(true);
+  }
+});
+
+xxxBtnCancel?.addEventListener("click", () => setXxxModalOpen(false));
+xxxModalBackdrop?.addEventListener("click", () => setXxxModalOpen(false));
+xxxBtnConfirm?.addEventListener("click", () => {
+  settings.xxxMode = true;
+  saveSettings();
+  setXxxModalOpen(false);
+  syncXxxModeUI(false);
+});
 
 // 10. Secret 7-Tap Unlock (Info & Lizenz Header) & Mann-Modus Toggle
 const infoCreditHead = document.getElementById("info-credit-head");
