@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v3.0.4 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v3.0.5 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -25,7 +25,7 @@ import {
 import { closeAllPickers, initCustomPickers, refreshCustomPickers } from "./pickers.js";
 import { configureOnlineRace, onOnlineStatusChange, refreshOnlineRaceNow } from "./race.js";
 import { applyRearWaistSmooth } from "./rear_smooth.js";
-import { captureScreenshot } from "./screenshot.js";
+import { captureScreenshot, captureSharePreviewBlob } from "./screenshot.js";
 import { detectSeasonEvent } from "./seasons.js";
 import { DEFAULT_ONLINE_SERVER, HOSTED_WEB, settings, saveSettings as persistSettings } from "./settings.js";
 import { arrive, setBreathingEnabled, setDanceEnabled, setShimmyEnabled, shimmy, triggerHop, triggerShake } from "./shimmy.js";
@@ -2121,6 +2121,157 @@ if (IS_REAR_SCREEN) {
 } else {
   configureOnlineRace({ active: settings.onlineMode, url: settings.onlineServer });
   initUpdater();
+
+const shareBtn = document.getElementById("btn-share");
+const shareModal = document.getElementById("share-modal");
+const shareBackdrop = document.getElementById("share-modal-backdrop");
+const shareClose = document.getElementById("share-modal-close");
+const sharePreviewBox = document.getElementById("share-preview-box");
+const sharePreviewImg = document.getElementById("share-preview-img");
+const sharePreviewStatus = document.getElementById("share-preview-status");
+const shareIncludeImg = document.getElementById("share-include-img");
+const shareCopyBtn = document.getElementById("share-copy-btn");
+const shareNativeBtn = document.getElementById("share-native-btn");
+const shareXLink = document.getElementById("share-x-link");
+const shareRedditLink = document.getElementById("share-reddit-link");
+
+let shareBlob = null;
+let shareUrl = "";
+let sharePreviewUrl = "";
+
+function resolveShareUrl() {
+  const origin = location.origin && location.origin !== "null" ? location.origin : "";
+  if (origin && !origin.includes("appassets.androidplatform.net")) {
+    return `${origin}${location.pathname || "/"}`;
+  }
+  return "https://booboink.micv389.de/";
+}
+
+function updateShareSocialLinks(url) {
+  const text = encodeURIComponent("Booboink — 3D Physics");
+  const encUrl = encodeURIComponent(url);
+  if (shareXLink) shareXLink.href = `https://x.com/intent/tweet?text=${text}&url=${encUrl}`;
+  if (shareRedditLink) shareRedditLink.href = `https://www.reddit.com/submit?url=${encUrl}&title=${text}`;
+}
+
+function clearSharePreviewUrl() {
+  if (sharePreviewUrl) {
+    try { URL.revokeObjectURL(sharePreviewUrl); } catch {}
+    sharePreviewUrl = "";
+  }
+}
+
+async function refreshSharePreview() {
+  const wantImg = Boolean(shareIncludeImg?.checked);
+  if (sharePreviewBox) sharePreviewBox.classList.toggle("is-hidden", !wantImg);
+  if (!wantImg) return;
+  if (sharePreviewStatus) sharePreviewStatus.textContent = t("sharePreparing");
+  try {
+    const active = activeFigure();
+    const themeLabel = optionLabel("theme", settings.theme, THEMES[settings.theme]?.label || settings.theme);
+    const bgLabel = optionLabel("background", settings.background, BACKGROUNDS[settings.background]?.label || settings.background);
+    const blob = await captureSharePreviewBlob({
+      renderer,
+      scene,
+      camera,
+      model: active?.group,
+      isRear: activeKey() === "rear",
+      bgCanvas: document.getElementById("bg-canvas"),
+      backgroundKey: settings.background,
+      bgAnimated: Boolean(settings.bgAnim),
+      watermark: true,
+      appVersion: "v3.0.5",
+      themeLabel,
+      bgLabel,
+    });
+    shareBlob = blob || null;
+    clearSharePreviewUrl();
+    if (shareBlob && sharePreviewImg) {
+      sharePreviewUrl = URL.createObjectURL(shareBlob);
+      sharePreviewImg.src = sharePreviewUrl;
+      if (sharePreviewStatus) sharePreviewStatus.textContent = "";
+    }
+  } catch {
+    if (sharePreviewStatus) sharePreviewStatus.textContent = "";
+  }
+}
+
+function setShareModalOpen(open) {
+  const want = Boolean(open);
+  shareModal?.classList.toggle("open", want);
+  shareBackdrop?.classList.toggle("open", want);
+  shareModal?.setAttribute("aria-hidden", String(!want));
+  shareBtn?.setAttribute("aria-expanded", String(want));
+  if (want) {
+    shareUrl = resolveShareUrl();
+    updateShareSocialLinks(shareUrl);
+    refreshSharePreview();
+  } else {
+    clearSharePreviewUrl();
+    shareBlob = null;
+  }
+}
+
+shareBtn?.addEventListener("click", () => setShareModalOpen(!shareModal?.classList.contains("open")));
+shareClose?.addEventListener("click", () => setShareModalOpen(false));
+shareBackdrop?.addEventListener("click", () => setShareModalOpen(false));
+shareIncludeImg?.addEventListener("change", () => refreshSharePreview());
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && shareModal?.classList.contains("open")) setShareModalOpen(false);
+});
+
+shareCopyBtn?.addEventListener("click", async () => {
+  const url = shareUrl || resolveShareUrl();
+  try {
+    await navigator.clipboard?.writeText(url);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = url;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.append(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch {}
+    ta.remove();
+  }
+  showToast(t("shareCopied"));
+});
+
+shareNativeBtn?.addEventListener("click", async () => {
+  const url = shareUrl || resolveShareUrl();
+  const wantImg = Boolean(shareIncludeImg?.checked);
+  const bridge = window.BooboinkAndroid;
+  if (wantImg && shareBlob && bridge?.sharePngBase64) {
+    try {
+      const buf = await shareBlob.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      }
+      bridge.sharePngBase64(btoa(bin), "Booboink", url);
+      return;
+    } catch {}
+  }
+  if (wantImg && shareBlob && navigator.canShare && navigator.share) {
+    try {
+      const file = new File([shareBlob], "booboink-share.png", { type: "image/png" });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: "Booboink", text: "Booboink", url, files: [file] });
+        return;
+      }
+    } catch {}
+  }
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "Booboink", text: "Booboink", url });
+      return;
+    } catch {}
+  }
+  try { await navigator.clipboard?.writeText(url); } catch {}
+  showToast(t("shareCopied"));
+});
+
   const params = new URLSearchParams(location.search);
   show(BASE_ORDER.find((entry) => entry.query && params.has(entry.query)) ?? BASE_ORDER[0]);
 }
