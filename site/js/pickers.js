@@ -36,6 +36,10 @@ const THEME_DOTS = {
   safari:         "radial-gradient(circle at 35% 40%, #451a03 0 26%, #d97706 28%)",
   cyber:          "linear-gradient(135deg, #06b6d4, #ec4899)",
   latex:          "linear-gradient(135deg, #18181b, #52525b, #09090b)",
+  disco:          "linear-gradient(135deg, #0ea5b7, #fde047)",
+  sunset:         "linear-gradient(135deg, #ff7b54, #ec4899, #7c3aed)",
+  pool:           "repeating-linear-gradient(135deg, #164da8 0 4px, #e8f4ff 4px 8px)",
+  midnight:       "linear-gradient(135deg, #1e1b4b, #d49c32)",
 };
 
 const PATTERN_DOTS = {
