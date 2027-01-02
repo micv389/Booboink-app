@@ -1,5 +1,33 @@
 # Verlauf / Changelog
 
+## v2.9.23 (02.01.2027)
+
+### Deutsch
+- **Anime-Look Feinschliff (`look.js`, `anatomy.js`):**
+  - **Ruhige 2D-Anime-Haut ohne Brustbein-Reflex & Seitenbalken:** Entfernt das breite Glanzband über dem oberen Brustkorb sowie die zu dicke dunkle Seitenkontur am Torso und ersetzt sie durch eine hellere, cremige 2-Ton-Cel-Haut, feine Anime-Konturlinien gezielt an den Brustkonturen und der Mitte (Dekolleté-Linie) sowie ein dezentes mattes Anime-Highlight ausschließlich auf der oberen Brustrundung.
+  - **Sauberes Sunset/Ölglanz-Verhalten im Anime-Modus:** Dämpft den dunklen Bronze-Ölstich im Anime-Look und zeigt stattdessen feine, scharfkantige Anime-Glanzstreifen gezielt auf den Kurven.
+  - **Gezeichnete Tusche-Ränder an X-Tape, Pasties & Kleidung (`animeEdgeInk`):** Alle Kleidungs-Säume und Ausschnitte (Bikini, X-Tape, Pasties, Cutouts, Träger) erhalten im Anime-Modus jetzt eine hauchdünne dunkle 2D-Konturlinie und scharfe 2-Ton-Cel-Schatten, sodass Outfits und Haut wie aus einem Guss wirken.
+
+### English
+- **Anime Look Visual Polish (`look.js`, `anatomy.js`):**
+  - **Clean 2D anime skin without sternum glare or thick torso borders:** Removed the broad upper-chest reflection band and thick torso flank line, replacing them with a cleaner pastel 2-tone cel skin ramp, crisp thin ink outlines focused on the breast contours and cleavage valley, and a subtle matte anime highlight localized to the upper breast domes.
+  - **Refined Sunset/Oil Glow in Anime mode:** Toned down bronze-orange tinting in Anime mode in favor of small, crisp stylized anime gloss slivers on the curves.
+  - **Hand-drawn ink outlines on X-Tape, Pasties & outfits (`animeEdgeInk`):** Added razor-thin dark 2D pen borders along all garment hems and cutout edges (bikini, X-Tape, pasties, cutouts, straps) with clean 2-tone cel cloth shading so outfits blend seamlessly with the anime skin.
+
+## v2.9.22 (02.01.2027)
+
+### Deutsch
+- **Überarbeiteter 2D-Anime-Look ohne Ölglanz (`look.js`, `anatomy.js`):**
+  - **Echtes mattes 2D-Cel-Shading statt öligem Glanz:** Trennt den Anime-Shader komplett vom PBR-Glanzlicht und nutzt eine eigene gerichtete Anime-Lichtquelle mit gestochen scharfen 3-Stufen-Cel-Kanten, warmen rosé-pfirsichfarbenen Hautschatten, zartem Anime-Blush und einem dezenten matten Pastell-Highlight (glänzende Anime-Spiegelpunkte erscheinen nur noch, wenn *Wetlook* oder *Ölglanz* aktiv eingeschaltet sind).
+  - **Seidig glatte 2D-Flächen & hauchdünne Ink-Konturen:** Blendet realistische Hautporen, Hautkörnung, braune AO-Schatten und Stoff-Mikrostruktur im Anime-Modus aus und ersetzt breite dunkle Ränder durch eine feine, bildschirmabhängige (`fwidth`) Tusche-Linie an den Konturen und Brustfalten.
+  - **Kräftiger 2-Ton-Anime-Look für Kleidung & 3D-Details:** Outfits (X-Tape, Bikini, Schuluniform, Maid, Latex) erhalten kühle violett getönte Cel-Schatten, und 3D-Nippel sowie Hasen-/Teufelsschwanz passen sich exakt derselben Lichtkante an.
+
+### English
+- **Overhauled Matte 2D Anime Cel-Shading (`look.js`, `anatomy.js`):**
+  - **True 2D illustration cel-shading without oily sheen:** Decoupled the Anime shader from PBR specular highlights, switching to a dedicated directional anime key light with razor-crisp 3-tone cel steps, warm rose-peach skin shadows, delicate anime curve blush, and a subtle matte pastel highlight band (glossy anime pills now appear only when *Wet Look* or *Oil Glow* is explicitly enabled).
+  - **Silky-smooth 2D surfaces & crisp ink lineart:** Suppresses realistic skin pores, skin grain, muddy brown AO, and cloth micro-bumps in Anime mode, replacing blurry dark rims with screen-space (`fwidth`) razor-thin dark-rose ink outlines along silhouettes and creases.
+  - **Vibrant 2-tone cel shading for outfits & 3D details:** Clothing gets crisp cool-violet anime fabric shadows, and 3D nipples plus Bunny/Devil tails share the exact same cel light terminator.
+
 ## v2.9.21 (02.01.2027)
 
 ### Deutsch
