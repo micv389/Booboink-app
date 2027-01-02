@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v2.9.34 (02.01.2027)
+
+### Deutsch
+- **Tieferes Rauszoomen auf Haupt- & Rückdisplay (`stage.js`, `main.js`, `index.html`):**
+  - Senkt die kleinste Zoomstufe für Regler, Zoom-Buttons und Rückdisplay-Kopplung auf `0,55` (Untergrenze im Rear-Shader `0,45`), während der `1x`-Reset bei `1,0` bleibt.
+
+### English
+- **Deeper Zoom-Out on Main & Rear Display (`stage.js`, `main.js`, `index.html`):**
+  - Lowers the minimum zoom level for the slider, zoom buttons, and rear-display sync to `0.55` (rear clamp `0.45`), while keeping `1x` reset at `1.0`.
+
 ## v2.9.33 (02.01.2027)
 
 ### Deutsch
