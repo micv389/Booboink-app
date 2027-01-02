@@ -1,8 +1,8 @@
 import { onLangChange, t } from "./i18n.js";
 import { HOSTED_WEB } from "./settings.js";
-// Booboink Universal Edition · micv389 · v2.9.10 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.11 — Fork von SlimeCodex/Booboink (MIT)
 // Universal GitHub Update Checker & Notification UI (works on Desktop/Docker via /api/update and natively on Android WebView).
-const DEFAULT_VERSION = "2.9.10";
+const DEFAULT_VERSION = "2.9.11";
 export const UPDATE_REPO = "micv389/Booboink-app";
 const CACHE_KEY = "booboink_update_cache_v1";
 const DISMISS_KEY = "booboink_update_dismissed_v1";
@@ -491,8 +491,8 @@ export function initUpdater() {
     openExternal("https://github.com/0xMiraqle/MIRAVA");
   });
 
-  // Public webserver visitors never self-update the server, but get a clean multi-platform
-  // App & Desktop Download Hub with direct file downloads for Android, Windows, macOS, Linux, Hybrid & Docker.
+  // Public webserver visitors never self-update the server, but get a compact multi-platform
+  // Download Hub that strictly verifies which files actually exist in the latest GitHub Release.
   const dlSec = document.getElementById("section-downloads");
   const dlBanner = document.getElementById("download-banner");
   const dlTopBtn = document.getElementById("btn-web-downloads");
@@ -519,8 +519,7 @@ export function initUpdater() {
         nameKey: "dlPlat_android",
         subKey: "dlSub_android",
         ext: "APK",
-        match: (n) => /android.*\.apk$/i.test(n),
-        fallbackFile: (v) => `Booboink-v${v}-Android.apk`,
+        match: (n) => /android.*\.apk$/i.test(n) || /\.apk$/i.test(n),
         icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10 18h4"/></svg>',
       },
       {
@@ -529,7 +528,6 @@ export function initUpdater() {
         subKey: "dlSub_windows",
         ext: "EXE",
         match: (n) => /windows.*\.exe$/i.test(n) || /\.exe$/i.test(n),
-        fallbackFile: (v) => `Booboink-v${v}-Windows-x64.exe`,
         icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
       },
       {
@@ -537,8 +535,7 @@ export function initUpdater() {
         nameKey: "dlPlat_macos",
         subKey: "dlSub_macos",
         ext: "ZIP",
-        match: (n) => /macos.*\.zip$/i.test(n),
-        fallbackFile: (v) => `Booboink-v${v}-macOS-arm64.zip`,
+        match: (n) => /macos.*\.(zip|dmg|tar\.gz)$/i.test(n),
         icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M2 19h20"/></svg>',
       },
       {
@@ -546,8 +543,7 @@ export function initUpdater() {
         nameKey: "dlPlat_linux",
         subKey: "dlSub_linux",
         ext: "TAR.GZ",
-        match: (n) => /linux.*\.tar\.gz$/i.test(n),
-        fallbackFile: (v) => `Booboink-v${v}-Linux-x64.tar.gz`,
+        match: (n) => /linux.*\.(tar\.gz|appimage|deb|zip)$/i.test(n),
         icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>',
       },
       {
@@ -556,7 +552,6 @@ export function initUpdater() {
         subKey: "dlSub_hybrid",
         ext: "ZIP",
         match: (n) => /hybrid.*\.zip$/i.test(n),
-        fallbackFile: (v) => `Booboink-v${v}-Hybrid-PC.zip`,
         icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg>',
       },
       {
@@ -565,7 +560,6 @@ export function initUpdater() {
         subKey: "dlSub_docker",
         ext: "ZIP",
         match: (n) => /docker.*\.zip$/i.test(n),
-        fallbackFile: (v) => `Booboink-v${v}-Docker.zip`,
         icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="0.8" fill="currentColor"/><circle cx="7" cy="16.5" r="0.8" fill="currentColor"/></svg>',
       },
     ];
@@ -577,48 +571,35 @@ export function initUpdater() {
       return `${mb >= 10 ? mb.toFixed(1) : mb.toFixed(2)} MB`;
     };
 
-    const REL_CACHE_KEY = "booboink_web_releases_v1";
-    let releaseData = {
-      version: getCurrentVersion(),
-      releaseUrl: releasesUrl,
-      assets: [],
-      fetchedAt: 0,
-    };
+    const REL_CACHE_KEY = "booboink_web_releases_v2";
+    const WEB_REL_TTL_MS = 10 * 60 * 1000; // 10 min cache so newly built or skipped release assets update quickly
+    let releaseData = null;
+    let relState = "loading"; // "loading" | "ready" | "error"
 
     try {
       const raw = localStorage.getItem(REL_CACHE_KEY);
       if (raw) {
         const p = JSON.parse(raw);
-        if (p && p.version && Array.isArray(p.assets)) releaseData = p;
+        if (p && p.version && Array.isArray(p.assets)) {
+          releaseData = p;
+          relState = "ready";
+        }
       }
     } catch {
       // ignore
     }
 
-    function resolveAsset(spec) {
-      const ver = releaseData.version || getCurrentVersion();
-      const hit = (releaseData.assets || []).find((a) => spec.match(a.name || ""));
-      if (hit?.url) {
-        return { url: hit.url, sizeTxt: fmtMb(hit.size) || spec.ext, filename: hit.name };
-      }
-      const fname = spec.fallbackFile(ver);
-      return {
-        url: `https://github.com/${UPDATE_REPO}/releases/download/v${ver}/${fname}`,
-        sizeTxt: spec.ext,
-        filename: fname,
-      };
-    }
-
-    function resolveWebserverUrl() {
-      const ver = releaseData.version || getCurrentVersion();
-      const hit = (releaseData.assets || []).find((a) => /webserver.*\.zip$/i.test(a.name || ""));
-      if (hit?.url) return { url: hit.url, sizeTxt: fmtMb(hit.size) };
-      return { url: `https://github.com/${UPDATE_REPO}/releases/download/v${ver}/Booboink-v${ver}-Webserver.zip`, sizeTxt: "" };
+    function findAsset(matchFn) {
+      if (relState !== "ready" || !releaseData || !Array.isArray(releaseData.assets)) return null;
+      const hit = releaseData.assets.find((a) => a?.name && a?.url && Number(a.size || 0) > 0 && matchFn(a.name));
+      return hit ? { url: hit.url, sizeTxt: fmtMb(hit.size), filename: hit.name } : null;
     }
 
     const modalGrid = document.getElementById("dl-modal-grid");
     const sysGrid = document.getElementById("web-dl-grid");
     const modalVer = document.getElementById("dl-modal-ver");
+    const modalStatus = document.getElementById("dl-modal-status");
+    const sysStatus = document.getElementById("web-dl-status");
     const modalIos = document.getElementById("dl-modal-ios");
     const modalWebLink = document.getElementById("dl-modal-webserver");
     const modalAllLink = document.getElementById("dl-modal-all");
@@ -629,80 +610,127 @@ export function initUpdater() {
       if (!container) return;
       container.innerHTML = "";
       for (const spec of PLATFORM_SPECS) {
-        const res = resolveAsset(spec);
+        const hit = findAsset(spec.match);
         const isRec = spec.id === platKey;
-        const a = document.createElement("a");
-        a.className = "dl-plat-card" + (isRec ? " is-rec" : "");
-        a.href = res.url;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.setAttribute("download", res.filename);
-        a.innerHTML = `
+        const avail = Boolean(hit);
+        const el = document.createElement(avail ? "a" : "div");
+        el.className = "dl-plat-card"
+          + (avail && isRec ? " is-rec" : "")
+          + (relState === "loading" ? " is-loading" : !avail ? " is-unavail" : "");
+
+        if (avail) {
+          el.href = hit.url;
+          el.target = "_blank";
+          el.rel = "noopener noreferrer";
+          el.setAttribute("download", hit.filename);
+        } else {
+          el.setAttribute("aria-disabled", "true");
+        }
+
+        const rightTag = avail
+          ? `<span class="dl-plat-go" aria-hidden="true">&#8595; ${hit.sizeTxt || spec.ext}</span>`
+          : `<span class="dl-plat-na" aria-hidden="true">${relState === "loading" ? "…" : "&mdash;"}</span>`;
+
+        const subLine = avail
+          ? (isRec
+            ? `<span class="dl-plat-sub">${spec.ext}</span><span class="dl-rec-dot">${t("dlRecommended")}</span>`
+            : `<span class="dl-plat-sub">${t(spec.subKey)}</span>`)
+          : `<span class="dl-plat-sub">${relState === "loading" ? t("dlChecking") : t("dlNotInRelease")}</span>`;
+
+        el.innerHTML = `
           <div class="dl-plat-top">
             <span class="dl-plat-ico" aria-hidden="true">${spec.icon}</span>
             <span class="dl-plat-name">${t(spec.nameKey)}</span>
-            ${isRec ? `<span class="dl-rec-badge">${t("dlRecommended")}</span>` : ""}
+            ${rightTag}
           </div>
-          <div class="dl-plat-sub">${t(spec.subKey)}</div>
-          <div class="dl-plat-foot">
-            <span class="dl-plat-meta">${res.sizeTxt}</span>
-            <span class="dl-plat-go" aria-hidden="true">&#8595; ${t("updDownload")}</span>
-          </div>
+          <div class="dl-plat-bot">${subLine}</div>
         `;
-        container.appendChild(a);
+        container.appendChild(el);
+      }
+    }
+
+    function updateStatusLine(el) {
+      if (!el) return;
+      if (relState === "loading") {
+        el.hidden = false;
+        el.textContent = t("dlCheckingHint");
+      } else if (relState === "error") {
+        el.hidden = false;
+        el.textContent = t("dlCheckFailed");
+      } else {
+        el.hidden = true;
+        el.textContent = "";
       }
     }
 
     function renderAllDownloadViews() {
-      const ver = releaseData.version || getCurrentVersion();
+      const ver = releaseData?.version || getCurrentVersion();
       if (modalVer) modalVer.textContent = `v${ver}`;
+      updateStatusLine(modalStatus);
+      updateStatusLine(sysStatus);
       renderGridInto(modalGrid);
       renderGridInto(sysGrid);
       if (modalIos) modalIos.classList.toggle("is-rec", platKey === "ios");
 
-      const webRes = resolveWebserverUrl();
-      const webLbl = webRes.sizeTxt ? `${t("dlWebserverZip")} (${webRes.sizeTxt})` : t("dlWebserverZip");
-      if (modalWebLink) {
-        modalWebLink.href = webRes.url;
-        modalWebLink.textContent = webLbl;
+      const webHit = findAsset((n) => /webserver.*\.zip$/i.test(n));
+      const webLbl = webHit?.sizeTxt ? `${t("dlWebserverZip")} (${webHit.sizeTxt})` : t("dlWebserverZip");
+      for (const linkEl of [modalWebLink, sysWebLink]) {
+        if (!linkEl) continue;
+        if (webHit) {
+          linkEl.hidden = false;
+          linkEl.href = webHit.url;
+          linkEl.setAttribute("download", webHit.filename);
+          linkEl.textContent = webLbl;
+        } else {
+          linkEl.hidden = true;
+          linkEl.removeAttribute("href");
+        }
       }
-      if (sysWebLink) {
-        sysWebLink.href = webRes.url;
-        sysWebLink.textContent = webLbl;
-      }
-      const relUrl = releaseData.releaseUrl || releasesUrl;
+      const relUrl = releaseData?.releaseUrl || releasesUrl;
       if (modalAllLink) modalAllLink.href = relUrl;
       if (sysAllLink) sysAllLink.href = relUrl;
     }
 
     let fetchingRel = false;
-    async function refreshPublicReleaseAssets() {
+    async function refreshPublicReleaseAssets(force = false) {
       if (fetchingRel) return;
-      if (Date.now() - (releaseData.fetchedAt || 0) < CACHE_TTL_MS && releaseData.assets?.length) return;
+      const cacheFresh = releaseData && (Date.now() - (releaseData.fetchedAt || 0) < WEB_REL_TTL_MS);
+      if (!force && cacheFresh) return;
       fetchingRel = true;
+      if (!releaseData) {
+        relState = "loading";
+        renderAllDownloadViews();
+      }
       try {
         const resp = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
           headers: { Accept: "application/vnd.github+json" },
           cache: "no-store",
         });
-        if (!resp.ok) return;
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const data = await resp.json();
         const tag = String(data.tag_name || "").replace(/^v/i, "").trim();
         const assets = (Array.isArray(data.assets) ? data.assets : [])
-          .filter((a) => a?.name && a?.browser_download_url)
+          .filter((a) => a?.name && a?.browser_download_url && Number(a.size || 0) > 0)
           .map((a) => ({ name: String(a.name), url: String(a.browser_download_url), size: Number(a.size || 0) }));
-        if (tag && assets.length) {
+        if (tag) {
           releaseData = {
             version: tag,
             releaseUrl: String(data.html_url || releasesUrl),
             assets,
             fetchedAt: Date.now(),
           };
+          relState = "ready";
           try { localStorage.setItem(REL_CACHE_KEY, JSON.stringify(releaseData)); } catch { /* ignore */ }
+          renderAllDownloadViews();
+        } else if (!releaseData) {
+          relState = "error";
           renderAllDownloadViews();
         }
       } catch {
-        // silent fallback to versioned direct download URLs
+        if (!releaseData) {
+          relState = "error";
+          renderAllDownloadViews();
+        }
       } finally {
         fetchingRel = false;
       }
@@ -719,7 +747,7 @@ export function initUpdater() {
       if (want) {
         if (dlBanner) dlBanner.hidden = true;
         renderAllDownloadViews();
-        refreshPublicReleaseAssets();
+        refreshPublicReleaseAssets(false);
       }
     }
 
@@ -733,8 +761,8 @@ export function initUpdater() {
     addEventListener("keydown", (e) => {
       if (e.key === "Escape" && dlModal?.classList.contains("open")) setDlModalOpen(false);
     });
+    onLangChange(() => renderAllDownloadViews());
 
-    // Subtle dismissible top banner pointing straight to the multi-platform Download Hub
     const bTitle = document.getElementById("dl-banner-title");
     const bSub = document.getElementById("dl-banner-sub");
     const bBtn = document.getElementById("dl-banner-btn");
@@ -757,7 +785,7 @@ export function initUpdater() {
     });
 
     renderAllDownloadViews();
-    setTimeout(() => refreshPublicReleaseAssets(), 1600);
+    setTimeout(() => refreshPublicReleaseAssets(false), 1200);
 
     if (dlBanner && Date.now() > dismissedUntil) {
       setTimeout(() => {
