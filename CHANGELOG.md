@@ -1,16 +1,42 @@
 # Verlauf / Changelog
 
-## v3.0.5 (02.01.2027) — Pre-Release
+## v3.0.6 (02.01.2027)
 
 ### Deutsch
-- **Teilen-Dialog mit zugeschnittener Vorschau (`index.html`, `main.js`, `screenshot.js`, `i18n.js`, `MainActivity.java`):**
-  - Kompakter Teilen-Button oben rechts öffnet ein Glas-Modal mit aktueller, zugeschnittener Vorschau inkl. Signatur (wie beim Screenshot-Export), umschaltbar zwischen *Bild mitgeben* und *Nur Link teilen*.
-  - Unterstützt Link-Kopieren, natives Teilen (Web Share API & Android-Share-Sheet) sowie Schnell-Links für X und Reddit.
+- **Kombinierter Screenshot- & Teilen-Ablauf (1:1 aktueller Zoom, ohne doppelten Button) (`index.html`, `main.js`, `screenshot.js`, `i18n.js`, `input.js`):**
+  - Der separate Teilen-Button oben rechts wurde entfernt — es bleibt die schlanke Hauptoberfläche mit dem bestehenden Kamera-Button.
+  - Nach jedem PNG-Screenshot (exakt in deiner aktuell eingestellten Zoom-Stufe) erscheint für 5,5 Sekunden eine kompakte Glas-Mini-Leiste mit Mini-Vorschau und direktem **Teilen**-Button, die von allein wieder ausblendet, wenn du sie ignorierst.
+  - Ein Tipp auf **Teilen** öffnet das kompakte Glas-Modal direkt mit dem eben gespeicherten Screenshot (ohne Neu-Rendern), umschaltbar zwischen *Bild mitgeben* und *Nur Link teilen* (inkl. Link-Kopieren, Web Share API, Android-Share-Sheet sowie X/Reddit).
+  - Zum reinen Teilen des App-Links ohne Screenshot steht zusätzlich ein dezenter **App teilen**-Button unter **System → Info & Lizenz** bereit.
+- **Stabilitäts-Audit über alle Grafik-, Effekt- & Saison-Modi (`modes.js`, `heat.js`, `strain.js`, `christmas.js`, `snowSurface.js`):**
+  - **Effekt-Filter & Geometrie-Wechsel (`modes.js`, `heat.js`, `strain.js`):** `invalidateLookGeometryCache()` aktualisiert jetzt `part.geometry` sauber auf die neue Studio-Geometrie, sodass nach Geometrie-Updates kein Wechsel in einen der 8 Effekt-Filter (*Wärmebild, Gitter, Röntgen, Metall, Blase, Wackelpudding, Spannung, Wärmespuren*) oder zurück in Studio auf eine entsorgte Geometrie zugreift. `heat.js` und `strain.js` sind zusätzlich gegen leere/gewechselte Geometrien abgesichert.
+  - **3D-Schnee & Dekorationen (`snowSurface.js`, `christmas.js`):** Kollisionsgitter (`REACH = 0.32`) mit Kachel-Clamping auf `[0, SIDE - 1]` sowie zusätzliche Sicherheitsprüfungen in `christmas.js` verhindern `0 fps`-Hänger in allen Modi.
 
 ### English
-- **Share Modal with Cropped Preview (`index.html`, `main.js`, `screenshot.js`, `i18n.js`, `MainActivity.java`):**
-  - Compact top-right share button opens a glass modal with a live cropped preview including the signature (matching screenshot export), toggleable between *Include cropped preview* and *Share link only*.
-  - Supports copying the link, native sharing (Web Share API & Android share sheet), and quick links for X and Reddit.
+- **Unified Screenshot & Share Flow (Exact Live Zoom, No Duplicate Button) (`index.html`, `main.js`, `screenshot.js`, `i18n.js`, `input.js`):**
+  - Removed the separate top-right Share button to keep the main HUD clean with just the existing Camera button.
+  - Taking a PNG screenshot (capturing your exact live zoom level) now displays a compact floating glass mini-bar with a live thumbnail and a 1-tap **Share** button that automatically fades out after 5.5 seconds if ignored.
+  - Tapping **Share** opens the compact share modal preloaded with the exact screenshot just captured (zero re-render), toggleable between *Include cropped preview* and *Share link only* (with Copy Link, Web Share API, Android share sheet, and X/Reddit links).
+  - A subtle **Share App** button under **System → Info & License** allows sharing the app link anytime without saving a screenshot first.
+- **Full Stability Audit Across All Shader, Effect & Seasonal Modes (`modes.js`, `heat.js`, `strain.js`, `christmas.js`, `snowSurface.js`):**
+  - **Visual Filters & Dynamic Geometry (`modes.js`, `heat.js`, `strain.js`):** `invalidateLookGeometryCache()` now refreshes `part.geometry` to the live studio geometry so switching into any of the 8 shader filters (*Thermal, Mesh, X-ray, Metal, Bubble, Jelly, Stress, Touch*) or restoring Studio never binds a disposed geometry, paired with defensive checks in `heat.js` and `strain.js`.
+  - **3D Snow & Ornaments (`snowSurface.js`, `christmas.js`):** Expanded snow collision grid (`REACH = 0.32`) with `[0, SIDE - 1]` tile clamping and null-safe ornament checks in `christmas.js` eliminate `0 fps` freezes across all modes.
+
+## v3.0.5 (02.01.2027)
+
+### Deutsch
+- **Fix Render-Absturz bei aktivem 3D-Schnee (`snowSurface.js`, `main.js`):**
+  - Vergrößert den Kollisionsbereich der Schnee-Oberfläche (`REACH: 0.24 → 0.32`) und begrenzt alle Kachel-Indizes in `poseSurface()` sauber auf `[0, SIDE - 1]` — verhindert Index-Überläufe (`0 fps`-Einfrieren & Lite-Neustart), sobald bei aktivem Winter-Schnee höhere 3D-Meshes oder dynamische Geometrie-Updates aktiv sind.
+- **Teilen-Dialog mit zugeschnittener Vorschau (`index.html`, `main.js`, `screenshot.js`, `stage.js`, `hud.js`, `i18n.js`, `MainActivity.java`, `file_paths.xml`):**
+  - Kompakter Teilen-Button oben rechts im Glas-Design öffnet ein schlankes Modal mit live zugeschnittener Vorschau in sauberer Standard-Zoomstufe (`1.0x`) inkl. Signatur, umschaltbar zwischen *Zugeschnittenes Bild mitgeben* und *Nur Link teilen*.
+  - Unterstützt Link-Kopieren (inkl. Toast-Rückmeldung), natives Teilen (Web Share API & Android-Share-Sheet per `FileProvider`) sowie Schnell-Links für X und Reddit.
+
+### English
+- **Fix Render Freeze with Active 3D Snow (`snowSurface.js`, `main.js`):**
+  - Expanded the snow-surface collision grid (`REACH: 0.24 → 0.32`) and clamped all tile indices in `poseSurface()` to `[0, SIDE - 1]`, eliminating out-of-bounds bin crashes (`0 fps` freeze & lite-mode reload) on taller 3D meshes or live geometry updates during Winter snow.
+- **Share Modal with Cropped Preview (`index.html`, `main.js`, `screenshot.js`, `stage.js`, `hud.js`, `i18n.js`, `MainActivity.java`, `file_paths.xml`):**
+  - Compact glass top-right share button opens a clean modal with a live cropped preview framed at standard `1.0x` zoom including the signature, toggleable between *Include cropped preview* and *Share link only*.
+  - Supports link copying with toast feedback, native sharing (Web Share API & Android `FileProvider` share sheet), and quick links for X and Reddit.
 
 ## v3.0.4 (02.01.2027)
 
