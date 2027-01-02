@@ -79,10 +79,30 @@ public class RearKeeperService extends Service implements DisplayManager.Display
         if (s != null) {
             s.shutdown();
         } else {
-            RearDisplayActivity a = RearDisplayActivity.current;
-            if (a != null) a.finish();
+            closeRearWindow(c);
             MainActivity.notifyRearStateChanged();
         }
+    }
+
+    /** Yields and removes RearDisplayActivity and any lingering rear task on display 1. */
+    private static void closeRearWindow(Context c) {
+        RearDisplayActivity a = RearDisplayActivity.current;
+        if (a != null) {
+            a.closeAndYield();
+        }
+        if (c == null) return;
+        try {
+            ActivityManager am = (ActivityManager) c.getSystemService(ACTIVITY_SERVICE);
+            if (am == null) return;
+            String rearCls = RearDisplayActivity.class.getName();
+            for (ActivityManager.AppTask t : am.getAppTasks()) {
+                ActivityManager.RecentTaskInfo info = t.getTaskInfo();
+                if (info != null && info.baseIntent != null && info.baseIntent.getComponent() != null
+                        && rearCls.equals(info.baseIntent.getComponent().getClassName())) {
+                    t.finishAndRemoveTask();
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 
     static void applyOptions(Context c) {
@@ -219,8 +239,7 @@ public class RearKeeperService extends Service implements DisplayManager.Display
         brain.stop();
         activeToken = null;
         RearDevice.MAIN.removeCallbacks(tickTask);
-        RearDisplayActivity a = RearDisplayActivity.current;
-        if (a != null) a.finish();
+        closeRearWindow(this);
         try {
             stopForeground(true);
         } catch (Throwable ignored) {}
