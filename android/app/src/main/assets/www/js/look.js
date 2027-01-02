@@ -677,10 +677,11 @@ export const FINISHES = {
 export const STYLE_PRESETS = [
   {
     id: "valentine",
-    label: "Valentine",
+    label: "Valentinstag",
     preview: "radial-gradient(circle at 26% 36%, #e11d48 0 11%, transparent 12%), radial-gradient(circle at 72% 66%, #e11d48 0 11%, transparent 12%), linear-gradient(135deg, #f8f5f2, #ffe4ec)",
     border: "#e11d48",
     color: "white", trimColor: "red", pattern: "hearts", finish: "satin", fabricShine: 0.55,
+    background: "valentine", seasonFx: "hearts", wetLook: false, oilGlow: false,
   },
   {
     id: "disco",
@@ -688,6 +689,7 @@ export const STYLE_PRESETS = [
     preview: "radial-gradient(circle at 30% 35%, #ffffff 0 8%, transparent 10%), radial-gradient(circle at 68% 60%, #fde047 0 9%, transparent 11%), linear-gradient(135deg, #0ea5b7, #0d697a)",
     border: "#fde047",
     color: "turquoise", trimColor: "gold", pattern: "sequins", finish: "glitter", fabricShine: 0.82,
+    background: "festival", seasonFx: "confetti", wetLook: false, oilGlow: false,
   },
   {
     id: "sunset",
@@ -695,14 +697,15 @@ export const STYLE_PRESETS = [
     preview: "linear-gradient(135deg, #ff7b54, #ec4899 52%, #7c3aed)",
     border: "#fbbf24",
     color: "coral", trimColor: "gold", pattern: "ombre", finish: "satin", fabricShine: 0.65,
+    background: "sunset", seasonFx: "none", wetLook: false, oilGlow: true,
   },
   {
     id: "poolside",
-    label: "Poolside",
+    label: "Pool",
     preview: "repeating-linear-gradient(135deg, #164da8 0 7px, #e8f4ff 7px 14px)",
     border: "#ffffff",
     color: "blue", trimColor: "white", pattern: "stripes", finish: "fabric", fabricShine: 0.45,
-    wetLook: true,
+    background: "pool", seasonFx: "none", wetLook: true, oilGlow: false,
   },
   {
     id: "cyber",
@@ -710,13 +713,15 @@ export const STYLE_PRESETS = [
     preview: "linear-gradient(135deg, #38bdf8, #c084fc 48%, #f472b6 78%, #fde047)",
     border: "#f472b6",
     color: "purple", trimColor: "pink", pattern: "solid", finish: "holo", fabricShine: 0.88,
+    background: "neon", seasonFx: "none", wetLook: false, oilGlow: false,
   },
   {
     id: "midnight",
-    label: "Midnight",
+    label: "Mitternacht",
     preview: "repeating-linear-gradient(45deg, #1c1b22 0 5px, #2f2c3a 5px 7px)",
     border: "#d49c32",
     color: "black", trimColor: "gold", pattern: "solid", finish: "lace", fabricShine: 0.40,
+    background: "nightbridge", seasonFx: "sparkles", wetLook: false, oilGlow: false,
   },
   {
     id: "wild",
@@ -724,6 +729,7 @@ export const STYLE_PRESETS = [
     preview: "radial-gradient(circle at 32% 40%, #3b2210 0 14%, transparent 15%), radial-gradient(circle at 70% 65%, #3b2210 0 12%, transparent 13%), linear-gradient(135deg, #d49c32, #b87c1e)",
     border: "#262530",
     color: "gold", trimColor: "black", pattern: "leopard", finish: "velvet", fabricShine: 0.35,
+    background: "resort", seasonFx: "none", wetLook: false, oilGlow: false,
   },
   {
     id: "latexnoir",
@@ -731,6 +737,7 @@ export const STYLE_PRESETS = [
     preview: "linear-gradient(135deg, #0d0c12 0%, #383446 42%, #111018 100%)",
     border: "#c21533",
     color: "black", trimColor: "red", pattern: "solid", finish: "latex", fabricShine: 0.92,
+    background: "club", seasonFx: "none", wetLook: false, oilGlow: false,
   },
 ];
 
