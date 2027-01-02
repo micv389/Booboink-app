@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.32 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.33 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -222,19 +222,22 @@ function syncSceneDecorations() {
 }
 
 let rearSyncTimer = 0;
+let rearFrontZoom = 1.0;
 function applyRearDynamicZoom(figKey) {
   if (!IS_REAR_SCREEN) return;
   const k = figKey || activeKey();
-  let targetZoom = 1.0;
+  let baseZoom = 1.0;
   if (k === "front") {
     const bSz = Math.max(0.35, Math.min(1.75, Number(settings.breastSize) || 1.0));
-    targetZoom = Math.max(0.62, Math.min(0.76, 0.76 - Math.max(0, bSz - 0.85) * 0.14));
+    baseZoom = Math.max(0.74, Math.min(0.88, 0.86 - Math.max(0, bSz - 0.90) * 0.14));
   } else if (k === "rear") {
     const pSz = Math.max(0.50, Math.min(1.65, Number(settings.bootySize) || 1.0));
-    targetZoom = Math.max(0.82, Math.min(0.94, 0.94 - Math.max(0, pSz - 1.0) * 0.14));
+    baseZoom = Math.max(0.88, Math.min(0.98, 0.96 - Math.max(0, pSz - 1.0) * 0.12));
   } else {
-    targetZoom = 1.0;
+    baseZoom = 1.0;
   }
+  const fz = Math.max(1.0, Math.min(3.0, Number(rearFrontZoom) || 1.0));
+  const targetZoom = Math.max(0.55, Math.min(3.0, baseZoom * fz));
   setZoomMin(0.55);
   setZoom(targetZoom);
   easeZoom(1.0);
@@ -246,13 +249,13 @@ function pushStateToRearDisplay(immediate = false) {
   if (!bridge?.syncRearState || !bridge?.hasRearDisplay?.()) return;
   if (immediate) {
     if (rearSyncTimer) { clearTimeout(rearSyncTimer); rearSyncTimer = 0; }
-    try { bridge.syncRearState(JSON.stringify(settings), activeKey()); } catch {}
+    try { bridge.syncRearState(JSON.stringify({ ...settings, _frontZoom: getZoom() }), activeKey()); } catch {}
     return;
   }
   if (rearSyncTimer) return;
   rearSyncTimer = setTimeout(() => {
     rearSyncTimer = 0;
-    try { bridge.syncRearState(JSON.stringify(settings), activeKey()); } catch {}
+    try { bridge.syncRearState(JSON.stringify({ ...settings, _frontZoom: getZoom() }), activeKey()); } catch {}
   }, 60);
 }
 
@@ -1395,12 +1398,12 @@ function syncZoomUI(val) {
   zoomSlider.value = String(val.toFixed(2));
   zoomLabel.textContent = `${Math.round(val * 100)}%`;
 }
-zoomSlider.addEventListener("input", () => { setZoom(Number(zoomSlider.value)); syncZoomUI(getZoom()); });
-zoomOutBtn.addEventListener("click", () => { setZoom(getZoom() - 0.3); syncZoomUI(getZoom()); });
-zoomResetBtn.addEventListener("click", () => { setZoom(1); syncZoomUI(getZoom()); });
-zoomInBtn.addEventListener("click", () => { setZoom(getZoom() + 0.3); syncZoomUI(getZoom()); });
-quickZoomOutBtn?.addEventListener("click", () => { setZoom(getZoom() - 0.28); syncZoomUI(getZoom()); });
-quickZoomInBtn?.addEventListener("click", () => { setZoom(getZoom() + 0.28); syncZoomUI(getZoom()); });
+zoomSlider.addEventListener("input", () => { setZoom(Number(zoomSlider.value)); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
+zoomOutBtn.addEventListener("click", () => { setZoom(getZoom() - 0.3); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
+zoomResetBtn.addEventListener("click", () => { setZoom(1); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
+zoomInBtn.addEventListener("click", () => { setZoom(getZoom() + 0.3); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
+quickZoomOutBtn?.addEventListener("click", () => { setZoom(getZoom() - 0.28); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
+quickZoomInBtn?.addEventListener("click", () => { setZoom(getZoom() + 0.28); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
 
 // 9. Options & Sensor
 if (selSeasonFx) {
@@ -1971,6 +1974,10 @@ window.__bbkSyncFromFront = (jsonStr, figKey) => {
     if (jsonStr && typeof jsonStr === "string" && jsonStr.trim().startsWith("{")) {
       const incoming = JSON.parse(jsonStr);
       if (incoming && typeof incoming === "object") {
+        if (typeof incoming._frontZoom === "number" && Number.isFinite(incoming._frontZoom)) {
+          rearFrontZoom = Math.max(1.0, Math.min(3.0, incoming._frontZoom));
+        }
+        delete incoming._frontZoom;
         Object.assign(settings, incoming);
         settings.onlineMode = false;
         settings.sound = false;
@@ -2037,6 +2044,10 @@ if (IS_REAR_SCREEN) {
       if (parsedInit?.settingsJson) {
         const inc = JSON.parse(parsedInit.settingsJson);
         if (inc && typeof inc === "object") {
+          if (typeof inc._frontZoom === "number" && Number.isFinite(inc._frontZoom)) {
+            rearFrontZoom = Math.max(1.0, Math.min(3.0, inc._frontZoom));
+          }
+          delete inc._frontZoom;
           Object.assign(settings, inc);
           settings.onlineMode = false;
           settings.sound = false;
