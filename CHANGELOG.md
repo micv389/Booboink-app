@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.9.28 (02.01.2027)
+
+### Deutsch
+- **Fix „Kamerabereich aussparen“ auf dem Xiaomi-Rückseitendisplay (`RearDevice.java`, `RearDisplayActivity.java`):**
+  - Da HyperOS `LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER` im Vollbild auf dem Rückdisplay ignoriert, wird das Rückseiten-WebView jetzt in einem tiefschwarzen OLED-Container exakt um die echte Breite der linken Kamera-Linsenspalte (`RearDevice.cameraInsetPx()`, z. B. `296 px` auf Xiaomi 17/18 Pro & Pro Max) nach rechts eingerückt.
+  - Das 3D-Modell zentriert sich dadurch automatisch vollständig im freien Sichtbereich rechts neben den Leica-Linsen — und beim Umschalten des Schalters **Kamerabereich aussparen** auf der Vorderseite wechselt das Rückdisplay sofort live zwischen ausgesparter Ansicht und randlosem Vollbild.
+
+### English
+- **Fix “Avoid camera cutout” on Xiaomi Rear Display (`RearDevice.java`, `RearDisplayActivity.java`):**
+  - Because HyperOS ignores `LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER` in fullscreen on the rear display, the rear WebView is now hosted inside a pure-black OLED `FrameLayout` with an exact left margin matching the camera lens column (`RearDevice.cameraInsetPx()`, e.g. `296 px` on Xiaomi 17/18 Pro & Pro Max).
+  - The 3D model automatically frames and centers completely in the unobstructed area to the right of the lenses, and toggling **Avoid camera cutout** on the front screen updates the rear display live without reopening it.
+
 ## v2.9.27 (02.01.2027)
 
 ### Deutsch
