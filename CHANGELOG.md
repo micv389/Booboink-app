@@ -10,7 +10,7 @@
   - **Kamerabereich aussparen & dynamischer Live-Zoom:** Standardmäßig aktive Kamera-Aussparung per `leftMargin` neben den linken Linsen, figur- und größenabhängiger Standard-Zoom sowie 1:1 Live-Sync aller Einstellungen und des Zooms von der Vorderseite.
   - **Sauberes Beenden:** Beim Ausschalten gibt Booboink das Rückdisplay per `closeAndYield()` und `finishAndRemoveTask()` sofort wieder an die Standard-Anzeige oder deine aktive Rückdisplay-App frei.
 - **Globaler Anime-Look (2D-Cel-Shading) & 4 neue Anime-Welten (`look.js`, `anatomy.js`, `backgrounds.js`):**
-  - Umschaltbarer 2D-Anime-Look mit sauberer 2-Ton-Cel-Schattierung, handgezeichneten Konturlinien für Kleidung, X-Tape & Pasties sowie optimierten, lochfreien Unterbrust-Schatten beim Wackeln.
+  - Umschaltbarer 2D-Anime-Look mit sauberer 2-Ton-Cel-Schattierung, handgezeichneten Konturlinien für Kleidung, X-Tape & Pasties sowie optimierten, lochfreien Unterbrust- und Seiten-Schatten beim Wackeln (ohne dunkle Kontur-Flecken an den Seitenflanken).
   - Erweitert die Sammlung auf **38 Kostüme**, **14 Schnell-Looks** und **26 animierte Hintergründe** (inkl. *Klassenzimmer, Onsen, Schrein* und *Maid-Café*) mit exakter Szenen- und Effekt-Synchronisation.
 - **Optionaler 18+ / XXX-Modus mit Altersbestätigung (`settings.js`, `pickers.js`, `main.js`, `index.html`, `i18n.js`):**
   - Explizite Kleidungs-Schnitte (*Ohne* oben/unten und *Cutout*) sind standardmäßig deaktiviert und lassen sich unter *System → Optionen* nach 18+-Bestätigung freischalten (mit **XXX**-Badges im Picker und sofortigem Zurücksetzen beim Ausschalten).
@@ -28,7 +28,7 @@
   - **Camera Cutout Avoidance & Dynamic Live Zoom:** Defaults to avoiding the left camera lens column via exact `leftMargin`, applies per-figure/size-aware rear framing, and mirrors all front-screen settings and zoom live.
   - **Clean Teardown:** Turning off the rear display yields focus immediately via `closeAndYield()` and `finishAndRemoveTask()` back to Xiaomi's default screen or any active rear-display app.
 - **Global Anime Look (2D Cel-Shading) & 4 New Anime Worlds (`look.js`, `anatomy.js`, `backgrounds.js`):**
-  - Toggleable 2D Anime cel-shading with crisp 2-tone skin & cloth shading, hand-drawn garment/X-Tape/pastie ink borders, and smooth underboob shading during motion.
+  - Toggleable 2D Anime cel-shading with crisp 2-tone skin & cloth shading, hand-drawn garment/X-Tape/pastie ink borders, and smooth, hole-free underboob & lateral side shading during motion.
   - Expands the library to **38 costumes**, **14 Quick Looks**, and **26 animated backdrops** (including *Classroom, Onsen, Shrine,* and *Maid Café*) with synchronized scenes and effects.
 - **Opt-In 18+ / XXX Mode with Age Verification (`settings.js`, `pickers.js`, `main.js`, `index.html`, `i18n.js`):**
   - Explicit cuts (*None* top/bottom and *Cutout*) are hidden by default and unlocked under *System → Options* after 18+ confirmation (with **XXX** picker tags and instant reset on disable).
