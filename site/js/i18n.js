@@ -603,6 +603,7 @@ export const OPTION_LABELS = {
       bastille: "Bastille Day", diwali: "Diwali", diadelosmuertos: "Día de Muertos",
       thanksgiving: "Thanksgiving", sailor: "Matrose", cowgirl: "Cowgirl", safari: "Safari",
       cyber: "Cyber Neon", latex: "Leder / Lack",
+      disco: "Disco", sunset: "Sunset", pool: "Pool", midnight: "Mitternacht",
     },
     en: {
       standard: "Standard", spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter",
@@ -613,6 +614,7 @@ export const OPTION_LABELS = {
       bastille: "Bastille Day", diwali: "Diwali", diadelosmuertos: "Día de Muertos",
       thanksgiving: "Thanksgiving", sailor: "Sailor", cowgirl: "Cowgirl", safari: "Safari",
       cyber: "Cyber Neon", latex: "Leather / Latex",
+      disco: "Disco", sunset: "Sunset", pool: "Pool", midnight: "Midnight",
     },
   },
   pattern: {
