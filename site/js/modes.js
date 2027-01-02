@@ -151,6 +151,10 @@ export function invalidateLookGeometryCache(model) {
   const entry = views.get(model);
   if (!entry) return;
   for (const part of entry.meshes) {
+    const curGeo = part.mesh?.geometry;
+    if (curGeo && curGeo !== part.triangles && curGeo !== part.strain && curGeo !== part.geometry) {
+      part.geometry = curGeo;
+    }
     if (part.triangles) { part.triangles.dispose?.(); part.triangles = null; }
     if (part.strain) { part.strain.dispose?.(); part.strain = null; }
   }
@@ -165,9 +169,9 @@ export function flash(hard) {
 
 export function updateLook(dt) {
   const mode = uniforms.uMode.value;
-  if (mode === MODE.STUDIO) return;
+  if (mode === MODE.STUDIO || !parts?.length) return;
   uniforms.uTime.value += dt;
-  if (mode === MODE.METAL) {
+  if (mode === MODE.METAL && springs.length >= 2) {
     const moving = Math.min(1, (springs[0].v.length() + springs[1].v.length()) / HOT_SPEED);
     uniforms.uMotion.value = THREE.MathUtils.damp(uniforms.uMotion.value, moving, WARM_RATE, dt);
   }
