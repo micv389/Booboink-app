@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.10 — Fork von SlimeCodex/Booboink (MIT)
 // Skin and fabric materials: realistic skin tones, 12 holiday costumes, 12 procedural patterns, 7 finishes, 16 clothing cuts.
 import * as THREE from "three";
 import { nearer, seeded } from "./shared.js";
@@ -734,6 +734,14 @@ export const STYLE_PRESETS = [
   },
 ];
 
+const CLOTH_NIPPLE_RADII = { small: 0.0042, medium: 0.0056, large: 0.0072 };
+const CLOTH_NIPPLE_LENGTHS = { flat: 0.0018, short: 0.0038, medium: 0.0064, long: 0.0096 };
+const CLOTH_NIPPLE_CUT_GAIN = {
+  bikini: 1.00, micro: 0.96, bandeau: 1.00, underboob: 0.94,
+  sidecut: 0.96, sling: 0.96, xtape: 0.72, pasties: 0.62,
+  cutout: 0.00, none: 0.00,
+};
+
 export const detailUniforms = {
   uTime: { value: 0 },
   uPoreStrength: { value: 0.60 },
@@ -744,6 +752,8 @@ export const detailUniforms = {
   uFabricShine: { value: 0.45 },
   uTrimColor: { value: new THREE.Color(0xc21533) },
   uUseTrim: { value: 0.0 },
+  uNippleShape: { value: new THREE.Vector3(0.0041, 0.0079, 0.0178) },
+  uNippleCutGain: { value: 1.0 },
 };
 
 export function syncDetailUniforms(opts = {}) {
@@ -759,6 +769,22 @@ export function syncDetailUniforms(opts = {}) {
     detailUniforms.uUseTrim.value = 1.0;
   } else {
     detailUniforms.uUseTrim.value = 0.0;
+  }
+  const showPrint = opts.nipplePrint !== false;
+  const cutGain = CLOTH_NIPPLE_CUT_GAIN[opts.boobsCut ?? "bikini"] ?? 1.0;
+  detailUniforms.uNippleCutGain.value = showPrint ? cutGain : 0.0;
+  if (!showPrint) {
+    detailUniforms.uNippleShape.value.set(0.0, 0.0079, 0.0178);
+  } else {
+    const rN = CLOTH_NIPPLE_RADII[opts.nippleSize] ?? CLOTH_NIPPLE_RADII.medium;
+    const lN = CLOTH_NIPPLE_LENGTHS[opts.nippleLength] ?? CLOTH_NIPPLE_LENGTHS.medium;
+    const bSz = THREE.MathUtils.clamp(Number(opts.breastSize ?? 1.0), 0.35, 1.75);
+    const prop = THREE.MathUtils.lerp(0.84, 1.14, (bSz - 0.35) / 1.40);
+    const wetBoost = opts.wetLook ? 1.16 : 1.0;
+    const hM = (0.00035 + 0.59 * lN) * prop * wetBoost;
+    const coreR = (rN * 1.24 + 0.0010) * prop * (opts.wetLook ? 0.94 : 1.0);
+    const skirtR = coreR * 2.25;
+    detailUniforms.uNippleShape.value.set(hM, coreR, skirtR);
   }
 }
 
@@ -850,7 +876,8 @@ diffuseColor.rgb *= 1.0 - 0.11 * hem - 0.22 * seam + 0.025 * rib + 0.22 * fibre.
 diffuseColor.rgb += (diffuseColor.rgb * 0.42 + vec3(0.05)) * thread;
 float groove = 1.0 - smoothstep(0.00015, 0.00085, abs(edge - 0.0053));
 float clothHeight = 0.000028 * fibre.g - 0.000105 * groove;
-float strength = 1.0 - smoothstep(0.0006, 0.0018, aa);`;
+float strength = 1.0 - smoothstep(0.0006, 0.0018, aa);
+float nipPeakTaut = 0.0;`;
 
 const VELVET = `
 vec2 pile = texture2D(uNoise, uv * vec2(2.8, 1.3)).rg - 0.5;
@@ -874,7 +901,8 @@ float braid = dot(vRest, vec3(3200.0, 3600.0, 1900.0)) + vCloth.y * 12.566;
 float strength = 1.0 - smoothstep(1.6, 3.2, fwidth(braid));
 float twist = sin(braid);
 diffuseColor.rgb *= 0.89 + 0.055 * twist * strength;
-float clothHeight = 0.000032 * twist;`;
+float clothHeight = 0.000032 * twist;
+float nipPeakTaut = 0.0;`;
 
 // --- Front Clothing Cut Masks ---
 const CUT_FRONT_MICRO = `
@@ -1344,8 +1372,32 @@ if (uUseTrim > 0.5) {
 }
 `;
 
+const CLOTH_NIPPLE_FX = `
+if (uNippleCloth.x > 0.0001 && uNippleShape.x > 0.00005 && uNippleCutGain > 0.001) {
+  float nipH = uNippleShape.x * uNippleCloth.x * uNippleCutGain;
+  float nipRc = max(0.0035, uNippleShape.y * uNippleCloth.y);
+  float nipRs = max(0.0080, uNippleShape.z * uNippleCloth.y);
+  vec3 nipApex = vec3(vRest.x < 0.0 ? -uAreolaCenter.x : uAreolaCenter.x, uAreolaCenter.y, uAreolaCenter.z);
+  vec3 nipD = vRest - nipApex;
+  float nipR2 = dot(nipD, nipD);
+  float nipEdgeMask = smoothstep(0.08, 0.34, vTrim.r) * smoothstep(0.055, 0.105, vRest.z);
+  if (nipR2 < nipRs * nipRs * 9.0 && nipEdgeMask > 0.001) {
+    float nipU1 = nipR2 / (nipRc * nipRc);
+    float nipU2 = nipR2 / (nipRs * nipRs);
+    float nipG1 = exp(-pow(nipU1 + 0.0001, 1.42));
+    float nipG2 = exp(-nipU2);
+    float nipRel = (0.62 * nipG1 + 0.38 * nipG2) * nipEdgeMask;
+    clothHeight += nipH * 0.34 * nipRel;
+    float nipStrength = clamp(nipH / 0.0045, 0.0, 1.45);
+    float nipRing = clamp(nipG2 - nipG1, 0.0, 1.0) * nipEdgeMask;
+    diffuseColor.rgb *= 1.0 - 0.055 * nipRing * nipStrength + 0.028 * nipG1 * nipEdgeMask * nipStrength;
+    nipPeakTaut = nipG1 * nipEdgeMask * nipStrength;
+  }
+}
+`;
+
 const CLOTH_ROUGHNESS = `
-roughnessFactor = clamp(roughnessFactor + (0.45 - uFabricShine) * 0.42, 0.08, 0.95);
+roughnessFactor = clamp(roughnessFactor + (0.45 - uFabricShine) * 0.42 - 0.06 * nipPeakTaut, 0.08, 0.95);
 `;
 
 const FX_GLITTER = `
@@ -1529,8 +1581,11 @@ function finished(material, detail, extraUniforms = {}) {
     trim = false,
     chart = false,
     lift = 0,
+    nippleCloth = [0, 1],
     cacheTag = "",
   } = detail ?? {};
+
+  const uNippleCloth = { value: new THREE.Vector2(nippleCloth[0] || 0, nippleCloth[1] || 1) };
 
   material.customProgramCacheKey = () =>
     detail ? [color, roughness, normal, trim, chart, lift, cacheTag].join("|") : "plain";
@@ -1538,6 +1593,8 @@ function finished(material, detail, extraUniforms = {}) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uFade = fade;
     shader.uniforms.uFadeSoft = fadeStrength;
+    shader.uniforms.uAreolaCenter = morphUniforms.uAreolaCenter;
+    shader.uniforms.uNippleCloth = uNippleCloth;
     for (const [dk, du] of Object.entries(detailUniforms)) {
       shader.uniforms[dk] = du;
     }
@@ -1547,14 +1604,15 @@ function finished(material, detail, extraUniforms = {}) {
 
     const uniformDecls = Object.keys(extraUniforms).map((k) => {
       const val = extraUniforms[k].value;
-      const glType = val instanceof THREE.Color || val instanceof THREE.Vector3 ? "vec3" : "float";
+      const glType = val instanceof THREE.Color || val instanceof THREE.Vector3 ? "vec3"
+        : val instanceof THREE.Vector2 ? "vec2" : "float";
       return `uniform ${glType} ${k};`;
     }).join("\n");
 
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nuniform vec4 uFade;\nuniform float uFadeSoft;\nuniform float uTime, uPoreStrength, uFreckleStrength, uMoleStrength, uWetLook, uOilGlow, uFabricShine, uUseTrim;\nuniform vec3 uTrimColor;\n" + uniformDecls + (detail ? "\n" + DETAIL : "")
+        "#include <common>\nuniform vec4 uFade;\nuniform float uFadeSoft;\nuniform float uTime, uPoreStrength, uFreckleStrength, uMoleStrength, uWetLook, uOilGlow, uFabricShine, uUseTrim, uNippleCutGain;\nuniform vec3 uTrimColor, uNippleShape, uAreolaCenter;\nuniform vec2 uNippleCloth;\n" + uniformDecls + (detail ? "\n" + DETAIL : "")
       )
       .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n" + FADE);
 
@@ -1616,19 +1674,67 @@ if (abs(uPokeParams0.x) > 0.00004 || abs(uPokeParams1.x) > 0.00004) {
     vNormal = normalize(pokeTransNrm);
   #endif
 }`;
+    const nippleVertPars = `
+uniform vec3 uAreolaCenter, uNippleShape;
+uniform vec2 uNippleCloth;
+uniform float uNippleCutGain;
+void evalNippleTent(vec3 pRest, vec3 nRest, float edgeMask, out float outH, out vec3 outGrad) {
+  outH = 0.0;
+  outGrad = vec3(0.0);
+  if (uNippleCloth.x <= 0.0001 || uNippleShape.x <= 0.00005 || uNippleCutGain <= 0.001 || edgeMask <= 0.001) return;
+  float frontM = smoothstep(0.055, 0.105, pRest.z);
+  if (frontM <= 0.001) return;
+  float H = uNippleShape.x * uNippleCloth.x * uNippleCutGain;
+  float Rc = max(0.0035, uNippleShape.y * uNippleCloth.y);
+  float Rs = max(0.0080, uNippleShape.z * uNippleCloth.y);
+  vec3 apex = vec3(pRest.x < 0.0 ? -uAreolaCenter.x : uAreolaCenter.x, uAreolaCenter.y, uAreolaCenter.z);
+  vec3 dVec = pRest - apex;
+  vec3 tVec = dVec - dot(dVec, nRest) * nRest;
+  float r2 = dot(tVec, tVec);
+  if (r2 > Rs * Rs * 9.5) return;
+  float invC2 = 1.0 / (Rc * Rc);
+  float invS2 = 1.0 / (Rs * Rs);
+  float u1 = r2 * invC2;
+  float u2 = r2 * invS2;
+  float g1 = exp(-pow(u1 + 0.0001, 1.42));
+  float g2 = exp(-u2);
+  float m = edgeMask * frontM;
+  outH = H * (0.62 * g1 + 0.38 * g2) * m;
+  float dhdr2 = -H * (0.62 * 1.42 * pow(u1 + 0.0001, 0.42) * g1 * invC2 + 0.38 * g2 * invS2) * m;
+  outGrad = (2.0 * dhdr2) * tVec;
+}`;
+    const nipEdgeExpr = trim ? "smoothstep(0.08, 0.34, color.r)" : "0.0";
+
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
         "#include <common>\nvarying vec3 vRest;\nvarying vec2 vCloth;\nvarying vec3 vTrim;\nvarying vec2 vChart;"
           + pokeVertPars
+          + nippleVertPars
           + (trim ? "\nattribute vec4 color;" : "")
           + (chart ? "\n#ifndef USE_UV1\nattribute vec2 uv1;\n#endif" : "")
       )
       .replace(
+        "#include <beginnormal_vertex>",
+        `#include <beginnormal_vertex>
+if (uNippleCloth.x > 0.0001 && uNippleShape.x > 0.00005 && uNippleCutGain > 0.001) {
+  float _nH0; vec3 _nG0;
+  evalNippleTent(position, objectNormal, ${nipEdgeExpr}, _nH0, _nG0);
+  if (_nH0 > 0.000005) objectNormal = normalize(objectNormal - _nG0 * 0.72);
+}`
+      )
+      .replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\nvRest = position;\nvCloth = uv;\nvTrim = "
-          + (trim ? "color.rgb;" : "vec3(0.0);")
-          + "\nvChart = " + (chart ? "uv1;" : "vec2(0.0);")
+        `#include <begin_vertex>
+vRest = position;
+vCloth = uv;
+vTrim = ${trim ? "color.rgb;" : "vec3(0.0);"}
+vChart = ${chart ? "uv1;" : "vec2(0.0);"}
+if (uNippleCloth.x > 0.0001 && uNippleShape.x > 0.00005 && uNippleCutGain > 0.001) {
+  float _nH1; vec3 _nG1;
+  evalNippleTent(position, normal, ${nipEdgeExpr}, _nH1, _nG1);
+  if (_nH1 > 0.000005) transformed += normal * (_nH1 * 0.80);
+}`
       )
       .replace("#include <skinning_vertex>", pokeVertApply)
       .replace("#include <project_vertex>", "#include <project_vertex>\n" + nearer("mvPosition", lift.toFixed(4)));
@@ -1711,7 +1817,6 @@ export function materialFor(mesh, opts = {}) {
       uAreolaColor: { value: new THREE.Color(toneCfg.areola) },
       uNippleColor: { value: new THREE.Color(toneCfg.nipple) },
       uIntimateColor: { value: new THREE.Color(toneCfg.intimate) },
-      uAreolaCenter: morphUniforms.uAreolaCenter,
       uAoLift: morphUniforms.uAoLift,
     };
     return finished(
@@ -1767,6 +1872,23 @@ export function materialFor(mesh, opts = {}) {
   const patCode = PATTERN_GLSL[pattern] ?? "";
   if (patCode && cup) clothCode += patCode;
 
+  // Apply realistic clothed nipple contour on front breast cups (scaled by material & cut)
+  let nippleCloth = [0, 1];
+  if (cup && figureKey === "front" && boobsCut !== "cutout" && boobsCut !== "none") {
+    const matProfile = {
+      latex:   [1.15, 0.94],
+      satin:   [1.08, 0.98],
+      holo:    [1.08, 0.98],
+      fabric:  [1.00, 1.00],
+      glitter: [0.95, 1.02],
+      lace:    [0.92, 1.06],
+      fishnet: [0.92, 1.06],
+      velvet:  [0.78, 1.16],
+    }[effFinish] ?? [1.00, 1.00];
+    nippleCloth = matProfile;
+    clothCode += CLOTH_NIPPLE_FX;
+  }
+
   // Apply finish FX & optional contrast trim color
   if (effFinish === "holo") clothCode += FX_HOLO;
   if (effFinish === "glitter") clothCode += FX_GLITTER;
@@ -1795,7 +1917,8 @@ export function materialFor(mesh, opts = {}) {
       trim: cup,
       chart: needsChart && Boolean(attributes.uv1),
       lift,
-      cacheTag: `v19_${theme}_${effFinish}_${pattern}_${figureKey}_${boobsCut}_${bootyCut}`,
+      nippleCloth,
+      cacheTag: `v20_${theme}_${effFinish}_${pattern}_${figureKey}_${boobsCut}_${bootyCut}`,
     }
   );
 }
