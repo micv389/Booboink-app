@@ -55,7 +55,7 @@ function createAnatomicalMaterial(opts, kind) {
   };
 
   mat.userData.anatomyUniforms = uniforms;
-  mat.customProgramCacheKey = () => `anatomy_v12_${kind}`;
+  mat.customProgramCacheKey = () => `anatomy_v13_${kind}`;
 
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -127,12 +127,11 @@ function createAnatomicalMaterial(opts, kind) {
           `if (uAnimeLook > 0.01) {
              vec3 aRaw = max(diffuseColor.rgb, vec3(0.012));
              vec3 aBase = mix(aRaw, pow(aRaw, vec3(0.84, 0.87, 0.88)) * vec3(1.08, 0.96, 1.00), 0.72);
-             vec3 aKey = normalize(vec3(-0.44, 0.52, 0.73));
-             float aNdl = dot(geometryNormal, aKey);
-             vec3 aCol = mix(aBase * vec3(1.10, 0.78, 0.85), aBase * vec3(1.56, 1.44, 1.46), smoothstep(0.20, 0.235, aNdl));
-             vec3 aH = normalize(aKey + geometryViewDir);
+             float aDirLum = dot(reflectedLight.directDiffuse / aRaw, vec3(0.299, 0.587, 0.114));
+             vec3 aCol = mix(aBase * vec3(1.16, 0.86, 0.92), aBase * vec3(1.56, 1.44, 1.46), smoothstep(0.28, 0.36, aDirLum));
+             vec3 aH = normalize(normalize(vec3(-0.44, 0.52, 0.73)) + geometryViewDir);
              float aTipDot = smoothstep(0.92, 0.95, max(dot(geometryNormal, aH), 0.0)) * smoothstep(0.38, 0.85, vTipH);
-             aCol = mix(aCol, aBase * vec3(1.88, 1.80, 1.84), aTipDot * 0.62);
+             aCol = mix(aCol, aBase * vec3(1.84, 1.78, 1.82), aTipDot * 0.58);
              outgoingLight = mix(outgoingLight, aCol, uAnimeLook);
            }
            #include <opaque_fragment>`
@@ -142,9 +141,8 @@ function createAnatomicalMaterial(opts, kind) {
           `if (uAnimeLook > 0.01) {
              vec3 aRaw = max(diffuseColor.rgb, vec3(0.012));
              vec3 aBase = mix(aRaw, pow(aRaw, vec3(0.84, 0.87, 0.88)) * vec3(1.04, 1.00, 0.99), 0.72);
-             vec3 aKey = normalize(vec3(-0.44, 0.52, 0.73));
-             float aNdl = dot(geometryNormal, aKey);
-             vec3 aCol = mix(aBase * vec3(1.16, 0.82, 0.87), aBase * vec3(1.56, 1.48, 1.44), smoothstep(0.24, 0.275, aNdl));
+             float aDirLum = dot(reflectedLight.directDiffuse / aRaw, vec3(0.299, 0.587, 0.114));
+             vec3 aCol = mix(aBase * vec3(1.20, 0.90, 0.94), aBase * vec3(1.56, 1.48, 1.44), smoothstep(0.30, 0.38, aDirLum));
              outgoingLight = mix(outgoingLight, aCol, uAnimeLook);
            }
            #include <opaque_fragment>`
