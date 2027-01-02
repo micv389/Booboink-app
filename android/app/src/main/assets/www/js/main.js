@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.17 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.18 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -338,8 +338,10 @@ function applyThemePreset(themeKey) {
   settings.snow = Boolean(cfg.defaultSnow);
   settings.bunnyTail = Boolean(cfg.bunnyTail);
   settings.devilTail = Boolean(cfg.devilTail);
-  settings.wetLook = false;
-  settings.oilGlow = false;
+  settings.wetLook = Boolean(cfg.defaultWetLook);
+  settings.oilGlow = Boolean(cfg.defaultOilGlow);
+  settings.trimColor = cfg.defaultTrimColor ?? "auto";
+  settings.fabricShine = typeof cfg.defaultShine === "number" ? cfg.defaultShine : 0.45;
   settings.finish = "auto";
   if (cfg.defaultPattern) settings.pattern = cfg.defaultPattern;
   if (cfg.defaultColor) settings.color = cfg.defaultColor;
@@ -651,6 +653,7 @@ if (presetGrid) {
     card.append(thumb, lbl);
     card.addEventListener("click", () => {
       settings.autoSeason = false;
+      if (preset.theme && preset.theme in THEMES) settings.theme = preset.theme;
       settings.color = preset.color;
       settings.trimColor = preset.trimColor ?? "auto";
       settings.pattern = preset.pattern;
@@ -686,13 +689,14 @@ if (presetGrid) {
   }
 }
 function syncPresetCards() {
+  const effFinish = settings.finish === "auto" ? (THEMES[settings.theme]?.cloth ?? "fabric") : settings.finish;
   for (const c of presetCards) {
     const p = STYLE_PRESETS.find((x) => x.id === c.dataset.preset);
     const match = Boolean(
       p
       && settings.color === p.color
       && settings.pattern === p.pattern
-      && settings.finish === p.finish
+      && effFinish === p.finish
       && settings.trimColor === (p.trimColor ?? "auto")
       && Boolean(settings.wetLook) === Boolean(p.wetLook)
       && Boolean(settings.oilGlow) === Boolean(p.oilGlow)
@@ -831,6 +835,7 @@ function setAutoSeasonEnabled(nextOn) {
     syncBackgroundCards();
     syncAllDropdowns();
     syncColorSwatches();
+    syncTrimSwatches();
     syncDetailSliders();
     syncPresetCards();
     applyAllAppearance();
@@ -853,6 +858,8 @@ function checkSeasonTick() {
     syncBackgroundCards();
     syncAllDropdowns();
     syncColorSwatches();
+    syncTrimSwatches();
+    syncDetailSliders();
     syncPresetCards();
     applyAllAppearance();
   }
@@ -882,6 +889,8 @@ if (selTheme) {
     syncSeasonBannerUI();
     syncAllDropdowns();
     syncColorSwatches();
+    syncTrimSwatches();
+    syncDetailSliders();
     syncPresetCards();
     applyAllAppearance();
   });
