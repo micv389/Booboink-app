@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v3.0.1 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v3.0.2 — Fork von SlimeCodex/Booboink (MIT)
 // Dedicated secondary-display Activity for Xiaomi 17/18 Pro & Pro Max rear screen.
 package de.micv.booboink;
 
@@ -439,7 +439,7 @@ public class RearDisplayActivity extends Activity implements SensorEventListener
                     return pi.versionName.trim();
                 }
             } catch (Throwable ignored) {}
-            return "3.0.1";
+            return "3.0.2";
         }
 
         @JavascriptInterface
