@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.9.11 (02.01.2027)
+
+### Deutsch
+- **Kompakterer Website-Download-Hub & echte Release-Dateiprüfung (`updater.js`, `index.html`, `i18n.js`):**
+  - **Deutlich kompakteres Layout ohne abgeschnittene Namen:** Schlanke 2-Zeilen-Kacheln mit Dateigröße direkt rechts neben dem Plattformnamen (`Android`, `Windows`, `macOS`, `Linux`, `Hybrid PC`, `Docker`) und sauber platziertem *Dein Gerät*-Badge in der Unterzeile (kein `Androi...` mehr auf schmalen Handys) sowie kompakterem iOS- und Fußzeilen-Bereich.
+  - **Nur wirklich vorhandene Release-Dateien anklickbar:** Prüft die tatsächlichen Assets des aktuellsten GitHub-Releases live (10-Minuten-Cache + Abgleich beim Öffnen). Wurde eine Plattform in einem Release übersprungen oder fehlt eine Datei, wird sie ausgegraut als *Nicht im Release* ohne Download-Link angezeigt; ebenso erscheint *Webserver (.zip)* nur dann, wenn die Datei tatsächlich im Release vorhanden ist.
+
+### English
+- **More Compact Website Download Hub & Live Release Asset Verification (`updater.js`, `index.html`, `i18n.js`):**
+  - **Tighter mobile-friendly layout without truncated labels:** Compact 2-line platform tiles displaying the file size next to clean short names (`Android`, `Windows`, `macOS`, `Linux`, `Hybrid PC`, `Docker`) with the *Your Device* tag cleanly placed on the second line, plus a slimmer iOS tip and footer row.
+  - **Verified release files only:** Checks the actual assets attached to the latest GitHub Release (10-minute cache + refresh on open). Skipped or missing platform builds are shown dimmed as *Not in release* with no broken download link, and the *Webserver (.zip)* button only appears when present in the release.
+
 ## v2.9.10 (02.01.2027)
 
 ### Deutsch
