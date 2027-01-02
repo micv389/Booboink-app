@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v2.9.21 (02.01.2027)
+
+### Deutsch
+- **Hotfix Startfehler (`backgrounds.js`):**
+  - Behebt den `SyntaxError: Unexpected token 'else'` beim Laden der 4 neuen animierten Japan-/Anime-Szenen (`classroom`, `onsen`, `shrine`, `cafe`), indem deren `else if`-Zweige in `paintAnimatedLayer()` sauber vor den abschließenden `else`-Fallback verschoben wurden.
+
+### English
+- **Startup Hotfix (`backgrounds.js`):**
+  - Fixed `SyntaxError: Unexpected token 'else'` in `paintAnimatedLayer()` by placing the 4 new animated scene branches (`classroom`, `onsen`, `shrine`, `cafe`) cleanly before the final `else` fallback block.
+
 ## v2.9.20 (02.01.2027)
 
 ### Deutsch
