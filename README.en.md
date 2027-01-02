@@ -71,8 +71,8 @@
 ### System Tab (Quality, Sensor, 18+ / XXX Mode, Rear Display, Online & Updates)
 - **5 Color-Consistent Quality Tiers:** *Auto, Low, Medium, High, Ultra* with automatic background power-saving pause.
 - **Motion Sensor Sensitivity:** *Gentle, Normal, Strong*.
-- **Options:** **Sound**, **Vibration**, **Show Counters**, **Show FPS**, **Screenshot Watermark**, and opt-in **XXX Mode (18+)** with age confirmation.
-- **1-Click PNG Screenshots:** Captures backdrop + centered 3D render + optional glass watermark via browser download or Android MediaStore gallery (`Pictures/Booboink`).
+- **Options:** **Sound**, **Vibration**, **Show Counters**, **Show FPS**, **Screenshot signature**, and opt-in **XXX Mode (18+)** with age confirmation.
+- **1-Click PNG Screenshots:** Captures backdrop + centered 3D render + optional glass signature via browser download or Android MediaStore gallery (`Pictures/Booboink`).
 - **Offline & Online Modes (24h Country Race):** 100% local offline by default (zero ads, accounts, or tracking) or opt-in Online mode with global counters & interactive 24h Country Race (`site/race.php`) and custom server URL support.
 - **Rear Display Controls:** Automatically shown only on supported Xiaomi Pro devices.
 
