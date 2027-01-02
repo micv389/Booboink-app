@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.9.30 (02.01.2027)
+
+### Deutsch
+- **Rückseitendisplay-Feinschliff (`main.js`, `index.html`, `i18n.js`):**
+  - **Automatisches Rauszoomen hinten:** Beim Start im Rückseitendisplay wird die Kamera automatisch leicht herausgezoomt (`zoomBy(0.84)`), damit die Figur im freien Bereich rechts neben den Linsen sauber Platz hat.
+  - **Einmaliger Berechtigungs-Hinweis beim ersten Aktivieren:** Beim erstmaligen Einschalten des Rückseitendisplays erscheint ein kurzer Hinweis auf die 3 Berechtigungen (*Über anderen Apps einblenden*, *Fenster im Hintergrund öffnen*, *Autostart*) mit Direkt-Button **Zu den Optionen**, der direkt den *System*-Tab und den Bereich *Rückseitendisplay* öffnet.
+
+### English
+- **Rear Display Polish (`main.js`, `index.html`, `i18n.js`):**
+  - **Automatic rear zoom-out:** Slightly zooms out on the rear display (`zoomBy(0.84)`) so the 3D figure frames cleanly beside the camera lenses.
+  - **First-time permission prompt:** Shows a concise one-time prompt explaining the 3 required permissions with a **Go to options** button that opens *System → Rear Display*.
+
 ## v2.9.29 (02.01.2027)
 
 ### Deutsch
