@@ -68,7 +68,7 @@ export function loadFailed() {
   }
 }
 
-const WHEEL_UI_IGNORE = "#settings-sheet, #download-modal, #xxx-modal, #rear-setup-modal";
+const WHEEL_UI_IGNORE = "#settings-sheet, #download-modal, #xxx-modal, #rear-setup-modal, #share-modal";
 addEventListener("wheel", (e) => {
   if (e.target?.closest?.(WHEEL_UI_IGNORE)) return;
   zoomBy(Math.exp(-e.deltaY * WHEEL_GAIN));
