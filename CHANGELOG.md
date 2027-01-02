@@ -1,5 +1,19 @@
 # Verlauf / Changelog
 
+## v2.9.16 (02.01.2027)
+
+### Deutsch
+- **Exakte Zentrierung im Querformat & Vollbild-Icon-Fix (`index.html`, `main.js`):**
+  - **Figuren-Buttons unten exakt mittig im Querformat:** `#bottom-bar` wird im Querformat direkt an `left: 50%` der echten Display-Mitte verankert (statt vom seitlichen Kamera-Punch-Hole nach rechts verschoben zu werden) — damit sitzen die unteren Umschalt-Buttons exakt mittig über der Fußzeile und auf gleicher Höhe mit den äußeren Leisten.
+  - **Vollbild-Icon im Browser korrigiert:** Behebt die doppelte Anzeige von Ein-/Aus-Pfeilen im Browser-Vollbild-Button durch saubere CSS-Steuerung über `.is-fs` (funktioniert zuverlässig auf allen mobilen & Desktop-Browsern).
+  - **Zusätzlicher Sicherheitsabstand im Browser-Hochformat:** Verfeinerte Kompakt-Breiten (`2.42rem` Buttons, `calc(100vw - 14.3rem)` Zähler-Limit) für noch mehr Luft zwischen `BOINKS` und `↓ Apps` auf schmalen Displays.
+
+### English
+- **Exact Landscape Centering & Fullscreen Icon Fix (`index.html`, `main.js`):**
+  - **True 50vw bottom button centering in landscape:** Anchored `#bottom-bar` directly to `left: 50%` in landscape so asymmetric left/right camera cutouts never push the bottom figure buttons off-center relative to the footer or 3D model.
+  - **Fixed Browser Fullscreen Icon:** Replaced SVG `.hidden` toggling with pure CSS `.is-fs` icon switching so enter/exit arrows never overlap simultaneously.
+  - **Extra Portrait Top-Bar Clearance:** Slightly tightened mobile portrait top-bar sizing (`2.42rem` buttons, `calc(100vw - 14.3rem)` counter limit) for extra breathing room between `BOINKS` and the `Apps` download button.
+
 ## v2.9.15 (02.01.2027)
 
 ### Deutsch
