@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { surface } from "./look.js";
 import { springs } from "./physics.js";
 
-const SAMPLE = 0.0075, TILE = 0.012, REACH = 0.24, BACK = 0.048, EPSILON = 0.00016;
+const SAMPLE = 0.0075, TILE = 0.012, REACH = 0.32, BACK = 0.048, EPSILON = 0.00016;
 // Cubes along one axis, for a cube's key. More than the figure spans at SAMPLE.
 const CUBES = 128;
 const SIDE = Math.ceil(2 * REACH / TILE);
@@ -16,6 +16,7 @@ const uv = new THREE.Vector2();
 
 // Keep one real rigged vertex per small cube and collapse the triangles between them.
 function sample(mesh) {
+  if (!mesh?.geometry?.attributes?.position || !mesh.geometry.index?.array) return;
   const { position } = mesh.geometry.attributes, index = mesh.geometry.index.array;
   const cells = new Map(), corners = [], lift = surface(mesh).lift;
   for (let i = 0; i < position.count; i++) {
@@ -57,6 +58,8 @@ export function poseSurface() {
   if (!pose.some(({ delta, last }) => delta.distanceToSquared(last) > EPSILON * EPSILON)) return;
   for (const { delta, last } of pose) last.copy(delta);
   for (const { mesh, i, p, lift } of vertices) {
+    const posAttr = mesh?.geometry?.attributes?.position;
+    if (!posAttr || i >= posAttr.count) continue;
     mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld);
     p.z += lift;
   }
@@ -66,8 +69,11 @@ export function poseSurface() {
     normal.crossVectors(ab.subVectors(b, a), ac.subVectors(c, a));
     if (normal.z <= 0) continue;
     normal.normalize();
-    const left = tile(Math.min(a.x, b.x, c.x)), right = tile(Math.max(a.x, b.x, c.x));
-    const low = tile(Math.min(a.y, b.y, c.y)), high = tile(Math.max(a.y, b.y, c.y));
+    const rawLeft = tile(Math.min(a.x, b.x, c.x)), rawRight = tile(Math.max(a.x, b.x, c.x));
+    const rawLow = tile(Math.min(a.y, b.y, c.y)), rawHigh = tile(Math.max(a.y, b.y, c.y));
+    if (rawRight < 0 || rawLeft >= SIDE || rawHigh < 0 || rawLow >= SIDE) continue;
+    const left = Math.max(0, rawLeft), right = Math.min(SIDE - 1, rawRight);
+    const low = Math.max(0, rawLow), high = Math.min(SIDE - 1, rawHigh);
     for (let row = low; row <= high; row++) {
       for (let col = left; col <= right; col++) {
         const index = row * SIDE + col;
@@ -91,7 +97,12 @@ function depth(p, a, b, c) {
 }
 
 function triangle(mesh, i) {
-  const index = mesh.geometry.index.array;
+  const index = mesh?.geometry?.index?.array;
+  const count = mesh?.geometry?.attributes?.position?.count || 0;
+  if (!index || i + 2 >= index.length || index[i] >= count || index[i + 1] >= count || index[i + 2] >= count) {
+    first.set(0, 0, -9); second.set(0, 0, -9); third.set(0, 0, -9);
+    return;
+  }
   mesh.getVertexPosition(index[i], first).applyMatrix4(mesh.matrixWorld);
   mesh.getVertexPosition(index[i + 1], second).applyMatrix4(mesh.matrixWorld);
   mesh.getVertexPosition(index[i + 2], third).applyMatrix4(mesh.matrixWorld);
