@@ -9,7 +9,7 @@
 ### One Universal App for Every Platform: Web Server · Docker / ZimaOS · Windows · macOS · Ubuntu / Linux · Android
 #### 3D Physics Engine, Xiaomi Rear Display Mode (17/18 Pro & Pro Max), Global Anime Look (Cel-Shading), 26 Animated Scenes, 38 Costumes, 14 Quick Looks, 20 Cuts (with 18+ / XXX Mode), 26 Patterns, 120 BPM Dance Mode, PNG Screenshots & 24h Country Race
 
-[![Release](https://img.shields.io/github/v/release/micv389/Booboink-app?include_prereleases&style=flat-square&color=d61a52&label=Release)](https://github.com/micv389/Booboink-app/releases)
+[![Release](https://img.shields.io/github/v/release/micv389/Booboink-app?style=flat-square&color=d61a52&label=Release)](https://github.com/micv389/Booboink-app/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/micv389/Booboink-app/total?style=flat-square&color=8b5cf6&label=Downloads)](https://github.com/micv389/Booboink-app/releases)
 [![License](https://img.shields.io/github/license/micv389/Booboink-app?style=flat-square&color=10b981&label=License)](LICENSE)
 [![Platforms](https://img.shields.io/badge/Platforms-Web%20Server%20%7C%20Docker%20%7C%20Win%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-0ea5e9?style=flat-square)](#installation--setup)
