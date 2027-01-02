@@ -22,7 +22,7 @@
 [![Live-Demo](https://img.shields.io/badge/Live--Demo-booboink.micv389.de-10b981?style=for-the-badge)](https://booboink.micv389.de)
 [![Download](https://img.shields.io/badge/Download-Releases%20%26%20Alle%20Plattformen-d61a52?style=for-the-badge&logo=github&logoColor=white)](https://github.com/micv389/Booboink-app/releases/latest)
 
-**Booboink v3.0.1 (Universal Edition)** ist eine vollständig offline lauffähige, plattformübergreifende Weiterentwicklung des Open-Source-3D-Physik-Simulators [Booboink](https://github.com/SlimeCodex/Booboink) (MIT) für Erwachsene: mit **Xiaomi Rückseitendisplay-Modus** für das **Xiaomi 17 Pro, 17 Pro Max, 18 Pro & 18 Pro Max** (komplett ohne ADB, Shizuku oder Root), globalem **Anime-Look (Cel-Shading)**, moderner 4-Tab-Glas-Oberfläche samt Desktop-Seitenleiste, **26 animierten Szenen**, **38 Kostümen**, **14 Schnell-Looks**, **20 Schnitten** inklusive optionalem **18+ / XXX-Modus**, **26 Stoff-Mustern**, **9 Finishes**, feinem Zoom (`0,55x–3,00x`), 120-BPM-Tanz-Modus, PNG-Screenshots, 5 Grafikstufen, 24h-Länder-Rennen und automatischen 1-Klick-Updates.
+**Booboink v3.0.2 (Universal Edition)** ist eine vollständig offline lauffähige, plattformübergreifende Weiterentwicklung des Open-Source-3D-Physik-Simulators [Booboink](https://github.com/SlimeCodex/Booboink) (MIT) für Erwachsene: mit **Xiaomi Rückseitendisplay-Modus** für das **Xiaomi 17 Pro, 17 Pro Max, 18 Pro & 18 Pro Max** (komplett ohne ADB, Shizuku oder Root), globalem **Anime-Look (Cel-Shading)**, moderner 4-Tab-Glas-Oberfläche samt Desktop-Seitenleiste, **26 animierten Szenen**, **38 Kostümen**, **14 Schnell-Looks**, **20 Schnitten** inklusive optionalem **18+ / XXX-Modus**, **26 Stoff-Mustern**, **9 Finishes**, feinem Zoom (`0,55x–3,00x`), 120-BPM-Tanz-Modus, PNG-Screenshots, 5 Grafikstufen, 24h-Länder-Rennen und automatischen 1-Klick-Updates.
 
 ![Booboink Desktop & Android Vorschau](assets/preview-booboink.png)
 
@@ -234,7 +234,7 @@ Danach erreichbar unter **`http://<SERVER-IP>:8774`**.
 
 ## Update-System & Push-Benachrichtigungen
 
-- **Automatische Prüfung (Apps & Desktop):** Alle 6 Stunden sowie jederzeit manuell unter **Zahnrad → System → Jetzt nach Updates suchen**.
+- **Automatische Prüfung (Apps & Desktop):** Direkt beim Öffnen der App im Hintergrund, bei Rückkehr aus dem Hintergrund sowie alle 30 Minuten im laufenden Betrieb (und jederzeit manuell unter **Zahnrad → System → Jetzt nach Updates suchen**).
 - **1-Klick-Direktupdate:** Lädt und installiert das passende Release-Paket direkt für deine Plattform (Android-APK über `FileProvider`, Windows `.exe`, Linux/macOS-Binary oder Python/Docker-Selbst-Update mit Versions-Schutz).
 - **Hinweis-Punkt, Banner & Android Push:** Bei einer neuen Version erscheint ein grüner Punkt am Zahnrad, ein sauber positioniertes Update-Banner und auf Android eine native System-Benachrichtigung.
 
