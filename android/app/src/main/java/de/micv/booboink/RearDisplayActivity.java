@@ -20,6 +20,7 @@ import android.view.Display;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -41,6 +42,7 @@ public class RearDisplayActivity extends Activity implements SensorEventListener
 
     boolean started, resumed;
     private int rearDisplayId = -1;
+    private FrameLayout rootContainer;
     private WebView webView;
     private boolean pageLoaded;
     private boolean rearDisplayLit = true;
@@ -154,7 +156,15 @@ public class RearDisplayActivity extends Activity implements SensorEventListener
             }
         });
 
-        setContentView(webView);
+        rootContainer = new FrameLayout(this);
+        rootContainer.setBackgroundColor(Color.BLACK);
+        FrameLayout.LayoutParams wlp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+        );
+        wlp.leftMargin = RearDevice.avoidCamera(this) ? RearDevice.cameraInsetPx(this) : 0;
+        rootContainer.addView(webView, wlp);
+        setContentView(rootContainer);
         enableImmersive();
 
         DisplayManager dm = (DisplayManager) getSystemService(DISPLAY_SERVICE);
@@ -183,14 +193,21 @@ public class RearDisplayActivity extends Activity implements SensorEventListener
             if (isFinishing() || isDestroyed()) return;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 WindowManager.LayoutParams lp = getWindow().getAttributes();
-                if (RearDevice.avoidCamera(this)) {
-                    lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
-                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
                 } else {
                     lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
                 }
                 getWindow().setAttributes(lp);
+            }
+            if (webView != null && webView.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams wlp = (FrameLayout.LayoutParams) webView.getLayoutParams();
+                int nextLeft = RearDevice.avoidCamera(this) ? RearDevice.cameraInsetPx(this) : 0;
+                if (wlp.leftMargin != nextLeft) {
+                    wlp.leftMargin = nextLeft;
+                    webView.setLayoutParams(wlp);
+                    if (rootContainer != null) rootContainer.requestLayout();
+                }
             }
             if (RearDevice.keepLit(this)) {
                 getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
