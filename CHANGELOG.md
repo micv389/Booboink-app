@@ -1,5 +1,17 @@
 # Verlauf / Changelog
 
+## v2.9.32 (02.01.2027)
+
+### Deutsch
+- **Fix dynamischer Rückseiten-Zoom (`stage.js`, `main.js`):**
+  - `stage.js` erlaubt im Rear-Screen-Modus jetzt Zoomwerte unter `1.0` (`setZoomMin(0.55)`), sodass `applyRearDynamicZoom()` nicht mehr auf `1.0` zurückgeklemmt wird.
+  - *Brüste* zoomt auf dem Rückdisplay jetzt wirklich auf `0,62–0,76` (größenabhängig), *Po* auf `0,82–0,94` und *Mann* bleibt bei `1,0`.
+
+### English
+- **Fix Dynamic Rear-Screen Zoom (`stage.js`, `main.js`):**
+  - Adds `setZoomMin(0.55)` in `stage.js` so `applyRearDynamicZoom()` is no longer clamped back to `1.0` on the rear display.
+  - *Brüste* now zooms to `0.62–0.76` (size-aware), *Po* to `0.82–0.94`, and *Mann* stays at `1.0`.
+
 ## v2.9.31 (02.01.2027)
 
 ### Deutsch
