@@ -77,11 +77,11 @@ export function detectSeasonEvent(now = new Date()) {
   }
   // 4. Chinesisches Neujahr / Lunar New Year (beweglich: -2 bis +4 Tage)
   if (diffLny >= -2 && diffLny <= 4) {
-    return { id: "lunarnewyear", theme: "lunarnewyear", label: "Lunar New Year", range: "Chinesisches Neujahr" };
+    return { id: "lunarnewyear", theme: "lunarnewyear", label: "Lunar New Year", range: "Chinesisches Neujahr", rangeKey: "seasonRange_lny" };
   }
   // 5. Karneval / Fasching / Rio Carnival (beweglich: E-53 bis E-46)
   if (diffEaster >= -53 && diffEaster <= -46) {
-    return { id: "carnival", theme: "carnival", label: "Karneval & Fasching", range: "Karnevalszeit" };
+    return { id: "carnival", theme: "carnival", label: "Karneval & Fasching", range: "Karnevalszeit", rangeKey: "seasonRange_carnival" };
   }
   // 6. Valentinstag Puffer (10. – 16. Feb)
   if (md >= 210 && md <= 216) {
@@ -89,7 +89,7 @@ export function detectSeasonEvent(now = new Date()) {
   }
   // 7. Ostern (beweglich: E-10 bis E+4)
   if (diffEaster >= -10 && diffEaster <= 4) {
-    return { id: "easter", theme: "easter", label: "Ostern", range: "Osterzeit" };
+    return { id: "easter", theme: "easter", label: "Ostern", range: "Osterzeit", rangeKey: "seasonRange_easter" };
   }
   // 8. St. Patrick's Day (Irland, 14. – 19. März)
   if (md >= 314 && md <= 319) {
@@ -133,7 +133,7 @@ export function detectSeasonEvent(now = new Date()) {
   }
   // 18. Diwali / Lichterfest (Indien, beweglich: -2 bis +2 Tage, außer 30./31. Okt)
   if (diffDiwali >= -2 && diffDiwali <= 2 && md !== 1030 && md !== 1031) {
-    return { id: "diwali", theme: "diwali", label: "Diwali (Lichterfest)", range: "Lichterfest" };
+    return { id: "diwali", theme: "diwali", label: "Diwali (Lichterfest)", range: "Lichterfest", rangeKey: "seasonRange_diwali" };
   }
   // 19. Halloween (21. – 31. Okt)
   if (md >= 1021 && md <= 1031) {
@@ -141,18 +141,18 @@ export function detectSeasonEvent(now = new Date()) {
   }
   // 20. Thanksgiving / Erntedank (USA, 4. Donnerstag im Nov, -3 bis +2 Tage)
   if (diffThanks >= -3 && diffThanks <= 2) {
-    return { id: "thanksgiving", theme: "thanksgiving", label: "Thanksgiving", range: "Erntedank" };
+    return { id: "thanksgiving", theme: "thanksgiving", label: "Thanksgiving", range: "Erntedank", rangeKey: "seasonRange_thanksgiving" };
   }
 
   // 21. Jahreszeiten-Fallbacks (lückenlos über das ganze Jahr)
   if (md >= 1115 || md <= 229) {
-    return { id: "winter", theme: "winter", label: "Winter", range: "Wintersaison" };
+    return { id: "winter", theme: "winter", label: "Winter", range: "Wintersaison", rangeKey: "seasonRange_winter" };
   }
   if (md >= 301 && md <= 531) {
-    return { id: "spring", theme: "spring", label: "Frühling", range: "Frühlingssaison" };
+    return { id: "spring", theme: "spring", label: "Frühling", range: "Frühlingssaison", rangeKey: "seasonRange_spring" };
   }
   if (md >= 601 && md <= 831) {
-    return { id: "summer", theme: "summer", label: "Sommer", range: "Sommersaison" };
+    return { id: "summer", theme: "summer", label: "Sommer", range: "Sommersaison", rangeKey: "seasonRange_summer" };
   }
-  return { id: "autumn", theme: "autumn", label: "Herbst", range: "Herbstsaison" };
+  return { id: "autumn", theme: "autumn", label: "Herbst", range: "Herbstsaison", rangeKey: "seasonRange_autumn" };
 }
