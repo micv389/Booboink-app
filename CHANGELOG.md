@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v3.0.4 (02.01.2027)
+
+### Deutsch
+- **Release-Paket & Kalender-Feinschliff (`seasons.js`, `index.html`, `updater.js`, `booboink.py`):**
+  - Übernimmt die Kalender-Anpassung für *Silvester & Neujahr* (ab `02.01.` greift automatisch *Winter*), die dezente Wasserzeichen-Darstellung aus `v3.0.3` sowie den hochgezählten Cache-/Version-Stand (`v3.0.4`, `versionCode 30004`, `?v=83`) für ein sauberes neues GitHub-Release.
+
+### English
+- **Release Package & Calendar Polish (`seasons.js`, `index.html`, `updater.js`, `booboink.py`):**
+  - Carries forward the *New Year* calendar cutoff (switching to *Winter* starting `02.01.`), the subtle watermark refinement from `v3.0.3`, and bumped version/cache identifiers (`v3.0.4`, `versionCode 30004`, `?v=83`) for a fresh GitHub Release.
+
 ## v3.0.3 (02.01.2027)
 
 ### Deutsch
