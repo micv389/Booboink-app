@@ -1,5 +1,21 @@
 # Verlauf / Changelog
 
+## v2.9.26 (02.01.2027)
+
+### Deutsch
+- **Xiaomi 17 Pro / 17 Pro Max & 18 Pro / 18 Pro Max Rückseitendisplay-Modus (Android-APK, ohne ADB & Shizuku) (`RearDevice.java`, `RearBrain.java`, `RearKeeperService.java`, `RearDisplayActivity.java`, `MainActivity.java`, `AndroidManifest.xml`, `index.html`, `main.js`, `i18n.js`):**
+  - **Automatische Geräte-Erkennung:** Erkennt Xiaomi 17 Pro, 17 Pro Max, 18 Pro und 18 Pro Max samt echtem Zweitdisplay automatisch — auf allen anderen Geräten, PCs und der Website bleiben die Bedienelemente vollständig unsichtbar.
+  - **Abgespeckte 3D-Ansicht hinten mit Live-Bewegung & Touch:** Zeigt auf dem Rückdisplay nur das 3D-Modell mit animierter Szene (ohne HUD/Buttons, stumm geschaltet), reagiert über den eigenen Beschleunigungssensor live auf Wackeln, Schütteln und Tippen und pausiert Rendering & Sensor sofort beim Abdunkeln/Ausschalten zum Akkusparen.
+  - **Vorderseite als Live-Fernbedienung:** Kompakter Rückdisplay-Button oben rechts plus eigener Bereich **Rückseitendisplay** unter **System** (inkl. *Kamera-Bereich aussparen*, *Rückdisplay anlassen*, *Bei Sperrbildschirm aktiv halten* und Schnelllinks zu den 3 HyperOS-Freigaben). Jede Änderung auf der Vorderseite (Outfit, Anime-Look, Größe, Szene, Figur) wird live ans Rückdisplay gespiegelt.
+  - **Weiterhin sichtbar bei gesperrtem Display:** Dank `miui.rear.policy`, `FLAG_SHOW_WHEN_LOCKED` und dem Foreground-Keeper-Dienst bleibt Booboink auch nach dem Sperren des Hauptdisplays auf dem Rückseitendisplay aktiv (inkl. Benachrichtigungs-Aktionen *Xiaomi-Anzeige* & *Stoppen* sowie Hochwisch-Geste unten für die Xiaomi-Uhr).
+
+### English
+- **Xiaomi 17 Pro / 17 Pro Max & 18 Pro / 18 Pro Max Rear Display Support (Android APK, No ADB/Shizuku) (`RearDevice.java`, `RearBrain.java`, `RearKeeperService.java`, `RearDisplayActivity.java`, `MainActivity.java`, `AndroidManifest.xml`, `index.html`, `main.js`, `i18n.js`):**
+  - **Automatic device detection:** Detects Xiaomi 17 Pro, 17 Pro Max, 18 Pro, and 18 Pro Max with their secondary rear display automatically; completely hidden on all other devices, PCs, and the website.
+  - **Clean rear 3D view with live motion & touch:** Renders only the 3D model and backdrop on the rear screen (muted, zero HUD), responds live to shaking/tilting/touch via its dedicated accelerometer, and automatically pauses WebGL & sensors whenever the rear display turns off or dims.
+  - **Front screen as live remote:** Compact top-right rear-display toggle plus a **Rear Display** panel under **System** (*Avoid camera cutout*, *Keep awake*, *Keep active while locked*, and direct links to the 3 HyperOS permission pages), syncing every outfit, Anime look, size, scene, and figure change live.
+  - **Stays active when locked:** Uses `miui.rear.policy`, `FLAG_SHOW_WHEN_LOCKED`, and a lightweight foreground keeper service to reclaim the rear display over the lockscreen clock without ADB or Shizuku.
+
 ## v2.9.25 (02.01.2027)
 
 ### Deutsch
