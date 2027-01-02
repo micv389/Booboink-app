@@ -22,7 +22,7 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-booboink.micv389.de-10b981?style=for-the-badge)](https://booboink.micv389.de)
 [![Download](https://img.shields.io/badge/Download-Releases%20%26%20All%20Platforms-d61a52?style=for-the-badge&logo=github&logoColor=white)](https://github.com/micv389/Booboink-app/releases/latest)
 
-**Booboink v3.0.0 (Universal Edition)** is a 100% offline, cross-platform evolution of the open-source adult 3D physics simulator [Booboink](https://github.com/SlimeCodex/Booboink) (MIT): featuring native **Xiaomi Rear Display Mode** for **Xiaomi 17 Pro, 17 Pro Max, 18 Pro & 18 Pro Max** (no ADB, Shizuku, or root required), global **Anime Look (Cel-Shading)**, a 4-tab glassmorphic UI with desktop studio sidebar, **26 animated backdrops**, **38 costumes**, **14 quick looks**, **20 cuts** with an opt-in **18+ / XXX Mode**, **26 procedural patterns**, **9 finishes**, precision zoom (`0.55x–3.00x`), 120 BPM Dance Mode, PNG screenshots, 5 quality tiers, 24h Country Race, and 1-click self-updates.
+**Booboink v3.0.1 (Universal Edition)** is a 100% offline, cross-platform evolution of the open-source adult 3D physics simulator [Booboink](https://github.com/SlimeCodex/Booboink) (MIT): featuring native **Xiaomi Rear Display Mode** for **Xiaomi 17 Pro, 17 Pro Max, 18 Pro & 18 Pro Max** (no ADB, Shizuku, or root required), global **Anime Look (Cel-Shading)**, a 4-tab glassmorphic UI with desktop studio sidebar, **26 animated backdrops**, **38 costumes**, **14 quick looks**, **20 cuts** with an opt-in **18+ / XXX Mode**, **26 procedural patterns**, **9 finishes**, precision zoom (`0.55x–3.00x`), 120 BPM Dance Mode, PNG screenshots, 5 quality tiers, 24h Country Race, and 1-click self-updates.
 
 ![Booboink Desktop & Android Preview](assets/preview-booboink-en.png)
 
@@ -90,7 +90,7 @@ The Android APK automatically detects four Xiaomi devices with a built-in second
 ### Highlights (Zero ADB, Shizuku, or Root)
 - **Live Front-to-Rear Remote:** Toggle via the top-right rear-display button or **System → Rear Display**. Every change to figure, outfit, Anime look, size, scene, effects, and zoom syncs live to the rear screen.
 - **Clean Rear 3D Stage:** Renders only the 3D figure and animated backdrop (muted, no HUD) with its own accelerometer for live motion and touch interaction.
-- **Camera Cutout Avoidance & Dynamic Framing:** *Avoid camera cutout* is enabled by default, shifting the view cleanly to the right of the camera lenses while dynamically matching figure framing and front zoom.
+- **Camera Cutout Avoidance & Dynamic Framing:** *Avoid camera cutout* is enabled by default: animated backdrops run full-bleed across the entire rear screen (no black side bar), while only the 3D model shifts cleanly into the unobstructed area to the right of the camera lenses with dynamic framing and live front zoom sync.
 - **Stays Active When Locked:** Uses `miui.rear.policy`, `FLAG_SHOW_WHEN_LOCKED`, and a lightweight foreground keeper service (`RearKeeperService`) paired with the 3 HyperOS permissions (linked directly via a first-time setup prompt).
 - **Battery-Safe & Clean Exit:** Automatically pauses WebGL and sensors whenever the rear screen dims or turns off, and yields focus cleanly back to Xiaomi's default screen or any active rear app when turned off.
 
