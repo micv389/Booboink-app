@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v3.0.5 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v3.0.6 — Fork von SlimeCodex/Booboink (MIT)
 // Instant smart-cropped PNG screenshot capture (Background + Live 3D WebGL frame + optional minimalist
 // typography watermark + invisible PNG tEXt metadata & Blue-channel LSB steganography) for Web, Desktop & Android.
 import { paintCurrentBackdrop } from "./backgrounds.js";
@@ -7,7 +7,7 @@ import { fade, getBuildOrigin, withCenteredStage } from "./stage.js";
 
 let toastTimer = null;
 
-function showSnapToast(msg, ok = true) {
+export function showSnapToast(msg, ok = true) {
   const el = document.getElementById("snap-toast");
   if (!el) return;
   el.textContent = msg;
@@ -45,7 +45,7 @@ function getLiveVersionTag() {
   } catch {
     // ignore
   }
-  return "v3.0.5";
+  return "v3.0.6";
 }
 
 function computeSmartCrop(w, h, withWatermark) {
@@ -76,7 +76,7 @@ function computeSmartCrop(w, h, withWatermark) {
   return { srcX, srcY, cropW, cropH };
 }
 
-function drawMinimalWatermark(ctx, w, h, { appVersion = "v3.0.5", themeLabel = "", bgLabel = "" } = {}) {
+function drawMinimalWatermark(ctx, w, h, { appVersion = "v3.0.6", themeLabel = "", bgLabel = "" } = {}) {
   const minD = Math.min(w, h);
   const cx = Math.round(w * 0.5);
   const fontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
@@ -249,6 +249,66 @@ function bytesToBase64(bytes) {
   return btoa(bin);
 }
 
+async function renderCroppedPng({
+  renderer,
+  scene,
+  camera,
+  backgroundKey = "studio",
+  watermark = true,
+  themeLabel = "",
+  bgLabel = "",
+  targetZoom = null,
+}) {
+  withCenteredStage(() => renderer.render(scene, camera), targetZoom);
+  const glCanvas = renderer.domElement;
+  const w = glCanvas.width || innerWidth;
+  const h = glCanvas.height || innerHeight;
+
+  const { srcX, srcY, cropW, cropH } = computeSmartCrop(w, h, Boolean(watermark));
+
+  const out = document.createElement("canvas");
+  out.width = cropW;
+  out.height = cropH;
+  const ctx = out.getContext("2d");
+  if (!ctx) throw new Error("2D context unavailable");
+
+  const animeActive = document.body.classList.contains("anime-look");
+  if (animeActive && "filter" in ctx) ctx.filter = "saturate(1.22) contrast(1.07)";
+  paintCurrentBackdrop(out, backgroundKey || "studio");
+  if (animeActive && "filter" in ctx) ctx.filter = "none";
+  ctx.drawImage(glCanvas, srcX, srcY, cropW, cropH, 0, 0, cropW, cropH);
+
+  const appVersion = getLiveVersionTag();
+  if (watermark) {
+    drawMinimalWatermark(ctx, cropW, cropH, {
+      appVersion,
+      themeLabel,
+      bgLabel,
+    });
+  }
+
+  // Always embed invisible pixel signature + standard PNG tEXt metadata chunks
+  const orig = getBuildOrigin();
+  embedInvisiblePixelSig(ctx, cropW, cropH, orig.token);
+
+  const rawBlob = await new Promise((resolve) => out.toBlob(resolve, "image/png"));
+  let finalBytes = null;
+  if (rawBlob) {
+    const ab = await rawBlob.arrayBuffer();
+    finalBytes = injectPngMetadata(new Uint8Array(ab), {
+      Software: `Booboink Universal Edition ${appVersion}`,
+      Author: orig.author,
+      Source: orig.site,
+      URL: orig.repo,
+      Copyright: `MIT License - ${orig.author} / ${orig.base}`,
+    });
+  }
+
+  const finalBlob = finalBytes ? new Blob([finalBytes], { type: "image/png" }) : rawBlob;
+  const dataUrl = finalBytes ? `data:image/png;base64,${bytesToBase64(finalBytes)}` : out.toDataURL("image/png");
+  return { blob: finalBlob, dataUrl };
+}
+
 export async function captureScreenshot({
   renderer,
   scene,
@@ -258,67 +318,31 @@ export async function captureScreenshot({
   watermark = true,
   themeLabel = "",
   bgLabel = "",
+  silentToast = false,
 }) {
   try {
     triggerShutterFlash();
-    withCenteredStage(() => renderer.render(scene, camera));
-    const glCanvas = renderer.domElement;
-    const w = glCanvas.width || innerWidth;
-    const h = glCanvas.height || innerHeight;
-
-    const { srcX, srcY, cropW, cropH } = computeSmartCrop(w, h, Boolean(watermark));
-
-    const out = document.createElement("canvas");
-    out.width = cropW;
-    out.height = cropH;
-    const ctx = out.getContext("2d");
-    if (!ctx) throw new Error("2D context unavailable");
-
-    const animeActive = document.body.classList.contains("anime-look");
-    if (animeActive && "filter" in ctx) ctx.filter = "saturate(1.22) contrast(1.07)";
-    paintCurrentBackdrop(out, backgroundKey || "studio");
-    if (animeActive && "filter" in ctx) ctx.filter = "none";
-    ctx.drawImage(glCanvas, srcX, srcY, cropW, cropH, 0, 0, cropW, cropH);
-
-    const appVersion = getLiveVersionTag();
-    if (watermark) {
-      drawMinimalWatermark(ctx, cropW, cropH, {
-        appVersion,
-        themeLabel,
-        bgLabel,
-      });
-    }
-
-    // Always embed invisible pixel signature + standard PNG tEXt metadata chunks
-    const orig = getBuildOrigin();
-    embedInvisiblePixelSig(ctx, cropW, cropH, orig.token);
-
-    const rawBlob = await new Promise((resolve) => out.toBlob(resolve, "image/png"));
-    let finalBytes = null;
-    if (rawBlob) {
-      const ab = await rawBlob.arrayBuffer();
-      finalBytes = injectPngMetadata(new Uint8Array(ab), {
-        Software: `Booboink Universal Edition ${appVersion}`,
-        Author: orig.author,
-        Source: orig.site,
-        URL: orig.repo,
-        Copyright: `MIT License - ${orig.author} / ${orig.base}`,
-      });
-    }
+    const { blob: finalBlob, dataUrl } = await renderCroppedPng({
+      renderer,
+      scene,
+      camera,
+      backgroundKey,
+      watermark,
+      themeLabel,
+      bgLabel,
+      targetZoom: null,
+    });
 
     const filename = buildFilename(figureKey);
-    const dataUrl = finalBytes ? `data:image/png;base64,${bytesToBase64(finalBytes)}` : out.toDataURL("image/png");
-
     const bridge = window.BooboinkAndroid;
     if (bridge?.saveScreenshot) {
       const saved = bridge.saveScreenshot(dataUrl, filename);
       if (saved) {
-        showSnapToast(t("snapSaved", filename), true);
-        return true;
+        if (!silentToast) showSnapToast(t("snapSaved", filename), true);
+        return { ok: true, blob: finalBlob, dataUrl, filename };
       }
     }
 
-    const finalBlob = finalBytes ? new Blob([finalBytes], { type: "image/png" }) : rawBlob;
     if (finalBlob) {
       const url = URL.createObjectURL(finalBlob);
       const a = document.createElement("a");
@@ -338,19 +362,25 @@ export async function captureScreenshot({
       a.remove();
     }
 
-    showSnapToast(t("snapSaved", filename), true);
-    return true;
+    if (!silentToast) showSnapToast(t("snapSaved", filename), true);
+    return { ok: true, blob: finalBlob, dataUrl, filename };
   } catch (err) {
     console.warn("Screenshot failed", err);
     showSnapToast(t("snapError"), false);
-    return false;
+    return { ok: false, blob: null, dataUrl: "", filename: "" };
   }
 }
 
 export async function captureSharePreviewBlob(opts = {}) {
-  const { blob, dataUrl } = await captureScreenshot({
-    ...opts,
+  const { blob, dataUrl } = await renderCroppedPng({
+    renderer: opts.renderer,
+    scene: opts.scene,
+    camera: opts.camera,
+    backgroundKey: opts.backgroundKey || "studio",
     watermark: opts.watermark !== false,
+    themeLabel: opts.themeLabel || "",
+    bgLabel: opts.bgLabel || "",
+    targetZoom: null,
   });
   let outBlob = blob;
   if (!outBlob && dataUrl) {
