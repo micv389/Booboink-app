@@ -1,5 +1,19 @@
 # Verlauf / Changelog
 
+## v3.0.1 (02.01.2027)
+
+### Deutsch
+- **Fix Update-Prüfung wartet auf fertige Plattform-Datei (`updater.js`, `booboink.py`):**
+  - Updates werden ab sofort erst dann angezeigt (inkl. grünem Punkt am Zahnrad, Update-Banner, Download-Button und Android-Push-Benachrichtigung), wenn nicht nur ein neueres GitHub-Release existiert, sondern die **passende Datei für die aktuell laufende Plattform** (z. B. `.apk` in der Android-App, `.exe` unter Windows, `linux*.tar.gz`, `macos*.zip` oder `Docker.zip`/`Hybrid-PC.zip`) auch tatsächlich vollständig hochgeladen (`size > 0`, `state === "uploaded"`) im Release vorhanden ist.
+  - Verhindert zu frühe Update-Meldungen, während GitHub Actions die Plattform-Dateien noch baut — und verkürzt währenddessen automatisch das Prüf-Intervall von 6 Stunden auf 2 Minuten (`asset_pending`), damit das Update kurz nach Abschluss des Builds automatisch erscheint.
+  - Entfernt den unpassenden `Hybrid-PC.zip`-Fallback für kompilierte Desktop-Binaries (`.exe`/Linux/macOS), damit kompilierte Apps ausschließlich auf ihre eigene Programmdatei aktualisieren.
+
+### English
+- **Fix Update Checker Waits for Matching Platform Asset (`updater.js`, `booboink.py`):**
+  - Update alerts (gear indicator dot, update banner, download button, and Android push notifications) are now shown only once a newer GitHub Release actually contains the **uploaded download asset matching the running platform** (e.g. `.apk` on Android, `.exe` on Windows, `linux*.tar.gz`, `macos*.zip`, or `Docker.zip`/`Hybrid-PC.zip` with `size > 0` and `state === "uploaded"`).
+  - Prevents premature update prompts while GitHub Actions is still building release artifacts, and temporarily shortens the cache/retry interval from 6 hours to 2 minutes (`asset_pending`) so the update appears automatically as soon as the asset finishes uploading.
+  - Removes the mismatched `Hybrid-PC.zip` fallback for compiled desktop binaries so frozen builds only match their own native binary asset.
+
 ## v3.0.0 (02.01.2027) — Public Major Release
 
 ### Deutsch
@@ -7,7 +21,7 @@
   - **Unterstützte Geräte:** Automatische Geräte- und Zweitdisplay-Erkennung für **Xiaomi 17 Pro**, **Xiaomi 17 Pro Max**, **Xiaomi 18 Pro** und **Xiaomi 18 Pro Max** (auf allen anderen Geräten, PCs und der Website vollständig ausgeblendet).
   - **Abgespeckte Live-3D-Ansicht hinten:** Zeigt auf dem Rückdisplay ausschließlich das 3D-Modell mit animierter Szene (stumm geschaltet, ohne HUD), reagiert über den eigenen Beschleunigungssensor live auf Wackeln, Schütteln und Tippen und pausiert WebGL sowie Sensor beim Abdunkeln/Ausschalten automatisch zum Akkusparen.
   - **Auch bei gesperrtem Display aktiv:** Über `miui.rear.policy`, `FLAG_SHOW_WHEN_LOCKED` und den Vordergrund-Dienst (`RearKeeperService`) bleibt Booboink auch nach dem Sperren des Hauptdisplays hinten sichtbar — inklusive Erststart-Hinweis mit Direkt-Sprung zu den 3 HyperOS-Freigaben (*Über anderen Apps einblenden*, *Fenster im Hintergrund öffnen*, *Autostart*).
-  - **Kamerabereich aussparen & dynamischer Live-Zoom:** Standardmäßig aktive Kamera-Aussparung per `leftMargin` neben den linken Linsen, figur- und größenabhängiger Standard-Zoom sowie 1:1 Live-Sync aller Einstellungen und des Zooms von der Vorderseite.
+  - **Kamerabereich aussparen & dynamischer Live-Zoom:** Vollflächiger animierter Hintergrund über das gesamte Rückdisplay (auch rund um die linken Kameralinsen ohne schwarzen Balken), während das 3D-Modell bei aktiver Option *Kamerabereich aussparen* per Kamera-View-Offset exakt im freien Bereich rechts neben den Linsen zentriert bleibt — inkl. dynamischem Standard-Zoom und 1:1 Live-Sync von der Vorderseite.
   - **Sauberes Beenden:** Beim Ausschalten gibt Booboink das Rückdisplay per `closeAndYield()` und `finishAndRemoveTask()` sofort wieder an die Standard-Anzeige oder deine aktive Rückdisplay-App frei.
 - **Globaler Anime-Look (2D-Cel-Shading) & 4 neue Anime-Welten (`look.js`, `anatomy.js`, `backgrounds.js`):**
   - Umschaltbarer 2D-Anime-Look mit sauberer 2-Ton-Cel-Schattierung, handgezeichneten Konturlinien für Kleidung, X-Tape & Pasties sowie optimierten, lochfreien Unterbrust- und Seiten-Schatten beim Wackeln (ohne dunkle Kontur-Flecken an den Seitenflanken).
@@ -25,7 +39,7 @@
   - **Supported Devices:** Automatic hardware and secondary-screen detection for **Xiaomi 17 Pro**, **Xiaomi 17 Pro Max**, **Xiaomi 18 Pro**, and **Xiaomi 18 Pro Max** (completely hidden on all other phones, desktops, and web browsers).
   - **Clean Live Rear 3D View:** Renders only the 3D model and animated backdrop (muted, zero HUD), responds live to shaking/tilting/touch via its own accelerometer, and automatically pauses WebGL and sensors whenever the rear screen dims or turns off.
   - **Stays Active When Locked:** Uses `miui.rear.policy`, `FLAG_SHOW_WHEN_LOCKED`, and a lightweight foreground service (`RearKeeperService`) to remain visible over the lockscreen, paired with a first-time setup prompt linking directly to the 3 HyperOS permissions.
-  - **Camera Cutout Avoidance & Dynamic Live Zoom:** Defaults to avoiding the left camera lens column via exact `leftMargin`, applies per-figure/size-aware rear framing, and mirrors all front-screen settings and zoom live.
+  - **Camera Cutout Avoidance & Dynamic Live Zoom:** Renders animated backdrops full-bleed edge-to-edge across the entire rear display (including around the camera lenses with no black side bar), while shifting only the 3D model via camera view-offset into the unobstructed area to the right of the lenses when *Avoid camera cutout* is enabled — plus dynamic rear framing and 1:1 live zoom sync.
   - **Clean Teardown:** Turning off the rear display yields focus immediately via `closeAndYield()` and `finishAndRemoveTask()` back to Xiaomi's default screen or any active rear-display app.
 - **Global Anime Look (2D Cel-Shading) & 4 New Anime Worlds (`look.js`, `anatomy.js`, `backgrounds.js`):**
   - Toggleable 2D Anime cel-shading with crisp 2-tone skin & cloth shading, hand-drawn garment/X-Tape/pastie ink borders, and smooth, hole-free underboob & lateral side shading during motion.
