@@ -1,5 +1,19 @@
 # Verlauf / Changelog
 
+## v2.9.25 (02.01.2027)
+
+### Deutsch
+- **Optionaler 18+ / XXX-Modus mit Altersbestätigung (`settings.js`, `pickers.js`, `main.js`, `index.html`, `i18n.js`, `input.js`):**
+  - **Standardmäßig deaktiviert:** Explizite Kleidungs-Optionen (**Ohne** oben & unten sowie **Cutout**) sind ab sofort standardmäßig ausgeblendet und nicht versehentlich auswählbar.
+  - **Schalter unter System → Optionen:** Neuer Schalter **XXX-Modus (Ohne / Cutout) [18+]** mit sauberem Bestätigungs-Dialog (*„Bist du mindestens 18 Jahre alt?“*).
+  - **Klare XXX-Kennzeichnung & sicheres Zurücksetzen:** Bei aktiviertem XXX-Modus werden die freigeschalteten Chips in der Auswahl mit einem **XXX**-Badge gekennzeichnet; wird der Schalter wieder ausgeschaltet, springen aktive explizite Schnitte sofort sauber zurück auf *Bikini*.
+
+### English
+- **Optional 18+ / XXX Mode with Age Verification (`settings.js`, `pickers.js`, `main.js`, `index.html`, `i18n.js`, `input.js`):**
+  - **Off by default:** Explicit clothing options (**None** for top & bottom and **Cutout**) are now hidden by default so they cannot be triggered accidentally.
+  - **Toggle under System → Options:** Added **XXX Mode (None / Cutout) [18+]** with a clean glassmorphic 18+ age confirmation dialog before unlocking.
+  - **Clear XXX tags & instant safe reset:** Unlocked explicit options display a crisp **XXX** badge in the chip picker; turning XXX Mode off immediately resets any active explicit cut back to *Bikini*.
+
 ## v2.9.24 (02.01.2027)
 
 ### Deutsch
