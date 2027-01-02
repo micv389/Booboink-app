@@ -87,7 +87,14 @@ function wordsToHex(words) {
 }
 
 function isNodeVisible(el, checkFont = false) {
-  if (!el || el.hidden || el.closest?.("[hidden]")) return false;
+  if (!el) return false;
+  const isRear = Boolean(
+    document.body?.classList?.contains("rear-screen-mode")
+    || (typeof location !== "undefined" && new URLSearchParams(location.search).has("rearscreen"))
+    || (typeof window !== "undefined" && window.BooboinkAndroid?.isRearScreen?.())
+  );
+  if (isRear) return true;
+  if (el.hidden || el.closest?.("[hidden]")) return false;
   try {
     const cs = getComputedStyle(el);
     if (cs.display === "none" || cs.visibility === "hidden") return false;
