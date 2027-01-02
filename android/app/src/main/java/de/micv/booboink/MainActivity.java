@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.2.1 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v3.0.0 — Fork von SlimeCodex/Booboink (MIT)
 package de.micv.booboink;
 
 import android.Manifest;
@@ -255,7 +255,7 @@ public class MainActivity extends AppCompatActivity implements SensorEventListen
             }
         } catch (Exception ignored) {
         }
-        return "2.2.1";
+        return "3.0.0";
     }
 
     private void openExternal(String url) {
