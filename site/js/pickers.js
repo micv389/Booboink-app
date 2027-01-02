@@ -40,6 +40,11 @@ const THEME_DOTS = {
   sunset:         "linear-gradient(135deg, #ff7b54, #ec4899, #7c3aed)",
   pool:           "repeating-linear-gradient(135deg, #164da8 0 4px, #e8f4ff 4px 8px)",
   midnight:       "linear-gradient(135deg, #1e1b4b, #d49c32)",
+  seifuku:        "linear-gradient(135deg, #1d3c7a, #dc2626)",
+  maid:           "linear-gradient(135deg, #181620, #ffffff)",
+  onsen:          "linear-gradient(135deg, #fff5eb, #38bdf8)",
+  miko:           "linear-gradient(135deg, #ffffff 0 50%, #dc2626 50% 100%)",
+  bunny:          "linear-gradient(135deg, #18181b, #f472b6)",
 };
 
 const PATTERN_DOTS = {
