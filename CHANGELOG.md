@@ -1,5 +1,15 @@
 # Verlauf / Changelog
 
+## v2.9.19 (02.01.2027)
+
+### Deutsch
+- **Einheitliche Inspirations-Hinweise (`README.md`, `README.en.md`, `index.html`, `i18n.js`, `updater.js`):**
+  - Nennt jetzt auch **mino-minomushi/NatuPy** (MIT License) für die übernommenen Physik-Konzepte direkt neben **0xMiraqle/MIRAVA** in beiden READMEs sowie im Bereich **Info & Lizenz** der App inkl. eigenem Link-Button (symmetrisches 2×2-Raster).
+
+### English
+- **Unified Inspiration Credits (`README.md`, `README.en.md`, `index.html`, `i18n.js`, `updater.js`):**
+  - Added **mino-minomushi/NatuPy** (MIT License) for the inspired physics concepts right alongside **0xMiraqle/MIRAVA** in both READMEs and in the in-app **Info & License** section with a matching quick-link button (clean 2×2 grid).
+
 ## v2.9.18 (02.01.2027)
 
 ### Deutsch
