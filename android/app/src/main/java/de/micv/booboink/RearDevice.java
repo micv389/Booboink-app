@@ -159,6 +159,35 @@ final class RearDevice {
     static void setEnabled(Context c, boolean on) { prefs(c).edit().putBoolean("rear_on", on).apply(); }
 
     static boolean avoidCamera(Context c) { return prefs(c).getBoolean("rear_avoid_cam", true); }
+
+    /** Exact horizontal pixel width of the left camera lens column on the rear display (e.g. ~296px). */
+    @SuppressWarnings("deprecation")
+    static int cameraInsetPx(Context c) {
+        Display d = rearDisplay(c);
+        int rw = isCompactPro() ? 904 : 976;
+        if (d != null) {
+            DisplayMetrics m = new DisplayMetrics();
+            d.getRealMetrics(m);
+            int w = Math.max(m.widthPixels, m.heightPixels);
+            if (w >= 600 && w <= 1600) rw = w;
+            try {
+                Method gm = Display.class.getMethod("getCutout");
+                Object cutout = gm.invoke(d);
+                if (cutout != null) {
+                    Method leftM = cutout.getClass().getMethod("getSafeInsetLeft");
+                    Object v = leftM.invoke(cutout);
+                    if (v instanceof Integer) {
+                        int inset = ((Integer) v).intValue();
+                        if (inset >= Math.round(rw * 0.24f) && inset <= Math.round(rw * 0.42f)) {
+                            return inset;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        int fallback = Math.round(rw * (isCompactPro() ? (296f / 904f) : (296f / 976f)));
+        return Math.max(Math.round(rw * 0.28f), Math.min(Math.round(rw * 0.38f), fallback));
+    }
     static void setAvoidCamera(Context c, boolean on) { prefs(c).edit().putBoolean("rear_avoid_cam", on).apply(); }
 
     static boolean keepLit(Context c) { return prefs(c).getBoolean("rear_lit", false); }
