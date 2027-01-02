@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.9 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.10 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -87,6 +87,8 @@ function materialOpts(figKey) {
     bootyCut: settings.bootyCut,
     areolaSize: settings.areolaSize,
     nippleSize: settings.nippleSize,
+    nippleLength: settings.nippleLength,
+    nipplePrint: settings.nipplePrint,
     figureKey: figKey,
   };
 }
@@ -467,6 +469,7 @@ const physButtons = [...document.querySelectorAll("[data-phys]")];
 const areolaButtons = [...document.querySelectorAll("[data-areola]")];
 const nipSizeButtons = [...document.querySelectorAll("[data-nip-size]")];
 const nipLenButtons = [...document.querySelectorAll("[data-nip-len]")];
+const toggleNipplePrint = document.getElementById("opt-nipple-print");
 const anatomySummary = document.getElementById("anatomy-summary");
 const selLook = document.getElementById("sel-look");
 const zoomSlider = document.getElementById("zoom-slider");
@@ -1099,6 +1102,7 @@ function syncSizeUI() {
 function applyBreastSize(val, persist = false) {
   settings.breastSize = clampFigureSize("front", val);
   setFigureSize("front", settings.breastSize, persist);
+  syncDetailUniforms(settings);
   syncSizeUI();
   if (persist) {
     saveSettings();
@@ -1183,7 +1187,16 @@ for (const b of nipLenButtons) {
     settings.nippleLength = b.dataset.nipLen;
     saveSettings();
     syncAnatomyButtons();
+    syncDetailUniforms(settings);
     refreshAnatomy(settings, isStudio());
+  });
+}
+if (toggleNipplePrint) {
+  toggleNipplePrint.checked = settings.nipplePrint !== false;
+  toggleNipplePrint.addEventListener("change", () => {
+    settings.nipplePrint = toggleNipplePrint.checked;
+    saveSettings();
+    syncDetailUniforms(settings);
   });
 }
 
