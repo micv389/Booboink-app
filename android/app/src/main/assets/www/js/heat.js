@@ -52,9 +52,11 @@ function locate(finger, parts) {
   const x = 2 * finger.x / innerWidth - 1, y = 1 - 2 * finger.y / innerHeight;
   const scale = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   let best = PICK_RADIUS ** 2;
-  for (const { mesh, geometry, surface } of parts) {
+  if (!parts?.length) return null;
+  for (const { mesh, surface } of parts) {
     if (surface.fabric && !surface.cup) continue;
-    const position = geometry.attributes.position;
+    const position = mesh?.geometry?.attributes?.position;
+    if (!position) continue;
     for (let i = 0; i < position.count; i += SAMPLE_STEP) {
       mesh.getVertexPosition(i, point).applyMatrix4(mesh.modelViewMatrix);
       const dx = -point.z * scale * camera.aspect * x - point.x, dy = -point.z * scale * y - point.y;
