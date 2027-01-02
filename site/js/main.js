@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.33 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.34 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -236,9 +236,9 @@ function applyRearDynamicZoom(figKey) {
   } else {
     baseZoom = 1.0;
   }
-  const fz = Math.max(1.0, Math.min(3.0, Number(rearFrontZoom) || 1.0));
-  const targetZoom = Math.max(0.55, Math.min(3.0, baseZoom * fz));
-  setZoomMin(0.55);
+  const fz = Math.max(0.55, Math.min(3.0, Number(rearFrontZoom) || 1.0));
+  const targetZoom = Math.max(0.45, Math.min(3.0, baseZoom * fz));
+  setZoomMin(0.45);
   setZoom(targetZoom);
   easeZoom(1.0);
 }
@@ -1398,11 +1398,12 @@ function syncZoomUI(val) {
   zoomSlider.value = String(val.toFixed(2));
   zoomLabel.textContent = `${Math.round(val * 100)}%`;
 }
+setZoomMin(0.55);
 zoomSlider.addEventListener("input", () => { setZoom(Number(zoomSlider.value)); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
-zoomOutBtn.addEventListener("click", () => { setZoom(getZoom() - 0.3); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
+zoomOutBtn.addEventListener("click", () => { setZoom(getZoom() - 0.25); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
 zoomResetBtn.addEventListener("click", () => { setZoom(1); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
 zoomInBtn.addEventListener("click", () => { setZoom(getZoom() + 0.3); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
-quickZoomOutBtn?.addEventListener("click", () => { setZoom(getZoom() - 0.28); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
+quickZoomOutBtn?.addEventListener("click", () => { setZoom(getZoom() - 0.25); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
 quickZoomInBtn?.addEventListener("click", () => { setZoom(getZoom() + 0.28); syncZoomUI(getZoom()); pushStateToRearDisplay(false); });
 
 // 9. Options & Sensor
@@ -1975,7 +1976,7 @@ window.__bbkSyncFromFront = (jsonStr, figKey) => {
       const incoming = JSON.parse(jsonStr);
       if (incoming && typeof incoming === "object") {
         if (typeof incoming._frontZoom === "number" && Number.isFinite(incoming._frontZoom)) {
-          rearFrontZoom = Math.max(1.0, Math.min(3.0, incoming._frontZoom));
+          rearFrontZoom = Math.max(0.55, Math.min(3.0, incoming._frontZoom));
         }
         delete incoming._frontZoom;
         Object.assign(settings, incoming);
@@ -2045,7 +2046,7 @@ if (IS_REAR_SCREEN) {
         const inc = JSON.parse(parsedInit.settingsJson);
         if (inc && typeof inc === "object") {
           if (typeof inc._frontZoom === "number" && Number.isFinite(inc._frontZoom)) {
-            rearFrontZoom = Math.max(1.0, Math.min(3.0, inc._frontZoom));
+            rearFrontZoom = Math.max(0.55, Math.min(3.0, inc._frontZoom));
           }
           delete inc._frontZoom;
           Object.assign(settings, inc);
