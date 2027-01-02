@@ -1,11 +1,12 @@
-// Booboink Universal Edition · micv389 · v2.0.0 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.10 — Fork von SlimeCodex/Booboink (MIT)
 // Shader look modes: Studio and the eight extra visual filters, directly selectable from Settings.
 import * as THREE from "three";
 import { swingBell } from "./christmas.js";
 import { studioMap } from "./finishes.js";
 import { enableHeat, heat, heatScale, updateHeat } from "./heat.js";
 import { film, warmth } from "./imaging.js";
-import { noiseMap, surface } from "./look.js";
+import { detailUniforms, noiseMap, surface } from "./look.js";
+import { morphUniforms } from "./morph.js";
 import { pokeUniforms, springs } from "./physics.js";
 import { fragmentShader, vertexShader } from "./shaders.js";
 import { fade, thermalCamera } from "./stage.js";
@@ -35,13 +36,16 @@ const uniforms = {
   uSpeed: { value: new THREE.Vector2() }, uFlash: { value: 0 }, uMotion: { value: 0 }, uClearShade: { value: 0 },
   uHeat: { value: heat }, uHeatScale: heatScale,
   uMap: { value: null }, uNoise: { value: null }, mapScale: { value: 1 },
+  uAreolaCenter: morphUniforms.uAreolaCenter,
+  uNippleShape: detailUniforms.uNippleShape,
+  uNippleCutGain: detailUniforms.uNippleCutGain,
   ...pokeUniforms,
 };
 
-function filter({ fabric, cup, lift }) {
+function filter({ fabric, cup, lift }, isFront = false) {
   return new THREE.ShaderMaterial({
     vertexShader, fragmentShader, defines: MODE, toneMapped: false,
-    uniforms: { ...uniforms, uCloth: { value: fabric }, uCup: { value: cup }, uLift: { value: lift } },
+    uniforms: { ...uniforms, uCloth: { value: fabric }, uCup: { value: cup }, uLift: { value: lift }, uNippleFilter: { value: (isFront && cup) ? 1.0 : 0.0 } },
   });
 }
 
@@ -135,7 +139,7 @@ function show(mode) {
     if (mode === MODE.MESH) mesh.geometry = part.triangles ??= geometry.toNonIndexed();
     else if (mode === MODE.STRESS) mesh.geometry = part.strain ??= strainGeometry(geometry);
     else mesh.geometry = geometry;
-    mesh.material = part.filter ??= filter(part.surface);
+    mesh.material = part.filter ??= filter(part.surface, view?.figure?.anatomy === "chest");
     mesh.castShadow = mesh.receiveShadow = false;
   }
   document.body.style.setProperty("--glow", glow);
