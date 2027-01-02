@@ -262,12 +262,34 @@ function rearSizeParams(sz) {
   };
 }
 
+// Smooth one-sided strap corner & derivative (inspired by NatuPy, MIT License)
+function smoothHinge(x, w) {
+  return 0.5 * (x + Math.hypot(x, w));
+}
+function smoothHingeSlope(x, w) {
+  return 0.5 * (1.0 + x / Math.hypot(x, w));
+}
+function applyStrapAxis(forceVec, proj, vel, slack, corner, stiff, damp, axX, axY, axZ) {
+  const stretch = proj - slack;
+  const tension = (smoothHinge(stretch, corner) - smoothHinge(-slack, corner)) * stiff;
+  const drag = smoothHingeSlope(stretch, corner) * vel * damp;
+  const total = tension + drag;
+  forceVec.x -= axX * total;
+  forceVec.y -= axY * total;
+  forceVec.z -= axZ * total;
+}
+
 function updateSpringTuning() {
   if (!rig) return;
   const sz = getFigureSize(activeFigKey);
   const sup = currentSupport;
-  const sizeHz = 1.0 / Math.pow(Math.max(0.35, sz), 0.32);
-  const sizeDamp = 1.0 + (1.0 - sz) * 0.22;
+  const isFront = activeFigKey === "front";
+  const sizeHz = isFront
+    ? THREE.MathUtils.clamp(1.0 / Math.pow(Math.max(0.35, sz), 0.42), 0.74, 1.48)
+    : 1.0 / Math.pow(Math.max(0.35, sz), 0.32);
+  const sizeDamp = isFront
+    ? THREE.MathUtils.clamp(1.0 + (1.0 - sz) * 0.25, 0.82, 1.30)
+    : 1.0 + (1.0 - sz) * 0.22;
   const supHz = 0.87 + 0.17 * sup;
   const supDamp = 0.80 + 0.26 * sup;
 
@@ -285,7 +307,7 @@ export function setPhysicsProfile(name) {
 
 const link = new THREE.Vector3();
 export const drive = new THREE.Vector3();
-export const twist = { z: 0, rate: 0 };
+export const twist = { z: 0, rate: 0, omega: 0 };
 export const springs = [];
 
 const force = new THREE.Vector3(), apart = new THREE.Vector3(), offset = new THREE.Vector3();
@@ -506,16 +528,38 @@ function step(dt) {
   const maxTipTravel = TIP_TRAVEL * THREE.MathUtils.clamp(0.45 + 0.60 * sz, 0.45, 1.45) * supFollow;
   const pressInLimit = PRESS_IN * THREE.MathUtils.clamp(0.48 + 0.56 * sz, 0.48, 1.40);
 
+  const isFront = activeFigKey === "front";
+  const strapCorner = Math.max(0.0018, 0.18 * maxTravel);
+  const om = THREE.MathUtils.clamp(twist.omega || 0, -6.0, 6.0);
+  const om2 = om * om;
+
   springs.forEach((s, i) => {
     force.copy(drive);
-    force.x -= twist.rate * ((s.centre.z + s.shift.z) - twist.z);
-    force.z += twist.rate * (s.centre.x + s.shift.x);
+    const rx = s.centre.x + s.shift.x + (isFront ? s.x.x : 0);
+    const rz = (s.centre.z + s.shift.z + (isFront ? s.x.z : 0)) - twist.z;
+    force.x -= twist.rate * rz;
+    force.z += twist.rate * rx;
+    if (isFront && om2 > 1e-6) {
+      // Centrifugal outward pull & Coriolis figure-8 swirl during thorax turn/shake/dance
+      force.x += 0.35 * (om2 * rx - 2.0 * om * s.v.z);
+      force.z += 0.35 * (om2 * rz + 2.0 * om * s.v.x);
+    }
     force.multiplyScalar(rig.driveGain * profile.drive * supDrive * THREE.MathUtils.clamp(0.55 + 0.45 * sz, 0.55, 1.32));
     force.z *= DEPTH_GAIN;
     lag.copy(force);
     const fraction = s.x.length() / Math.max(0.006, maxTravel);
     const stretch = 1 + fraction ** 2 + rig.stop * fraction ** 6;
-    force.addScaledVector(s.x, -s.w * s.w * stretch).addScaledVector(s.v, -2 * s.zeta * s.w);
+    const kBase = s.w * s.w;
+    const cBase = 2 * s.zeta * s.w;
+    force.addScaledVector(s.x, -kBase * stretch).addScaledVector(s.v, -cBase);
+    if (isFront) {
+      // Asymmetric one-sided skin & cloth straps: softer natural drop, organic tension-damped catch
+      const sup = currentSupport;
+      applyStrapAxis(force, -s.x.y, -s.v.y, (0.42 - 0.18 * sup) * maxTravel, strapCorner, kBase * (1.10 + 1.05 * sup), cBase * (0.55 + 0.45 * sup), 0, -1, 0);
+      applyStrapAxis(force,  s.x.y,  s.v.y, (0.36 - 0.12 * sup) * maxTravel, strapCorner, kBase * (0.90 + 0.80 * sup), cBase * (0.48 + 0.38 * sup), 0,  1, 0);
+      applyStrapAxis(force, s.sideSign * s.x.x, s.sideSign * s.v.x, (0.38 - 0.14 * sup) * maxTravel, strapCorner, kBase * (0.95 + 0.85 * sup), cBase * (0.45 + 0.35 * sup), s.sideSign, 0, 0);
+      applyStrapAxis(force,  s.x.z,  s.v.z, (0.34 - 0.12 * sup) * maxTravel, strapCorner, kBase * (1.05 + 0.90 * sup), cBase * (0.50 + 0.40 * sup), 0,  0, 1);
+    }
     force.addScaledVector(apart, i === 0 ? push : -push);
     force.addScaledVector(link, i === 0 ? 1 : -1);
 
