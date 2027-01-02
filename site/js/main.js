@@ -1,4 +1,4 @@
-// Booboink Universal Edition · micv389 · v2.9.24 — Fork von SlimeCodex/Booboink (MIT)
+// Booboink Universal Edition · micv389 · v2.9.25 — Fork von SlimeCodex/Booboink (MIT)
 // Entry: figures, 4-tab visual settings, 10 procedural backdrops, instant PNG screenshot,
 // 8 visual quick-looks, skin micro-details (pores/freckles/moles/wet/oil), breathing/dance/hop/shake,
 // 5-tier quality scaling, background-tab pause, and online 24h country race.
@@ -525,6 +525,11 @@ const sensButtons = [...document.querySelectorAll("[data-sens]")];
 const toggleCounters = document.getElementById("opt-counters");
 const toggleFps = document.getElementById("opt-fps");
 const toggleWatermark = document.getElementById("opt-watermark");
+const toggleXxxMode = document.getElementById("opt-xxx-mode");
+const xxxModalBackdrop = document.getElementById("xxx-modal-backdrop");
+const xxxModal = document.getElementById("xxx-modal");
+const xxxBtnCancel = document.getElementById("xxx-btn-cancel");
+const xxxBtnConfirm = document.getElementById("xxx-btn-confirm");
 const rowMaleMode = document.getElementById("row-male-mode");
 const optMaleMode = document.getElementById("opt-male-mode");
 const countsSummary = document.getElementById("counts-summary");
@@ -915,13 +920,25 @@ if (selTheme) {
 }
 
 selBoobsCut?.addEventListener("change", () => {
-  settings.boobsCut = selBoobsCut.value;
+  const v = selBoobsCut.value;
+  if (!settings.xxxMode && (v === "none" || v === "cutout")) {
+    selBoobsCut.value = settings.boobsCut;
+    refreshCustomPickers();
+    return;
+  }
+  settings.boobsCut = v;
   saveSettings();
   applyAllAppearance();
 });
 
 selBootyCut?.addEventListener("change", () => {
-  settings.bootyCut = selBootyCut.value;
+  const v = selBootyCut.value;
+  if (!settings.xxxMode && v === "none") {
+    selBootyCut.value = settings.bootyCut;
+    refreshCustomPickers();
+    return;
+  }
+  settings.bootyCut = v;
   saveSettings();
   applyAllAppearance();
 });
@@ -1704,6 +1721,7 @@ for (const sid of ["btn-social-x", "btn-social-gh", "btn-social-bmc"]) {
 }
 
 // Initial UI Sync
+syncXxxModeUI(false);
 initCustomPickers();
 syncSkinSwatches();
 syncSeasonBannerUI();
