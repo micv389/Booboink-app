@@ -1,4 +1,4 @@
-<!-- Booboink Universal Edition · micv389 · v2.9.11 — Fork von SlimeCodex/Booboink (MIT) -->
+<!-- Booboink Universal Edition · micv389 · v2.9.12 — Fork von SlimeCodex/Booboink (MIT) -->
 <!doctype html>
 <html lang="de">
 <head>
@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   :root {
-    --safe-top: 28px;
+    --safe-top: 14px;
     --safe-bottom: 24px;
     --backdrop: radial-gradient(ellipse 78% 72% at 50% 46%, transparent 38%, #180b14bb 100%),
                 radial-gradient(ellipse 72% 54% at 65% 40%, #b28483 0%, transparent 78%),
@@ -63,7 +63,7 @@
   /* Enlarged, balanced, overflow-proof stacked counter card (fits 9+ digit global numbers cleanly) */
   #counters {
     position: fixed;
-    top: max(var(--safe-top), env(safe-area-inset-top, 24px));
+    top: max(var(--safe-top), env(safe-area-inset-top, 14px));
     left: 0.85rem;
     min-width: 9.1rem;
     max-width: calc(100vw - 12.2rem);
@@ -125,7 +125,7 @@
 
   #top-right-bar {
     position: fixed;
-    top: max(var(--safe-top), env(safe-area-inset-top, 24px));
+    top: max(var(--safe-top), env(safe-area-inset-top, 14px));
     right: 0.85rem;
     display: flex;
     align-items: center;
@@ -186,7 +186,7 @@
 
   #fps {
     position: fixed;
-    top: calc(max(var(--safe-top), env(safe-area-inset-top, 24px)) + 3.6rem);
+    top: calc(max(var(--safe-top), env(safe-area-inset-top, 14px)) + 3.6rem);
     right: 0.85rem;
     padding: 0.25rem 0.68rem;
     border-radius: 999px;
@@ -236,7 +236,7 @@
   /* Angled Automatic Seasonal Ribbon (top-left under counters, only shown when Calendar Auto-Switch is ON!) */
   #season-ribbon {
     position: fixed;
-    top: calc(max(var(--safe-top), env(safe-area-inset-top, 24px)) + 5.75rem);
+    top: calc(max(var(--safe-top), env(safe-area-inset-top, 14px)) + 5.75rem);
     left: 0.85rem;
     display: inline-flex;
     align-items: center;
@@ -268,7 +268,7 @@
     flex-shrink: 0;
   }
   body.counters-hidden #season-ribbon {
-    top: max(var(--safe-top), env(safe-area-inset-top, 24px));
+    top: max(var(--safe-top), env(safe-area-inset-top, 14px));
   }
 
   /* 24h Interactive Country Race Track (clean horizontal track + tap/hover tooltip above flags) */
@@ -894,7 +894,7 @@
     #settings-sheet {
       left: auto;
       right: 0.9rem;
-      top: calc(max(var(--safe-top), env(safe-area-inset-top, 20px)) + 3.6rem);
+      top: calc(max(var(--safe-top), env(safe-area-inset-top, 14px)) + 3.6rem);
       bottom: max(var(--safe-bottom), env(safe-area-inset-bottom, 16px));
       width: min(23.5rem, 52vw);
       max-height: none;
@@ -973,7 +973,7 @@
   /* Ausblendbares Update-Popup sauber unterhalb von Zählerkarte & Saison-Plakette */
   #update-toast {
     position: fixed;
-    top: calc(max(var(--safe-top), env(safe-area-inset-top, 24px)) + 8.15rem);
+    top: calc(max(var(--safe-top), env(safe-area-inset-top, 14px)) + 8.15rem);
     left: 0.85rem;
     right: 0.85rem;
     max-width: 24rem;
@@ -993,7 +993,7 @@
     transition: top 0.2s ease, opacity 0.2s ease;
   }
   body.counters-hidden #update-toast {
-    top: calc(max(var(--safe-top), env(safe-area-inset-top, 24px)) + 3.9rem);
+    top: calc(max(var(--safe-top), env(safe-area-inset-top, 14px)) + 3.9rem);
   }
   body.settings-open #update-toast {
     opacity: 0 !important;
@@ -1204,7 +1204,7 @@
     color: #cbd5e1;
     margin-top: 0.28rem;
   }
-  /* Tidy Settings Dropdowns & Collapsible Groups (v2.9.11) */
+  /* Tidy Settings Dropdowns & Collapsible Groups (v2.9.12) */
   .set-group {
     border-radius: 1rem;
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1354,7 +1354,7 @@
   #secret-tap-hint[hidden] { display: none; }
 
 
-  /* v2.9.11 Backdrop Canvas, Shutter Flash, Snap Toast, Camera Button & 4-Tab Visual Settings */
+  /* v2.9.12 Backdrop Canvas, Shutter Flash, Snap Toast, Camera Button & 4-Tab Visual Settings */
   #bg-canvas {
     position: fixed;
     inset: 0;
@@ -1385,7 +1385,7 @@
 
   #snap-toast {
     position: fixed;
-    top: calc(max(var(--safe-top), env(safe-area-inset-top, 24px)) + 8.2rem);
+    top: calc(max(var(--safe-top), env(safe-area-inset-top, 14px)) + 8.2rem);
     left: 50%;
     transform: translate(-50%, -8px);
     padding: 0.48rem 0.95rem;
@@ -1413,7 +1413,7 @@
     border-color: rgba(252, 165, 165, 0.55);
   }
   body.counters-hidden #snap-toast {
-    top: calc(max(var(--safe-top), env(safe-area-inset-top, 24px)) + 3.95rem);
+    top: calc(max(var(--safe-top), env(safe-area-inset-top, 14px)) + 3.95rem);
   }
   #snap-toast[hidden] { display: none; }
 
@@ -1661,7 +1661,7 @@
     color: #d6c5e0;
   }
 
-  /* v2.9.11 Interactive Season-Auto Pill, Floating Right-Edge Motion Controls & Clean Settings Overlay */
+  /* v2.9.12 Interactive Season-Auto Pill, Floating Right-Edge Motion Controls & Clean Settings Overlay */
   #season-ribbon {
     pointer-events: auto;
     cursor: pointer;
@@ -1731,7 +1731,7 @@
     transition: opacity 0.2s ease;
   }
 
-  /* v2.9.11 Custom Glassmorphic Inline Chip Pickers (Replaces Fullscreen Native <select> Modals) */
+  /* v2.9.12 Custom Glassmorphic Inline Chip Pickers (Replaces Fullscreen Native <select> Modals) */
   .set-select.is-enhanced {
     display: none !important;
   }
@@ -1890,7 +1890,7 @@
   }
 
   /* ============================================================
-     v2.9.11 Large Monitor & Desktop Studio Layout
+     v2.9.12 Large Monitor & Desktop Studio Layout
      - Proportional rem scaling on Laptops, Full-HD, WQHD & 4K monitors
      - Docked right-hand Settings sidebar beside the live 3D stage (no blocking backdrop!)
      - Smooth HUD & 3D stage shift so every control stays visible and centered beside the panel
@@ -2092,7 +2092,7 @@
     }
   }
 
-  /* v2.9.11 Compact Scrollable 22-Scene Grid */
+  /* v2.9.12 Compact Scrollable 22-Scene Grid */
   #bg-grid {
     max-height: 15.8rem;
     overflow-y: auto;
@@ -2100,10 +2100,10 @@
     padding-right: 0.16rem;
   }
 
-  /* v2.9.11 Hosted Website App / Desktop Download Banner (strictly shown only on public webserver) */
+  /* v2.9.12 Hosted Website App / Desktop Download Banner (strictly shown only on public webserver) */
   #download-banner {
     position: fixed;
-    top: calc(max(var(--safe-top), env(safe-area-inset-top, 24px)) + 8.15rem);
+    top: calc(max(var(--safe-top), env(safe-area-inset-top, 14px)) + 8.15rem);
     left: 0.85rem;
     right: 0.85rem;
     max-width: 24rem;
@@ -2126,7 +2126,7 @@
   }
   #download-banner[hidden] { display: none !important; }
   body.counters-hidden #download-banner {
-    top: calc(max(var(--safe-top), env(safe-area-inset-top, 24px)) + 3.9rem);
+    top: calc(max(var(--safe-top), env(safe-area-inset-top, 14px)) + 3.9rem);
   }
   body.settings-open #download-banner {
     opacity: 0 !important;
@@ -2187,7 +2187,7 @@
     }
   }
 
-  /* v2.9.11 Compact Website App & PC Download Hub (Top Pill, Modal & Direct-Download Grid) */
+  /* v2.9.12 Compact Website App & PC Download Hub (Top Pill, Modal & Direct-Download Grid) */
   #btn-web-downloads {
     height: 3.1rem;
     padding: 0 0.88rem 0 0.72rem;
@@ -2469,48 +2469,48 @@
 {
   "imports": {
   "three": "./vendor/three/build/three.module.js?v=ce1fa418",
-  "three/addons/loaders/GLTFLoader.js": "./vendor/three/examples/jsm/loaders/GLTFLoader.js?v=49139fad",
+  "three/addons/loaders/GLTFLoader.js": "./vendor/three/examples/jsm/loaders/GLTFLoader.js?v=50139fad",
   "three/addons/environments/RoomEnvironment.js": "./vendor/three/examples/jsm/environments/RoomEnvironment.js?v=155869bdd",
   "three/addons/jsm/utils/BufferGeometryUtils.js": "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
   "three/addons/examples/jsm/utils/BufferGeometryUtils.js": "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
   "three/addons/utils/BufferGeometryUtils.js": "./vendor/three/examples/jsm/utils/BufferGeometryUtils.js?v=c25b7930",
-  "./js/anatomy.js": "./js/anatomy.js?v=49",
-  "./js/backgrounds.js": "./js/backgrounds.js?v=49",
-  "./js/bones.js": "./js/bones.js?v=49",
-  "./js/christmas.js": "./js/christmas.js?v=49",
-  "./js/cloth.js": "./js/cloth.js?v=49",
-  "./js/effects.js": "./js/effects.js?v=49",
-  "./js/figures.js": "./js/figures.js?v=49",
-  "./js/finishes.js": "./js/finishes.js?v=49",
-  "./js/fur.js": "./js/fur.js?v=49",
-  "./js/heat.js": "./js/heat.js?v=49",
-  "./js/hud.js": "./js/hud.js?v=49",
-  "./js/i18n.js": "./js/i18n.js?v=49",
-  "./js/imaging.js": "./js/imaging.js?v=49",
-  "./js/input.js": "./js/input.js?v=49",
-  "./js/look.js": "./js/look.js?v=49",
-  "./js/main.js": "./js/main.js?v=49",
-  "./js/male.js": "./js/male.js?v=49",
-  "./js/modes.js": "./js/modes.js?v=49",
-  "./js/morph.js": "./js/morph.js?v=49",
-  "./js/physics.js": "./js/physics.js?v=49",
-  "./js/pickers.js": "./js/pickers.js?v=49",
-  "./js/race.js": "./js/race.js?v=49",
-  "./js/rear_smooth.js": "./js/rear_smooth.js?v=49",
-  "./js/screenshot.js": "./js/screenshot.js?v=49",
-  "./js/seasons.js": "./js/seasons.js?v=49",
-  "./js/settings.js": "./js/settings.js?v=49",
-  "./js/shaders.js": "./js/shaders.js?v=49",
-  "./js/shared.js": "./js/shared.js?v=49",
-  "./js/shimmy.js": "./js/shimmy.js?v=49",
-  "./js/snow.js": "./js/snow.js?v=49",
-  "./js/snowSurface.js": "./js/snowSurface.js?v=49",
-  "./js/sound.js": "./js/sound.js?v=49",
-  "./js/stage.js": "./js/stage.js?v=49",
-  "./js/strain.js": "./js/strain.js?v=49",
-  "./js/totals.js": "./js/totals.js?v=49",
-  "./js/updater.js": "./js/updater.js?v=49",
-  "./js/words.js": "./js/words.js?v=49"
+  "./js/anatomy.js": "./js/anatomy.js?v=50",
+  "./js/backgrounds.js": "./js/backgrounds.js?v=50",
+  "./js/bones.js": "./js/bones.js?v=50",
+  "./js/christmas.js": "./js/christmas.js?v=50",
+  "./js/cloth.js": "./js/cloth.js?v=50",
+  "./js/effects.js": "./js/effects.js?v=50",
+  "./js/figures.js": "./js/figures.js?v=50",
+  "./js/finishes.js": "./js/finishes.js?v=50",
+  "./js/fur.js": "./js/fur.js?v=50",
+  "./js/heat.js": "./js/heat.js?v=50",
+  "./js/hud.js": "./js/hud.js?v=50",
+  "./js/i18n.js": "./js/i18n.js?v=50",
+  "./js/imaging.js": "./js/imaging.js?v=50",
+  "./js/input.js": "./js/input.js?v=50",
+  "./js/look.js": "./js/look.js?v=50",
+  "./js/main.js": "./js/main.js?v=50",
+  "./js/male.js": "./js/male.js?v=50",
+  "./js/modes.js": "./js/modes.js?v=50",
+  "./js/morph.js": "./js/morph.js?v=50",
+  "./js/physics.js": "./js/physics.js?v=50",
+  "./js/pickers.js": "./js/pickers.js?v=50",
+  "./js/race.js": "./js/race.js?v=50",
+  "./js/rear_smooth.js": "./js/rear_smooth.js?v=50",
+  "./js/screenshot.js": "./js/screenshot.js?v=50",
+  "./js/seasons.js": "./js/seasons.js?v=50",
+  "./js/settings.js": "./js/settings.js?v=50",
+  "./js/shaders.js": "./js/shaders.js?v=50",
+  "./js/shared.js": "./js/shared.js?v=50",
+  "./js/shimmy.js": "./js/shimmy.js?v=50",
+  "./js/snow.js": "./js/snow.js?v=50",
+  "./js/snowSurface.js": "./js/snowSurface.js?v=50",
+  "./js/sound.js": "./js/sound.js?v=50",
+  "./js/stage.js": "./js/stage.js?v=50",
+  "./js/strain.js": "./js/strain.js?v=50",
+  "./js/totals.js": "./js/totals.js?v=50",
+  "./js/updater.js": "./js/updater.js?v=50",
+  "./js/words.js": "./js/words.js?v=50"
   }
 }
 </script>
@@ -2584,7 +2584,7 @@
     <div class="dl-modal-brand">
       <span class="sheet-logo" aria-hidden="true"><img src="favicon.svg" alt=""></span>
       <span id="dl-modal-title-txt" class="dl-modal-title" data-i18n="dlModalTitle">Apps &amp; PC-Software</span>
-      <span id="dl-modal-ver" class="dl-ver-pill" data-app-ver>v2.9.11</span>
+      <span id="dl-modal-ver" class="dl-ver-pill" data-app-ver>v2.9.12</span>
     </div>
     <button id="dl-modal-close" type="button" aria-label="Schließen">&times;</button>
   </div>
@@ -2692,7 +2692,7 @@
 </div>
 
 <div id="app-credit" aria-hidden="true">
-  <div>Booboink · micv389 · <span data-app-ver>v2.9.11</span></div>
+  <div>Booboink · micv389 · <span data-app-ver>v2.9.12</span></div>
   <div data-i18n="forkOf">Fork von SlimeCodex/Booboink (MIT)</div>
 </div>
 
@@ -3108,7 +3108,7 @@
         <div class="update-box">
           <div class="update-meta-row">
             <span data-i18n="updInstalledVer">Installierte Version</span>
-            <span id="sys-version">v2.9.11</span>
+            <span id="sys-version">v2.9.12</span>
           </div>
           <div id="sys-update-status" class="update-status">Prüfe GitHub-Releases…</div>
           <button id="btn-download-update" class="update-btn success" type="button" hidden data-i18n="updDirectBtn">Jetzt direkt updaten</button>
@@ -3143,7 +3143,7 @@
         <div class="section-label"><span data-i18n="grpInfo">Info &amp; Lizenz</span></div>
         <div class="info-box">
           <div id="info-credit-head" class="info-credit-head" role="button" tabindex="0">
-            <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.9.11</span></div>
+            <div class="info-credit-main">Booboink · micv389 · <span data-app-ver>v2.9.12</span></div>
             <div class="info-credit-sub" data-i18n="forkOf">Fork von SlimeCodex/Booboink (MIT)</div>
             <div id="secret-tap-hint" hidden></div>
           </div>
@@ -3181,6 +3181,6 @@
     hint.textContent = `Start fehlgeschlagen (${event.message || "Datei konnte nicht geladen werden"}).`;
   }, true);
 </script>
-<script type="module" src="js/main.js?v=49"></script>
+<script type="module" src="js/main.js?v=50"></script>
 </body>
 </html>
