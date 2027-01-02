@@ -45,7 +45,8 @@ const FOV = THREE.MathUtils.clamp(Math.abs(_sc[2]), 5, 135);
 const NEAR = 0.1, FAR = 10;
 export const FADE_W = Math.max(0.02, Math.abs(_sc[3]));
 export let fadeHeight = fit.fade;
-const ZOOM_MAX = 3, ZOOM_EASE = 10, ZOOM_DONE = 1e-4;
+const ZOOM_MIN_REAR = 0.55, ZOOM_MAX = 3, ZOOM_EASE = 10, ZOOM_DONE = 1e-4;
+let zoomMin = 1;
 const SENSOR_WIDTH = 320;
 const KEY = { color: OUTFIT.key, intensity: _sc[4], from: [_sc[5], _sc[6], _sc[7]] };
 const FILL = { color: 0xdee8ff, intensity: _sc[8], from: [_sc[9], _sc[10], _sc[11]] };
@@ -250,7 +251,7 @@ export function setFadeStrength(val) {
 }
 
 export function zoomBy(factor) {
-  zoomGoal = THREE.MathUtils.clamp(zoomGoal * factor, 1, ZOOM_MAX);
+  zoomGoal = THREE.MathUtils.clamp(zoomGoal * factor, zoomMin, ZOOM_MAX);
 }
 
 export function setStageShift(px, immediate = false) {
@@ -293,11 +294,19 @@ export function easeZoom(dt) {
 }
 
 export function setZoom(level) {
-  zoomGoal = THREE.MathUtils.clamp(level, 1, ZOOM_MAX);
+  zoomGoal = THREE.MathUtils.clamp(level, zoomMin, ZOOM_MAX);
 }
 
 export function getZoom() {
   return zoomGoal;
+}
+
+export function setZoomMin(minVal) {
+  const n = Number(minVal);
+  zoomMin = Number.isFinite(n) ? THREE.MathUtils.clamp(n, ZOOM_MIN_REAR, 1) : 1;
+  zoomGoal = THREE.MathUtils.clamp(zoomGoal, zoomMin, ZOOM_MAX);
+  zoom = THREE.MathUtils.clamp(zoom, zoomMin, ZOOM_MAX);
+  frame();
 }
 
 export function setStudioLights(keyHex, rimHex) {
