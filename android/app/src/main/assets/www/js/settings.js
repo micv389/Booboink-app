@@ -65,6 +65,7 @@ export const DEFAULTS = {
   wetLook: false,
   oilGlow: false,
   animeLook: false,
+  xxxMode: false,
   breathing: true,
   danceMode: false,
   qualityMode: "auto",
@@ -142,6 +143,12 @@ if (!("bgAnim" in stored)) settings.bgAnim = true;
 if (!("watermark" in stored)) settings.watermark = true;
 if (!("nipplePrint" in stored)) settings.nipplePrint = true;
 if (!("animeLook" in stored)) settings.animeLook = false;
+if (!("xxxMode" in stored)) settings.xxxMode = false;
+settings.xxxMode = Boolean(settings.xxxMode);
+if (!settings.xxxMode) {
+  if (settings.boobsCut === "none" || settings.boobsCut === "cutout") settings.boobsCut = "bikini";
+  if (settings.bootyCut === "none") settings.bootyCut = "bikini";
+}
 if (settings.sheer && settings.finish === "auto") {
   settings.finish = "lace";
 }
