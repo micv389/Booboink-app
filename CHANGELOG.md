@@ -1,5 +1,25 @@
 # Verlauf / Changelog
 
+## v2.9.20 (02.01.2027)
+
+### Deutsch
+- **Globaler Anime-Look (Cel-Shading) für die gesamte App (`look.js`, `anatomy.js`, `settings.js`, `main.js`, `screenshot.js`, `index.html`, `i18n.js`):**
+  - Neuer 1-Klick-Umschalter **Darstellungs-Stil: Realistisch | Anime** direkt oben im **Outfit**-Tab.
+  - Schaltet das komplette Aussehen (Haut, Kleidung, Muster, 3D-Details, Hasen-/Teufelsschwanz & Hintergrund-Kontrast) live ohne Neuladen in einen echten japanischen **Anime-/Cel-Shading-Look** um — mit glatter Anime-Haut, zartem Blush, warmen Cel-Schatten, typischem glänzendem Anime-Highlight, feiner Tusche-Außenkontur (Ink-Outline) und passenden PNG-Screenshots. Funktioniert mit jedem Outfit, Schnitt, Effekt (Wetlook, Ölglanz) und jeder Szene.
+- **6 neue Schnell-Looks (insgesamt 14) & 5 neue Kostüm-Themen (`look.js`, `main.js`, `pickers.js`, `i18n.js`):**
+  - Neu dabei: **Schuluniform** (*Navy-Karo + Klassenzimmer*), **Maid** (*Schwarz/Weiß Spitze + Maid Café*), **Onsen** (*Seigaiha Satin + Wetlook + Onsen*), **Miko** (*Weiß/Rot Satin + Schrein*), **Bunny** (*Schwarz/Weiß Latex + Hasenschwanz + Roter Club*) und **Sakura** (*Rosa Blüten + Sakura*). Alle 14 Schnell-Looks sitzen übersichtlich im scrollbaren 4er-Raster und synchronisieren **Saison / Kostüm**, Szene und Effekte vollständig.
+- **4 neue animierte Japan-/Anime-Szenen (insgesamt 26 Hintergründe) (`backgrounds.js`, `i18n.js`):**
+  - **Klassenzimmer** (*Golden-Hour-Fenster mit Sonnenstrahlen & schwebenden Blüten*), **Onsen** (*heißes Quellbad bei Nacht mit Papierlaterne & aufsteigendem Dampf*), **Schrein** (*rotes Torii-Tor in der Abenddämmerung mit Kirschblüten*) und **Maid Café** (*Pastell-Café mit Lichterketten & Bokeh*).
+
+### English
+- **Global Anime Cel-Shading Look (`look.js`, `anatomy.js`, `settings.js`, `main.js`, `screenshot.js`, `index.html`, `i18n.js`):**
+  - New 1-tap **Visual Style: Realistic | Anime** switch at the top of the **Outfit** tab.
+  - Live-transforms the entire look (skin, outfits, patterns, 3D details, tails & backdrop vibrancy) into crisp Japanese **Anime Cel-Shading** with smooth cel skin, subtle blush, warm rose cel shadows, glossy anime highlight pills, dark ink silhouette outlines, and matching PNG screenshots. Works with every outfit, cut, effect, and scene.
+- **6 New Quick-Looks (14 Total) & 5 New Themes (`look.js`, `main.js`, `pickers.js`, `i18n.js`):**
+  - Added **School Uniform**, **Maid Café**, **Onsen**, **Shrine Maiden**, **Bunny Girl**, and **Sakura** inside a compact scrollable 4-column grid, syncing theme, scene, and effects cleanly.
+- **4 New Animated Japanese/Anime Scenes (26 Backdrops Total) (`backgrounds.js`, `i18n.js`):**
+  - Added **Classroom** (golden-hour sunlit windows & drifting petals), **Onsen** (night hot-spring bath with lantern & rising steam), **Shrine** (vermilion Torii gate & sakura twilight), and **Maid Café** (pastel café with twinkling fairy lights).
+
 ## v2.9.19 (02.01.2027)
 
 ### Deutsch
