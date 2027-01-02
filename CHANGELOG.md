@@ -1,5 +1,19 @@
 # Verlauf / Changelog
 
+## v2.9.10 (02.01.2027)
+
+### Deutsch
+- **Realistische Nippel-Kontur durch Kleidung (`look.js`, `shaders.js`, `modes.js`, `settings.js`, `main.js`, `index.html`, `i18n.js`):**
+  - **Hybride 3D-Stoffwölbung & Per-Pixel-Feinrelief:** Der Bikini-/Cup-Stoff wölbt sich jetzt physikalisch sauber vor dem Bone-Skinning in einer abgerundeten Super-Gauß-Kuppelform über die Brustspitze — synchron zur gesamten Brustphysik, inklusive weichem Stoffspannungs-Verlauf, feiner Basis-Schattierung und Glanzlicht.
+  - **Passend zu Größe, Länge, Material & Schnitt:** Reagiert live auf **Nippel-Größe** (*Klein / Mittel / Groß*), **Nippel-Länge** (*Flach / Kurz / Mittel / Lang*), **Brustgröße** (`35 %–175 %`), **Wet Look** sowie das gewählte Material (konturierter bei *Latex / Satin / Holo*, ausgewogen bei *Stoff*, weicher bei *Samt*, dezent bei *X-Tape / Pasties*, sauber über den 3D-Nippeln gewölbt bei *Spitze / Netz*, automatisch aus bei *Cutout*). Funktioniert im Studio-Modus und in den 8 Effekt-Ansichten.
+  - **Optional schaltbar:** Standardmäßig aktiv und jederzeit unter **Körper → Brust-Details → Nippel durch Kleidung** ein- oder ausschaltbar.
+
+### English
+- **Realistic Visible Nipples Through Clothing (`look.js`, `shaders.js`, `modes.js`, `settings.js`, `main.js`, `index.html`, `i18n.js`):**
+  - **Hybrid 3D Vertex Tenting & Per-Pixel Relief:** Breast cups now gently tent over the nipple apex pre-skinning using a smooth rounded Super-Gaussian dome profile, moving, bouncing, and casting shadows 100% synced with breast physics alongside subtle fabric tension shading.
+  - **Responsive to Size, Length, Material & Cut:** Dynamically adapts to **Nipple Size** (*Small / Medium / Large*), **Nipple Length** (*Flat / Short / Medium / Long*), **Breast Size** (`35%–175%`), **Wet Look**, and finish/cut (sharper on *Latex / Satin / Holo*, balanced on *Fabric*, softer on *Velvet*, subtle under *X-Tape / Pasties*, cleanly draped over 3D nipples on *Lace / Fishnet*, disabled inside *Cutout*). Works across Studio and all 8 shader filter views.
+  - **Toggleable:** Enabled by default and toggleable under *Body → Chest Details → Visible Nipples Through Clothing*.
+
 ## v2.9.9 (02.01.2027)
 
 ### Deutsch
