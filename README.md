@@ -96,8 +96,8 @@
 ### Tab 4: System (Grafik, Sensor, 18+ / XXX-Modus, Rückdisplay, Online & Updates)
 - **5 Grafikstufen:** *Auto, Niedrig, Mittel, Hoch, Ultra* bei konsistenter Farbdarstellung und automatischer Energiespar-Pause im Hintergrund.
 - **Bewegungssensor:** 3 Empfindlichkeitsstufen (**Sanft, Normal, Stark**).
-- **Optionen:** **Ton** (Boink, Glöckchen & Tanz-Melodie), **Vibration**, **Zähler anzeigen**, **FPS anzeigen**, **Screenshot-Wasserzeichen** sowie **XXX-Modus (18+)** mit Altersbestätigung.
-- **PNG-Screenshots:** 1-Klick-Export (Hintergrund + zentrierte 3D-Ansicht + optionales Glas-Wasserzeichen) als Browser-Download oder direkt in die Android-Galerie (`Pictures/Booboink`).
+- **Optionen:** **Ton** (Boink, Glöckchen & Tanz-Melodie), **Vibration**, **Zähler anzeigen**, **FPS anzeigen**, **Screenshot-Signatur** sowie **XXX-Modus (18+)** mit Altersbestätigung.
+- **PNG-Screenshots:** 1-Klick-Export (Hintergrund + zentrierte 3D-Ansicht + optionales Glas-Signatur) als Browser-Download oder direkt in die Android-Galerie (`Pictures/Booboink`).
 - **Online- & Offline-Modus (24h-Länder-Rennen):** Standardmäßig 100 % lokal & offline (ohne Werbung, Accounts oder Tracking); optional zuschaltbarer Online-Modus mit globalen Zählern, 24h-Länder-Rennleiste (`site/race.php`) und frei konfigurierbarer Server-URL.
 - **Rückseitendisplay-Bereich:** Erscheint automatisch ausschließlich auf unterstützten Xiaomi-Pro-Geräten (siehe nächster Abschnitt).
 - **Update-Prüfung & Multi-Plattform-Download-Hub:** Manuelle und automatische Update-Suche sowie kompakter `Apps`-Download-Hub auf öffentlichen Webservern.
